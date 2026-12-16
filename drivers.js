@@ -34,7 +34,7 @@
 
   function compare(transactions, month, category = '', opts = {}) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Expected YYYY-MM');
-    const lookback = [3, 6, 12].includes(Number(opts.lookback)) ? Number(opts.lookback) : 3;
+    const lookback = [3, 6, 12, 24, 36, 60].includes(Number(opts.lookback)) ? Number(opts.lookback) : 3;
     const day = Math.min(31, Math.max(1, Math.trunc(Number(opts.day) || 31)));
     const monthIndex = Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1;
     const observed = new Set(), groups = new Map();

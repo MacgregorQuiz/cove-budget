@@ -58,3 +58,24 @@ test('after unlocking, a pending update request opens the local file prompt only
  assert.match(run("overlapNotice([{type:'bonus',month:'2032-05'}])"),/Both amounts count/);
  assert.equal(run("overlapNotice([{type:'bonus',month:'2032-06'}])"),'');
 });
+test('category reports show all prior calendar buckets, average and drill-down controls',()=>{
+ const run=app();
+ run("state=blank();month='2032-04';category='Social';page='Detail';state.transactions=[{date:'2032-03-01',description:'Cafe',amount:88,account:'A',category:'Social'}, {date:'2032-04-02',description:'Festival',amount:110,account:'A',category:'Social'}]");
+ for(const n of [3,6,12,24,36,60]){
+  const html=run('lookback='+n+';trendDetail()');
+  assert.equal(html.split('data-act="trendMonth"').length,n+2);
+  assert.match(html,/Prior average <b>\$88.00/);
+  assert.match(html,/data-act="dayRows"/);
+  assert.doesNotMatch(html,/NaN|Infinity|undefined/);
+ }
+ run("chartRows('trendMonth','2032-03')");
+ assert.match(run('dialog.innerHTML'),/Cafe/);
+ assert.doesNotMatch(run('dialog.innerHTML'),/Festival/);
+});
+test('the optional coach receives only explicitly selected rounded fields',()=>{
+ const run=app();
+ run("state=blank();state.salary=68000;month='2032-04';state.transactions=[{date:'2032-04-03',description:'Private merchant',account:'Personal',category:'Dining',amount:34.99},{date:'2032-04-04',description:'Unselected',account:'Card',category:'Health',amount:200}]");
+ const summary=JSON.parse(run("JSON.stringify(coachSummary(insightData(),['Dining']))"));
+ assert.deepEqual(summary,{months:0,partial:false,categories:[{category:'Dining',spend:35,average:0,limit:0,count:1}]});
+ assert.equal(run("estimateTrim(insightData().categories.filter(c=>optionalCategories.includes(c.category)),10)"),3.5);
+});
