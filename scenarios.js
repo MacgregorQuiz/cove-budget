@@ -19,7 +19,7 @@ function eventList(){
  return `<section><div class="row"><h2>Pay & benefits</h2>${btn('event','Add','plus','link')}</div>
  ${[...state.events].sort((a,b)=>a.month.localeCompare(b.month)).map(e=>btn('event',changeSummary(e)+ic('right',16),'','row plain entry planning',e.id)).join('')||empty('Model a raise, promotion, bonus or gym reimbursement.')}
  <p>Raises compound. A promotion sets a new annual salary. One-time bonuses apply only in the selected month. Confirm gym eligibility before counting a reimbursement.</p>
- ${demo?'':btn('updates','Import updates','upload','link')}</section>`
+ ${overlapNotice(state.events)}</section>`
 }
 function amountFields(type,old={}){
  const required='min="0.01" required';
@@ -54,23 +54,27 @@ function newEvents(data){
 }
 function importUpdates(){
  if(demo)return;
- modal('Import updates',`<p>Choose an unencrypted Cove plan. Only new pay changes and benefits will be added. Any type already on your timeline for that month is skipped. Your transactions, goals and other settings stay intact.</p>
- <label>Plan file<input type="file" name="file" accept=".json" required></label>${submit('Review updates')}`,async v=>{
+ modal('Import updates',`<p>Choose a Cove update file or an unencrypted plan. Only new pay changes and benefits will be added. Any type already on your timeline for that month is skipped. Your transactions, goals and other settings stay intact.</p>
+ <label>Update file<input type="file" name="file" accept=".json" required></label>${submit('Review updates')}`,async v=>{
   if(v.file.size>20000000)throw Error('Choose a file under 20 MB.');
   let data;try{data=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Cove plan file.')}
   const changes=newEvents(data);
   if(!changes.length)throw Error('No new changes to add. Check your timeline under Income.');
   modal('Review updates',`${changes.map(e=>`<div class="row entry planning">${changeSummary(e)}</div>`).join('')}
-  <p>${data.events.length-changes.length} skipped. New benefits stay unconfirmed until you verify eligibility.</p>${submit('Add to plan',btn('close','Cancel'))}`,()=>{
+  ${overlapNotice(changes)}<p>${data.events.length-changes.length} skipped. New benefits stay unconfirmed until you verify eligibility.</p>${submit('Add to plan',btn('close','Cancel'))}`,()=>{
    state.events.push(...changes);horizon=24;page='Income';save('Added to your timeline')
   })
  })
+}
+function overlapNotice(changes){
+ if(!state.bonus||!changes.some(e=>e.type==='bonus'&&+e.month.slice(-2)===state.bonusMonth))return '';
+ return `<div class="notice">Your recurring bonus of ${money(state.bonus)} also falls in a one-time bonus month. Both amounts count. Check Edit income if they refer to the same payment.</div>`
 }
 function scenarioTools(plan){
  const ranges=state.events.filter(e=>isRange(e)&&e.month>=current);
  const estimates=state.events.some(e=>e.type==='benefit'&&!e.confirmed&&add(e.month,11)>=current);
  return `<label class="check"><input type="checkbox" id="scenario" ${scenario?'checked':''}>Include pay changes & benefits</label>
- ${scenario&&ranges.length?`<label>One-time bonus ranges${select('bonusCase',[['none','Exclude estimated bonuses'],['low','Low end'],['mid','Midpoint'],['high','High end']],bonusCase,'One-time bonus ranges')}</label>`:''}
+ ${scenario?overlapNotice(state.events):''}${scenario&&ranges.length?`<label>One-time bonus ranges${select('bonusCase',[['none','Exclude estimated bonuses'],['low','Low end'],['mid','Midpoint'],['high','High end']],bonusCase,'One-time bonus ranges')}</label>`:''}
  ${scenario&&estimates?`<label class="check"><input type="checkbox" id="estimate" ${includeEstimatedBenefit?'checked':''}>Try unconfirmed gym benefits</label>`:''}
  ${scenario&&plan.some(x=>x.benefit)?`<small class="benefitNote">${money(sum(plan,'benefit'),true)} in projected gym credits over this period.</small>`:''}`
 }

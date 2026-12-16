@@ -39,3 +39,5 @@ dialog h3{font-size:16px;margin:22px 0 0}
 dialog .amount{font-size:25px}
 @media(max-width:850px){.checkGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.checkTile{padding:13px 10px;gap:9px}.checkTile .badge{width:31px;height:31px}.checkTile strong,.checkTile b{font-size:13px}.checkTile small{font-size:12px}.checkTile .row{flex-wrap:wrap;gap:4px}.planning b{font-size:13px}.limitTip{font-size:12px}}
+
+.focusTip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.focusTip button{flex-shrink:0}

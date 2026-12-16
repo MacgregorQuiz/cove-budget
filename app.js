@@ -70,6 +70,17 @@ function sample(){
 let viewCount=100;
 let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
 const storage='cove-budget-v1';
+let updateRequested=globalThis.location?.hash==='#updates';
+function openPendingUpdates(){
+ if(!updateRequested||demo||!handle)return;
+ updateRequested=false;
+ history.replaceState(null,'',location.pathname+location.search);
+ importUpdates();
+}
+globalThis.addEventListener?.('hashchange',()=>{
+ updateRequested=location.hash==='#updates';
+ if(updateRequested&&!dialog.open)openPendingUpdates()
+});
 function stored(){try{return localStorage.getItem(storage)}catch{return null}}
 function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
 function modal(title,body,submit,wide=false){
@@ -78,7 +89,7 @@ function modal(title,body,submit,wide=false){
  dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();let form=e.currentTarget;let b=form.querySelector('[type=submit]');try{if(b)b.disabled=true;await submit?.(Object.fromEntries(new FormData(form)),form)}catch(err){form.querySelector('.error').textContent=err.message||'Unable to save.'}finally{if(b)b.disabled=false}};
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
 }
-dialog.addEventListener('close',()=>{dialog.innerHTML='';batch=null});
+dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.innerHTML='';batch=null;openPendingUpdates()});
 const submit=(title='Save changes',left='')=>`<div class="actions">${left}<button class="primary" type="submit">${title}</button></div>`;
 function save(msg='Changes saved'){
  if(handle){
@@ -101,6 +112,7 @@ function render(){
  <div class="tools">${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
  const buttons={Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap">${page==='Detail'?btn('back',backPage,'back','link back'):''}<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>
+ ${demo&&updateRequested&&!stored()?'<div class="notice">This browser has no saved plan. Open the link in the profile where you saved Cove, or open your plan first and choose Income → Import updates.</div>':''}
  ${!demo&&!handle?`<div class="notice">This plan is temporary. ${btn('protect','Save with a passphrase','lock','link')}</div>`:''}
  ${({Overview:overview,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:detail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${demo?'Sample data':handle?'Encrypted on this browser':'Session only'}</span>${btn('plan',demo?'Open your plan':'Plan & backups','lock','link','')}</div>`;
@@ -120,14 +132,16 @@ function coverageDialog(){
  let rows=state.transactions.filter(t=>t.account===name),dates=rows.map(t=>t.date).sort(),end=dates.at(-1);
  return btn('accountRows',`<span><strong>${esc(name)}</strong><small>${dateLabel(dates[0])} – ${dateLabel(end)}</small></span><span>${rows.length.toLocaleString('en-CA')} ${ic('right',14)}</span>`,'','plain row entry',name)
  }).join('')}${marked.length?btn('reviewRows',`Review ${marked.length} items`,'edit','link'):''}
- ${state.note?`<p>${esc(state.note)}</p>`:''}<div class="actions">${btn('import','Import activity','upload','primary')}</div>`)
+ ${state.note?`<p><strong>At import</strong> · ${esc(state.note)}</p>`:''}<div class="actions">${btn('import','Import activity','upload','primary')}</div>`)
 }
 function changesCard(){
  if(demo||!monthRows(month).length)return '';
  const data=expenses.map(k=>[k,compare(k)]).filter(([,d])=>d.months.length&&d.current>0&&d.delta>0).sort((a,b)=>b[1].delta-a[1].delta).slice(0,3);
  if(!data.length)return '';
+ const [cat,focus]=data[0],lead=focus.drivers[0],cap=state.budgets[cat],over=focus.current-cap;
+ const hint=lead&&lead.delta>0?`<div class="notice focusTip"><span><strong>${esc(lead.name)}</strong> added ${money(lead.delta,true)} versus its average. ${cap&&over>0?cat+' ran '+money(over,true)+' over your '+money(cap)+' limit.':cat+' was '+money(focus.delta,true)+' above average.'}</span>${btn('focusMerchant','See purchases'+ic('arrow',15),'','link',cat)}</div>`:'';
  return `<section class="section"><div class="row"><h2>Above your usual spending</h2>${link('All categories','Budgets')}</div>
- <p>Compared with the prior ${lookback} months where records exist. Select a category to check what changed.</p>
+ <p>Compared with the prior ${lookback} months where records exist. Select a category to check what changed.</p>${hint}
  <div class="signals">${data.map(([k,d])=>{let top=d.drivers[0];return btn('detail',`${badge(k)}<span class="grow"><strong>${k}</strong><small>${esc(top.name)} · ${delta(top.delta,true)}</small></span><b>${delta(d.delta)}</b>${ic('right',15)}`,'','plain signal',k)}).join('')}</div></section>`
 }
 function overview(){
@@ -402,7 +416,7 @@ function loadPlan(data,h,landing){
  state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
- modal(restore?'Open encrypted backup':'Unlock your plan',`${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
+ modal(restore?'Open encrypted backup':'Unlock your plan',`${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
  let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
  loadPlan(validate(obj.data),restore?null:obj.handle)
  })
@@ -444,6 +458,7 @@ document.addEventListener('click',async e=>{
  case 'math':modal('How it works',`<p>Income minus spending and goal contributions gives the amount left. This is a planning estimate, not a bank balance.</p><p>Recorded deposits replace estimated pay for that month. Card payments and transfers are excluded. Refunds reduce spending. Current and future months reserve planned goals and the larger of planned or recorded investments. Past months include recorded investments only.</p><p>The spending budget is the sum of category limits. The forecast starts in ${mName(current)}, independent of the month selected here.</p>`);break;
  case 'detail':if(dialog.open)dialog.close();drill(v);break;
  case 'updates':importUpdates();break;
+ case 'focusMerchant':{const name=compare(v).drivers[0]?.name;drill(v);if(name){selectedMerchant=name;render();$('#purchases').scrollIntoView({behavior:'smooth'})}break}
  case 'checkRows':showCheck(v);break;
  case 'checkGroup':{let [key,index]=v.split('|');showCheck(key,Number(index));break}
  case 'merchant':selectedMerchant=v;render();if(v)$('#purchases').scrollIntoView({behavior:'smooth'});break;

@@ -3,8 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 function app(){
- const element={addEventListener(){},querySelector(){return element},querySelectorAll(){return []},showModal(){},close(){}};
- const ctx=vm.createContext({document:element,window:{scrollTo(){}},crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,TextEncoder,TextDecoder});
+ const handlers={};
+ const element={addEventListener(name,handler){handlers[name]=handler},querySelector(){return element},querySelectorAll(){return []},showModal(){},close(){}};
+ const ctx=vm.createContext({handlers,history:{replaceState(){}},location:{hash:''},document:element,window:{scrollTo(){}},crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,TextEncoder,TextDecoder});
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  for(const match of html.matchAll(/<script defer src="([^"]+)"/g)){
   const path=require.resolve('../'+match[1]);
@@ -45,4 +46,15 @@ test('review groups reconcile and escape merchant names',()=>{
  assert.equal(run('moneyChecks()[0].total'),12);
  assert.match(run('checkPanel()'),/&lt;script&gt;/);
  assert.doesNotMatch(run('checkPanel()'),/<script>/);
+});
+test('after unlocking, a pending update request opens the local file prompt only once',()=>{
+ const run=app();
+ run("updateRequested=true;handlers.close()");
+ assert.equal(run('updateRequested'),true);
+ run("demo=false;handle={};handlers.close()");
+ assert.match(run('dialog.innerHTML'),/Review updates/);
+ assert.equal(run('updateRequested'),false);
+ run("state.bonus=600;state.bonusMonth=5");
+ assert.match(run("overlapNotice([{type:'bonus',month:'2032-05'}])"),/Both amounts count/);
+ assert.equal(run("overlapNotice([{type:'bonus',month:'2032-06'}])"),'');
 });
