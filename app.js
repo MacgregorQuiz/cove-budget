@@ -98,7 +98,7 @@ function render(){
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav>${nav.map(n=>btn('nav',n,n,page===n||page==='Detail'&&n==='Budgets'?'active':'',n)).join('')}</nav>
  <div class="tools">${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Overview:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add pay change','plus','primary'),Income:btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ const buttons={Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add pay change','plus','primary'),Income:btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap">${page==='Detail'?btn('back',backPage,'back','link back'):''}<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>
  ${!demo&&!handle?`<div class="notice">This plan is temporary. ${btn('protect','Save with a passphrase','lock','link')}</div>`:''}
  ${({Overview:overview,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:detail})[page]()}</div>`;
@@ -286,6 +286,7 @@ function budgetForm(){
 }
 function importForm(){
  modal('Import statements',`<p>Use transaction exports from one account at a time. Files are read on this device. Leave out full account numbers.</p>
+ <div class="banklinks"><a href="https://easyweb.td.com/" target="_blank" rel="noopener noreferrer">TD EasyWeb ↗</a><a href="https://www.americanexpress.com/en-ca/account/login" target="_blank" rel="noopener noreferrer">Amex Canada ↗</a></div><p>Sign in at the bank and export account activity as CSV. Return here and select those files. Cove never asks for your bank password.</p>
  <label>CSV, TSV, OFX or QFX<input type="file" name="file" accept=".csv,.tsv,.ofx,.qfx,.txt" multiple required></label>
  ${field('account','Account nickname',account,'text','placeholder="e.g. Amex Cobalt" list="names" required maxlength="80"')}<datalist id="names">${options(demo?[]:accounts())}</datalist>
  <div class="fields"><label>Format${select('format',[['auto','Detect automatically'],['amex','American Express'],['td','TD split columns'],['bank','Negative purchases'],['card','Positive purchases']],'auto','Format')}</label><label>Date order${select('order',[['auto','Detect automatically'],'MDY','DMY','YMD'],'auto','Date order')}</label></div>
@@ -338,7 +339,7 @@ function validate(data){
  return s
 }
 function planMenu(){
- modal('Your plan',`<p>${demo?'You’re viewing fictional sample data. Start fresh or open a Cove plan file.':handle?'Your plan is saved with encryption in this browser. Export a backup before changing devices or clearing site data.':'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
+ modal('Your plan',`<p>${demo?'You’re viewing fictional sample data. Start fresh or open a Cove plan file.':handle?'Your plan is encrypted in this browser and locks after 15 minutes of inactivity. Export a backup before changing devices or clearing site data.':'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
  <div class="choices">
  ${!demo&&!handle?btn('protect','Save with a passphrase','lock','primary'):''}
  ${handle?btn('export','Export encrypted backup','down')+btn('lock','Lock now','lock'):''}
@@ -354,12 +355,18 @@ function protect(){
  ${existing?'<label class="check"><input type="checkbox" required>Replace the saved plan in this browser. I have backed it up.</label>':''}
  ${submit('Save & encrypt')}`,async v=>{
  if(v.password!==v.confirm)throw Error('Passphrases must match.');
- let key=await Vault.create(v.password),env=await Vault.seal(key,state);localStorage.setItem(storage,JSON.stringify(env));handle=key;dialog.close();render();toast('Plan encrypted on this browser')
+ let key=await Vault.create(v.password),env=await Vault.seal(key,state);localStorage.setItem(storage,JSON.stringify(env));handle=key;resetLock();dialog.close();render();toast('Plan encrypted on this browser')
  })
 }
 function passwordFields(){return field('password','New passphrase · at least 12 characters','','password','minlength="12" autocomplete="new-password" required')+field('confirm','Confirm passphrase','','password','autocomplete="new-password" required')}
+let lockTimer;
+function resetLock(){
+ clearTimeout(lockTimer);
+ if(handle)lockTimer=setTimeout(lockPlan,15*60*1000);
+}
+for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing){
- state=data;demo=false;handle=h;month=landing||current;scenario=true;spending='budget';lookback=3;dialog.close();navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;spending='budget';lookback=3;dialog.close();navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
  modal(restore?'Open encrypted backup':'Unlock your plan',`${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{

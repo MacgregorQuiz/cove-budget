@@ -1,6 +1,6 @@
 # Cove
 
-A Canadian-dollar spending and savings planner that runs in the browser. [Open Cove](https://macgregorquiz.github.io/cove-budget/).
+A Canadian-dollar spending and savings planner that runs in the browser. The hosted app uses Vercel Authentication. Save the production link as a bookmark, or install Cove from a supported browser. The encrypted plan locks after 15 minutes of inactivity.
 
 ## Getting started
 
