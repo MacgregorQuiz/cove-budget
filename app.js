@@ -66,6 +66,8 @@ let setupPlan=globalThis.location?.hash==='#keep';
 let updateRequested=globalThis.location?.hash==='#updates';
 function reportShortcut(){
  const hash=globalThis.location?.hash||'';
+ if(hash==='#checkin'){navigate('Overview');return true}
+ if(hash==='#purchase'){month=current;navigate('Overview');CheckView.act('ciTry');return true}
  if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
  if(hash==='#level'){navigate('Progress');return true}
  const destination=nav.find(n=>'#'+n.toLowerCase()===hash);
@@ -242,16 +244,17 @@ function result(){let rows=filtered();return `<div class="row strip"><span>${row
 function transactions(){
  return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
 }
-const compare=(cat)=>Drivers.compare(state.transactions,month,cat,trendOptions());
+const compare=(cat)=>Drivers.compare(state.transactions.filter(t=>t.date<=today),month,cat,trendOptions());
 function budgets(){
  const limits=Rolls.forMonth(state,month);
+ const observed=!!CheckView.cover().last;
  let data=expenses.map(c=>[c,compare(c)]).sort((a,b)=>b[1].current-a[1].current),total=Object.values(limits).reduce((a,b)=>a+b.limit,0),all=compare('');
  return `<section><div class="row"><h2>Monthly budgets</h2>${btn('detail','Explore all spending'+ic('arrow',16),'','link')}</div>
- <div class="stats">${stat('Spent',money(all.current,true))}${stat('Budget',money(total,true))}${stat('Remaining',money(total-all.current,true),total<all.current?'bad':'good')}</div>
+ <div class="stats">${stat('Spent',observed?money(all.current,true):'—')}${stat('Budget',money(total,true))}${stat('Remaining',observed?money(total-all.current,true):'—',observed&&total<all.current?'bad':'')}</div>
  <div class="row reviewToolbar"><h2>Compare categories</h2>${rangeButtons()}</div>
- <p>Choose a category to see the merchants and purchases behind the change. ${month===current?'Averages compare the same days of prior months.':''}</p>
+ ${CheckView.reportNote()}<p>Choose a category to see which purchases, refunds and merchants changed your spending.</p>
  <div class="budget labels"><span>Category</span><span>Spent / Limit</span><span>Prior average</span><span>Change</span></div>
- ${data.map(([c,d])=>{let {base,carry,limit}=limits[c];return btn('detail',`<strong>${badge(c)}${c}</strong><div>${money(d.current,true)} <small>/ ${base?money(limit,true):'Unset'}${carry?' · '+delta(carry,true)+' rolled':''}</small>${base?`<small class="categoryLeft">${money(Math.abs(limit-d.current),true)} ${limit>=d.current?'left':'over'}</small>`:''}${bar(limit?d.current/limit*100:base&&d.current>0?100:0,base&&d.current>limit?'#db805a':color[c])}</div><span>${d.months.length?money(d.average,true):'—'}</span><span class="${d.delta>0?'bad':'good'}">${d.months.length?delta(d.delta,true):'—'} ${ic('right',14)}</span>`,'','budget plain',c)}).join('')}</section>${Rolls.view()}`
+ ${data.map(([c,d])=>{let {base,carry,limit}=limits[c];return btn('detail',`<strong>${badge(c)}${c}</strong><div>${observed?money(d.current,true):"—"} <small>/ ${base?money(limit,true):'Unset'}${carry?' · '+delta(carry,true)+' rolled':''}</small>${base&&observed?`<small class="categoryLeft">${money(Math.abs(limit-d.current),true)} ${limit>=d.current?'left':'over'}</small>`:''}${bar(limit?d.current/limit*100:base&&d.current>0?100:0,base&&d.current>limit?'#db805a':color[c])}</div><span>${d.months.length?money(d.average,true):'—'}</span><span class="${observed&&d.delta>0?'bad':''}">${observed&&d.months.length?delta(d.delta,true):'—'} ${ic('right',14)}</span>`,'','budget plain',c)}).join('')}</section>${Rolls.view()}`
 }
 const changeClass=d=>d>0?'bad':d<0?'good':'';
 function incomeView(){
@@ -493,7 +496,7 @@ function chooseMonth(){
  modal('Choose month',`${field('month','Month',month,'month','min="1900-01" max="2199-12" required')}${submit('View month',btn('goto','This month','','link',current))}
  <p>Months with transactions</p><div class="choices dates">${months.map(m=>btn('goto',mName(m,true),'','',''+m)).join('')}</div>`,v=>goMonth(v.month))
 }
-function goMonth(m){viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render()}
+function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render()}
 function drill(c){
  if(c==='All others'){navigate('Budgets');return}
  if(c&&!expenses.includes(c)){navigate('Transactions');filter=c;render();return}
@@ -505,6 +508,7 @@ document.addEventListener('click',async e=>{
  let {act:a,val:v=''}=el.dataset;
  if(a.startsWith('rewards')&&!demo)return RewardView.act(a,v);
  if(a.startsWith('audit')&&!demo)return Audit.act(a,v);
+ if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
  for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
  case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(5),...nav.slice(0,5)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;

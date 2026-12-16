@@ -147,3 +147,45 @@ test('new save requires matching passwords, and a stale window cannot overwrite 
   assert.ok(!second.location.reloaded);
   assert.equal((await Vault.open(JSON.parse(latest), password)).data.budgets.Dining, 225);
 });
+
+test('the spending check-in opens from an encrypted plan without writing trial purchases',async()=>{
+  const sample=plan('First');
+  sample.budgets.Shopping=80;
+  sample.transactions=[
+    {account:'First',category:'Shopping',amount:65,date:'2032-03-10',description:'Sample'},
+    {account:'First',category:'Dining',amount:9,date:'2032-03-13',description:'<Cafe>'},
+    {account:'First',category:'Dining',amount:5,date:'2032-02-04',description:'<Cafe>'},
+    {account:'Second',category:'Dining',amount:15,date:'2032-02-15',description:'<Cafe>'},
+    {account:'First',category:'Shopping',amount:99,date:'2032-03-21',description:'Future'}
+  ];
+  const encrypted=JSON.stringify(await Vault.seal(await Vault.create(password),sample));
+  const store=new Map([['cove-budget-v1',encrypted]]);
+  const {run,click,submit,main,dialog}=launch(store,'#checkin');
+  run("today='2032-03-16';month=current='2032-03'");
+  await submit({password});
+  const original=run('JSON.stringify(state)');
+  assert.match(main.innerHTML,/1 of 2 accounts/);
+  assert.match(main.innerHTML,/Shopping · \$15.00 left/);
+  assert.match(main.innerHTML,/through day 13/);
+  await click('ciWatch');
+  assert.match(dialog.innerHTML,/81% used/);
+  await click('ciTry');
+  await click('ciPrice','25');
+  assert.match(run("$('#ciResult').innerHTML"),/\$10.00 over/);
+  assert.match(run("$('#ciResult').innerHTML"),/\$81.00 left/);
+  run("$('#ciCategory').value='Dining';$('#ciCategory').onchange()");
+  assert.match(run("$('#ciResult').innerHTML"),/\$66.00 left/);
+  await click('close');
+  await click('ciLittle','10');
+  assert.match(dialog.innerHTML,/&lt;Cafe&gt;/i);
+  assert.doesNotMatch(dialog.innerHTML,/<Cafe>/i);
+  assert.match(dialog.innerHTML,/\$4.00 above the \$5.00 average/);
+  await click('detail','Dining');
+  assert.match(main.innerHTML,/Larger purchases raised recorded spending by \$4.00/);
+  assert.match(run("Questions.answer('Why was Dining higher?')"),/\+\$4.00 from purchase size/);
+  assert.equal(run('JSON.stringify(state)'),original);
+  assert.equal(run('PlanStore.read()'),encrypted);
+  await click('nav','Overview');
+  await click('hide');
+  assert.doesNotMatch(main.innerHTML,/ciStrip/);
+});

@@ -77,9 +77,11 @@ test('daily cumulative means carry forward shorter months and allow a refund to 
   assert.deepEqual(points[28], {day: 29, spend: 9.99, average: 7.5});
   assert.deepEqual(points[29], {day: 30, spend: 8.74, average: 7.5});
   assert.deepEqual(points[30], {day: 31, spend: 8.74, average: 10.5});
-  const feb = pace(rows, '2032-02').points;
+  const feb = pace(rows, '2032-02', '', {day: 29}).points;
   assert.equal(feb.length, 29);
   assert.equal(feb.at(-1).average, 0);
+  // In a full-month comparison the last point includes January 31.
+  assert.equal(pace(rows, '2032-02').points.at(-1).average, 6);
   assert.equal(pace([], '2033-02').points.length, 28);
   assert.equal(pace([], '2100-02').points.length, 28);
   assert.equal(series(rows, '2032-02', '', {day: 29}).months.at(-1).partial, false);

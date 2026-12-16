@@ -68,7 +68,8 @@
   const target=amount?Number(amount[1].replaceAll(',','')+'.'+(amount[2]||'0')):100;
   const period=/\blast month\b/.test(q)?add(current,-1):/\bthis month\b/.test(q)?current:month;
   const when=period===current?today:isoEnd(period);
-  const label=mName(period)+(period===current?' through day '+Number(today.slice(-2)):'');
+  const snapshot=CheckView.cover(period);
+  const label=mName(period)+(period===current?' through day '+snapshot.day+(snapshot.partial?' (partial records)':''):'');
   if(/\b(payday|pay day|paycheque|paycheck)\b/.test(q)||task==='payday'){
    const r=Payday.calculate(state.payday,today);
    if(r.status!=='ready')return `Confirm today’s cash, next payday and outstanding bills first. ${link('Review payday','Planning')}`;
@@ -94,7 +95,7 @@
    if(prediction.status!=='ready')return 'Cove needs more recent, consecutive spending records for a seven-day estimate.';
    return `${dateLabel(prediction.start)} – ${dateLabel(prediction.end)} · Estimated flexible spending is ${money(prediction.estimate)} across Social, Dining, Shopping and Entertainment. ${prediction.tests?'Average error was '+format(prediction.error)+' over '+prediction.tests+' historical tests.':'Too little data to check accuracy.'} Use the payday planner to check available cash.`
   }
-  const compareCategory=c=>Drivers.compare(state.transactions,period,c,{lookback,day:period===current?+when.slice(-2):31});
+  const compareCategory=c=>Drivers.compare(state.transactions,period,c,{lookback,day:snapshot.day});
   const d=compareCategory(cat||'');
   const limit=Rolls.forMonth(state,period);
   if(!saving&&(task==='budget'||/\b(over budget|rolled over|rollover)\b/.test(q))){
@@ -117,7 +118,10 @@
   if(period===month)onFocus('change');
   const biggest=d.rows.filter(t=>t.amount>0).sort((a,b)=>b.amount-a.amount)[0];
   const lead=d.drivers[0],n=d.months.length;
-  return `${label} · ${cat||'All expenses'} came to ${format(d.current)} after refunds. ${n?`That’s ${delta(d.delta,true)} versus the ${format(d.average)} average over ${n} prior recorded ${n===1?'month':'months'}. `:''}${n&&lead?.delta>0?esc(lead.name)+' contributed the largest increase at '+delta(lead.delta,true)+'. ':''}${biggest?'The largest purchase was '+format(biggest.amount)+' at '+esc(Drivers.merchant(biggest.description))+' on '+dateLabel(biggest.date)+'. ':''}${period===month?btn('detail','Review purchases','','link',cat||''):''}`
+  const effects=Shifts.split(d.rows,d.priorRows,n);
+  const parts=[['purchase count',effects.frequencyEffect],['purchase size',effects.ticketEffect],['refunds',effects.refundEffect]];
+  const why=n&&parts.some(([,value])=>value)?'The change breaks down into '+new Intl.ListFormat('en-CA').format(parts.filter(([,value])=>value).map(([key,value])=>delta(value,true)+' from '+key))+'. ':'';
+  return `${label} · ${cat||'All expenses'} came to ${format(d.current)} after refunds. ${n?`That’s ${delta(d.delta,true)} versus the ${format(d.average)} average over ${n} prior recorded ${n===1?'month':'months'}. `:''}${why}${n&&lead?.delta>0?esc(lead.name)+' contributed the largest increase at '+delta(lead.delta,true)+'. ':''}${biggest?'The largest purchase was '+format(biggest.amount)+' at '+esc(Drivers.merchant(biggest.description))+' on '+dateLabel(biggest.date)+'. ':''}${period===month?btn('detail','Review purchases','','link',cat||''):''}`
  }
  function isoEnd(m){return new Date(Date.parse(add(m,1)+'-01')-86400000).toISOString().slice(0,10)}
  function attach(){

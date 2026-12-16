@@ -41,7 +41,7 @@
    .sort((a,b)=>a.last.localeCompare(b.last))
  }
  function budget(){
-  const b=summary(state,month,today),c=coverage(state.transactions,month,today),partial=c.filter(a=>a.late).length;
+  const b=summary(state,month,today),c=CheckView.cover();
   const fmt=n=>hidden?'••••':money(n,true);
   return `<section class="budgetLens">
    <div class="row lensTitle"><div class="inline"><h2>${mName(month)} budget</h2></div>${btn('nav','By category'+ic('arrow',15),'','link','Budgets')}</div>
@@ -52,9 +52,10 @@
     <div class="lensBalance ${b.left<0?'higher':''}"><small>${b.left<0?'Over budget':'Budget left'}</small><b>${fmt(Math.abs(b.left))}</b></div>
    </div>
    ${hidden?'':bar(b.limit?100*b.spend/b.limit:b.spend>0?100:0,b.left<0?'#af5238':'#21624a')}
-   <div class="row lensNote"><small>${partial?`Partial records · ${partial} of ${c.length} accounts have a last entry before ${dateLabel(periodEnd(month,today))}. Purchases may be missing.`:!b.count?'No expenses recorded in this month.':`${b.count} expense entries · Based on imports and manual entries.`}
+   <div class="row lensNote"><small>${CheckView.note(c)}
     ${b.outside&&!hidden?fmt(b.outside)+' in categories with no limit included.':''} ${b.review?b.review+' expense labels to review.':''}</small>
     ${btn('auditOpen','Check records','info','link')}</div>`}
+   ${CheckView.strip()}
    </section>`
  }
  function welcome(locked){

@@ -2,11 +2,12 @@
 let trimRate=10;
 const optionalCategories=['Dining','Social','Shopping','Entertainment'];
 function insightData(){
- const day=month===current?+today.slice(-2):31;
+ const day=CheckView.cover().day;
  const limits=limitsAt(month);
- const analysis=Savings.analyse({...state,budgets:limits},month,{day,lookback});
+ const transactions=state.transactions.filter(t=>t.date<=today);
+ const analysis=Savings.analyse({...state,transactions,budgets:limits},month,{day,lookback});
  const categories=expenses.map(category=>{
-  const c=Drivers.compare(state.transactions,month,category,{lookback,day});
+  const c=Drivers.compare(transactions,month,category,{lookback,day});
   return {category,spend:c.current,average:c.average,limit:limits[category]||0,count:c.rows.filter(t=>t.amount>0).length,entries:c.rows.length}
  });
  const eligible=categories.filter(c=>c.entries>0).sort((a,b)=>b.spend-a.spend);
@@ -29,9 +30,9 @@ function savingsPanel(data){
  <div class="row"><strong class="inline">${badge(o.category)}${o.category}</strong><b class="good">${money(o.saving,true)} less</b></div>
  <p>${esc(o.explanation)}${!partial&&o.limit&&o.target>o.limit?' That still exceeds your limit by '+money(o.target-o.limit,true)+'.':''}</p>
  <div class="inline">${btn('idea',`Review ${esc(o.merchant)}${ic('arrow',15)}`,'','link',o.category)}${btn('detail','Category trend','Budgets','link',o.category)}</div></article>`).join('');
- const shown=partial?'through day '+Number(today.slice(-2)):'for the selected month';
+ const shown=partial?'through day '+CheckView.cover().day:'for the selected month';
  return `<section class="section"><div class="row reviewToolbar"><h2>Where you could save</h2>${rangeButtons()}</div>
- <p>Compared with ${months} of ${lookback} prior months with recorded spending${partial?' over the same days':''}. Results use the transactions you’ve added. Missing activity can affect comparisons.</p>
+ ${CheckView.reportNote()}<p>Compared with ${months} of ${lookback} prior months with recorded spending${partial?' over the same days':''}. Results use the transactions you’ve added. Missing activity can affect comparisons.</p>
  <div class="ideaGrid"><div class="ideas">
  ${list||`<p>${categories.length?'No clear spike in flexible spending. Check recurring charges for services you no longer use.':'No expenses recorded for this month. Choose a month with activity.'}</p>`}
  ${ideas.length?'<small>Each target closes half the gap to a prior average or limit, capped at 20% of spending and the amount at the highlighted merchant. These are experiments only.</small>':''}

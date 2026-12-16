@@ -4,7 +4,7 @@ const timeWindows=[3,6,12,24,36,60];
 const metricNames={spend:'Net spend',purchases:'Purchases',averagePurchase:'Average purchase',refunds:'Refunds'};
 let metric='spend', wholeMonths=false;
 function trendOptions(){
- return {lookback,account,day:month===current&&!wholeMonths?Number(today.slice(-2)):31}
+ return {lookback,account,day:month===current&&!wholeMonths?CheckView.cover(month,account).day:31,asOf:today}
 }
 function rangeButtons(){
  return `<div class="periods" role="group" aria-label="Prior months to compare">${timeWindows.map(n=>`<button type="button" data-act="window" data-val="${n}" aria-label="Prior ${n} months" aria-pressed="${n===lookback}">${n<12?n+'M':n/12+'Y'}</button>`).join('')}</div>`
@@ -26,6 +26,10 @@ function metricLabel(v,compact=false,type=metric){
 function trendBaseline(series,type){
  if(!series.comparison.months.length)return null;
  if(type==='spend')return series.comparison.average;
+ if(type==='averagePurchase'){
+  const d=series.comparison;
+  return Shifts.split(d.rows,d.priorRows,d.months.length).avgTicket;
+ }
  const values=series.months.slice(0,-1).map(x=>x[type]).filter(Number.isFinite);
  return values.length?values.reduce((a,b)=>a+b,0)/values.length:null
 }
@@ -48,7 +52,7 @@ function monthBars(series){
   ${lookback<=6&&v!=null?`<span class="columnValue" style="${v<0?'top:'+pos+'%':'bottom:'+(100-pos)+'%'}">${metricLabel(v,true)}</span>`:''}
   </button>`
  }).join('');
- const note=metric==='averagePurchase'?'Average purchase uses positive charges only. The line averages months with purchases.':metric==='refunds'?'Refunds are shown as positive amounts.':metric==='purchases'?'Counts include positive purchases only.':'Refunds reduce net spending.';
+ const note=metric==='averagePurchase'?'The line averages all prior purchases before refunds.':metric==='refunds'?'Refunds are shown as positive amounts.':metric==='purchases'?'Counts include positive purchases only.':'Refunds reduce net spending.';
  const minWidth=months.length*(lookback<=6?60:lookback<=12?39:lookback<=24?28:21);
  const hasGaps=months.some(m=>!m.observed),limited=months.some(m=>m.observed&&m.accounts<Math.max(...months.map(r=>r.accounts)));
  return `<div class="trendWrap">
@@ -83,20 +87,6 @@ function dailyPace(){
  </div></div><output class="readout" id="paceReadout">${label(points.at(-1))}</output>
  <small class="graphNote">Select a day for its charges. The dashed line averages spending through each day of prior months.</small></section>`
 }
-function purchaseLens(d){
- const buys=arr=>arr.filter(r=>r.amount>0),now=buys(d.rows),prev=buys(d.priorRows),n=d.months.length;
- const measures=[
- ['Purchases',now.length,n?prev.length/n:null,true],
- ['Average purchase',now.length?sum(now)/now.length:null,prev.length?sum(prev)/prev.length:null],
- ['Refunds',sum(d.rows.filter(t=>t.amount<0))*-1||0,n?(-sum(d.priorRows.filter(t=>t.amount<0))/n||0):null]
- ];
- const rows=measures.map(([label,v,prior,count])=>{
-  const max=Math.max(v||0,prior||0,.01),fmt=x=>x==null?'—':count?+x.toFixed(1):money(x,true);
-  return `<div class="lensRow"><div class="row"><strong>${label}</strong><span>${fmt(v)} <small>vs ${fmt(prior)}</small></span></div>
-  <div class="lensTrack"><i style="width:${(v||0)/max*100}%"></i><i style="width:${(prior||0)/max*100}%"></i></div></div>`
- }).join('');
- return `<section><h2>Frequency or purchase size?</h2><div class="guideRow"><span class="currentKey">Selected month</span><span class="priorKey">Prior average</span></div>${rows}<small class="graphNote">Each pair has its own scale. Purchase size uses all individual purchases before refunds.</small></section>`
-}
 function weekPattern(d){
  const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],missing=!d.months.length;
  const bins=labels.map(()=>[0,0]);
@@ -119,13 +109,14 @@ function trendDetail(){
  const series=Trends.series(state.transactions,month,category,trendOptions()),d=series.comparison;
  const n=d.months.length,selected=d.drivers.find(r=>r.name===selectedMerchant),big=d.drivers.find(r=>r.delta>0),rows=selected?.rows||d.rows,observed=series.months.at(-1).observed;
  const freq=x=>n?`${x.count} vs ${+(x.priorCount/n).toFixed(1)} typical entries`:`${x.count} entries`;
- const headline=!observed?'No expense records for this month and account.':!n?'No earlier months with recorded expenses in this range.':!d.count?'No entries in this category for the selected period.':!d.delta?'In line with your average.':`${money(Math.abs(d.delta),true)} ${d.delta>0?'above':'below'} average${d.average>0?' ('+Math.round(Math.abs(d.delta/d.average)*100)+'%)':''}${big?' · '+esc(big.name)+' added '+money(big.delta,true):''}`;
+ const headline=!observed?'No expense records for this month and account.':!n?'No earlier months with recorded expenses in this range.':!d.count&&!d.priorCount?'No entries in this category for the selected period.':!d.delta?'In line with your average.':`${money(Math.abs(d.delta),true)} ${d.delta>0?'above':'below'} the recorded average${d.average>0?' ('+Math.round(Math.abs(d.delta/d.average)*100)+'%)':''}${big?' · '+esc(big.name)+' added '+money(big.delta,true):''}`;
  return `<section class="trendDetail"><div class="row trendTools"><div class="inline">${select('category',[['','All spending'],...expenses],category,'Spending category')}${accountFilter()}</div>${rangeButtons()}</div>
- ${month===current?`<label class="check"><input type="checkbox" id="wholeMonths" ${wholeMonths?'checked':''}>Use full prior months instead of matching today’s date</label>`:''}
- <div class="stats">${stat(month===current?'Month to date':'Recorded spend',observed?money(d.current,true):'—')}${stat('Prior average',n?money(d.average,true):'—')}${stat('Change',observed&&n?delta(d.delta,true):'—',observed?changeClass(d.delta):'')}</div>
+ ${month===current?`<label class="check"><input type="checkbox" id="wholeMonths" ${wholeMonths?'checked':''}>Compare with full prior months</label>`:''}
+ ${CheckView.reportNote()}
+ <div class="stats">${stat(month===current?'Recorded to date':'Recorded spend',observed?money(d.current,true):'—')}${stat('Prior average',n?money(d.average,true):'—')}${stat('Change',observed&&n?delta(d.delta,true):'—',observed&&!CheckView.cover(month,account).partial?changeClass(d.delta):'')}</div>
  ${monthBars(series)}
  <div class="notice focusTip"><span>${headline}</span>${big&&observed?btn('merchant','See change'+ic('arrow',15),'','link',big.name):''}</div>${observed?limitTip(d):''}</section>
- ${observed?`<div class="dualPlot section">${dailyPace()}${purchaseLens(d)}${weekPattern(d)}${merchantBars(d)}</div>`:''}
+ ${observed?`<div class="dualPlot section">${dailyPace()}${CheckView.bridge(d)}${weekPattern(d)}${merchantBars(d)}</div>`:''}
  <section class="section"><div class="row"><h2>What changed by merchant</h2>${selected?btn('merchant','Clear filter','close','link'):''}</div>
  <p>Choose a merchant to see individual charges and past activity. Changes include refunds.</p>
  <div class="driver labels"><span>Merchant</span><span>This month</span><span>Average</span><span>Change</span></div>

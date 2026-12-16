@@ -1,0 +1,68 @@
+/* A compact row of actions inside the monthly budget. */
+.ciStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--edge);margin-top:14px;padding-top:7px;gap:12px}
+.ciStrip .ciTile,.ciWatch>button,.ciSmall summary{display:flex;width:100%;align-items:center;gap:12px;text-align:left;white-space:normal;min-width:0;line-height:1.35}
+.ciStrip .ciTile{padding:11px 8px;border-radius:15px;min-height:68px}
+.ciStrip .ciTile:hover,.ciWatch>button:hover,.ciSmall summary:hover{background:var(--shade);color:var(--ink)}
+.ciTile strong,.ciWatch strong,.ciSmall strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.ciTile small,.ciWatch small,.ciSmall small,.ciTest span small,.ciBridge .ciFactor small{display:block;font-size:13px;color:#6b675e;margin-top:3px;font-weight:400;overflow-wrap:anywhere}
+.ciTile>.ic,.ciWatch>button>.ic,.ciSmall summary>.ic{color:#817e76;flex-shrink:0}
+.ciIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#efeeea;flex-shrink:0}
+.ciWarm .ciIcon{background:#f9e9de;color:#a64825}
+.ciWarm small,.ciWarn{color:#9a4426}
+.ciSand .ciIcon{background:#f7efdf;color:#84602b}
+.ciMint .ciIcon{background:#e2efe9;color:#245c47}
+.ciLess{color:#22614d}
+.ciNote,.ciPeriod,.ciSum,.ciQuick,.ciTest>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ciNote{margin:12px 0 6px;justify-content:space-between}
+.ciNote small{line-height:1.55;flex:1;min-width:min(200px,100%)}
+.ciNote .link,.ciPeriod .link{font-size:13px}
+.ciPeriod{font-size:13px;color:var(--muted);margin:9px 0;gap:6px 13px}
+.ciWatch>button,.ciSmall summary{padding:15px 2px;border-radius:0;cursor:pointer}
+.ciWatch>button+button{border-top:1px solid var(--edge)}
+.ciWatch .bar,.ciSmall .bar{margin:7px 0 0;height:4px;background:var(--sand)}
+.ciValue,.ciTest b,.ciBridge b,.ciSum b{font-variant-numeric:tabular-nums}
+.ciValue{text-align:right;max-width:43%;font-size:14px;overflow-wrap:anywhere}
+.ciInputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ciInputs label{min-width:0;margin:0}
+.ciInputs input,.ciInputs select{min-width:0;font-size:16px}
+.ciQuick{margin:14px 0}
+.ciQuick button{padding:7px 14px;min-height:36px;font-size:14px;flex:1}
+.ciTest{border-radius:16px;background:var(--shade);padding:17px;font-size:14px;line-height:1.4}
+.ciTest>div{margin-top:13px;justify-content:space-between;border-top:1px solid var(--edge);padding-top:12px}
+.ciTest>small{display:block;margin-top:8px}
+.ciSum{margin:18px 0 8px;color:var(--muted)}
+.ciSum b{font-size:32px;color:var(--ink);font-weight:500;letter-spacing:-.045em}
+.ciSmall details{padding:0;margin:0}
+.ciSmall summary::-webkit-details-marker{display:none}
+.ciSmall details[open] summary>.ic{transform:rotate(180deg)}
+.ciSmall .txs{padding:0 8px 12px}
+.ciBridge .ciFactor{margin-top:17px}
+.ciBridge .ciFactor .row{font-size:14px;flex-wrap:wrap}
+.ciBridge>p{margin:9px 0}
+.ciBridge details{margin:19px 0 0;padding:12px 0 0;font-size:13px}
+.ciBridge summary{cursor:pointer;color:var(--muted)}
+.ciAxis{position:relative;background:var(--sand);border-radius:4px;height:6px;margin-top:9px}
+.ciAxis:after{content:"";position:absolute;left:50%;top:-3px;background:#81786d;height:12px;width:1px}
+.ciAxis i{height:100%;position:absolute;border-radius:3px}
+@media(max-width:850px){
+ .ciStrip{gap:4px}
+ .ciStrip .ciTile{gap:8px;padding-inline:4px}
+ .ciIcon{width:32px;height:32px}
+ .ciTile>.ic{display:none}
+}
+@media(max-width:690px){
+ .ciStrip{grid-template-columns:1fr;gap:0;margin-top:9px}
+ .ciStrip .ciTile{min-height:56px;padding:9px 2px;gap:12px}
+ .ciTile>.ic{display:inline}
+ .ciTile small{margin-top:1px}
+ .ciPeriod{margin:6px 0 10px}
+ .ciWatch>button{gap:8px}
+ .ciTools .rangeCaps{flex-wrap:wrap}
+ .ciValue{font-size:13px}
+ .ciQuick button{padding-inline:7px}
+}
+@media(max-width:390px){
+ .ciInputs{grid-template-columns:1fr}
+ .ciWatch .badge{display:none}
+ .ciSmall .txs{padding-inline:0}
+}

@@ -22,6 +22,7 @@
       buckets.set(key, {month: key, accounts: new Set(), rows: [], gross: 0, credits: 0, count: 0});
     }
     for (const row of transactions) {
+      if (opts.asOf && row.date > opts.asOf) continue;
       if (excluded.has(row.category) || (opts.account && row.account !== opts.account)) continue;
       if (!/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(row.date)) continue;
       const bucket = buckets.get(row.date.slice(0, 7));
@@ -57,7 +58,7 @@
         rows: b.rows
       };
     });
-    return {months, comparison: globalThis.Drivers.compare(transactions, month, category, opts)};
+    return {months, comparison: globalThis.Drivers.compare(opts.asOf ? transactions.filter(t => t.date <= opts.asOf) : transactions, month, category, opts)};
   }
 
   function pace(transactions, month, category = '', opts = {}) {
@@ -68,7 +69,7 @@
     function add(bucket, totals) {
       for (const row of bucket.rows) {
         const d = dayOf(row);
-        if (d <= end) totals[d] += cents(row);
+        if (d <= end || day === 31) totals[Math.min(d, end)] += cents(row);
       }
     }
     add(selected, current);

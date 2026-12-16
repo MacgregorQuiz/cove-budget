@@ -15,6 +15,11 @@
       || /\b(?:finance charge|(?:cash advance|balance transfer|over limit|overlimit|nsf|overdraft(?: protection)?|atm|late payment|foreign transaction|bank|card|loan|(?:amex|american express|card) membership|account maintenance) fees?)\b/.test(text)
       || /^(?:(?:amex|american express|credit card|card|loan) )?(?:annual (?:membership )?fee|late fee|interest|fee rebate)(?: (?:credit|refund|rebate|reversal|adjustment))?$/.test(text);
   }
+  function isSmall(row, under = 20, text = words(row.description)) {
+    const cents = Math.round(Number(row.amount) * 100);
+    return !excluded.has(row.category) && row.category !== 'Bills' && row.category !== 'Housing'
+      && cents > 0 && cents < under * 100 && !financialFee(text);
+  }
   function possibleBill(row, text) {
     if (!text || row.category === 'Housing' || debtOrHousing.test(text)) return false;
     if (gymBrand.test(text) || services.test(text)) return true;
@@ -42,7 +47,7 @@
       if (!ago) {
         if (gymBrand.test(text)) gym.push(row);
         // Small purchases are gross positive charges below $20, excluding Bills, Housing and fees.
-        if (cents > 0 && cents < 2000 && row.category !== 'Bills' && row.category !== 'Housing') small.push(row);
+        if (isSmall(row, 20, text)) small.push(row);
       }
       const name = globalThis.Drivers.merchant(row.description);
       if (!text || !possibleBill(row, words(name))) continue;
@@ -63,5 +68,5 @@
     const summary = rows => ({total: rows.reduce((sum, row) => sum + Math.round(Number(row.amount) * 100), 0) / 100, rows});
     return {fees: summary(fees), recurring, small: summary(small), gym: summary(gym)};
   }
-  globalThis.Insights = {analyse};
+  globalThis.Insights = {analyse, isSmall};
 })();

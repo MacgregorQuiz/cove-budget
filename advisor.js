@@ -96,7 +96,7 @@
   if(!list.length)return empty('No recorded categories increased over the selected prior average.');
   return `<p>Biggest increases against ${data.months} observed months${data.partial?' through the same day':''}. The merchant amount is included in the change.</p>
    ${list.map(c=>{
-    const d=Drivers.compare(state.transactions,month,c.category,{lookback,day:data.partial?+today.slice(-2):31});
+    const d=Drivers.compare(state.transactions,month,c.category,{lookback,day:data.partial?CheckView.cover().day:31});
     const lead=d.drivers[0],avg=d.priorRows.filter(t=>t.amount>0).length/data.months;
     return `<div class="advRow"><div>${detail(c.category)}<small>${c.count} purchases vs ${+avg.toFixed(1)} on average${lead?.delta>0?' · '+esc(lead.name)+' '+delta(lead.delta,true):''}</small></div><b class="bad">${delta(c.diff,true)}</b></div>`
    }).join('')}`

@@ -3,7 +3,7 @@
  'use strict';
  let zoom=1;
  const series=(transactions,m,date,span)=>{
-  const cut=m===date.slice(0,7)?Number(date.slice(-2)):31;
+  const cut=Checkin.coverage(transactions,m,date).day;
   const buckets=new Map(),start=add(m,span===1?-3:1-span);
   for(const t of transactions){
    const k=t.date.slice(0,7);
@@ -23,7 +23,7 @@
   }
   const size=Math.min(cut,new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate());
   return Array.from({length:size+1},(_,i)=>({
-   key:i?m+'-'+String(i).padStart(2,'0'):'',amount:net(m,i),average:mean(prior.map(k=>net(k,i))),count:prior.length
+   key:i?m+'-'+String(i).padStart(2,'0'):'',amount:net(m,i),average:mean(prior.map(k=>net(k,i===size && m<date.slice(0,7)?31:i))),count:prior.length
   }))
  };
  const caption=(key,long=false)=>key?key.length===7?mName(key,!long):new Date(key+'T12:00').toLocaleString('en-US',{month:'short',day:'numeric'}):'Start';
@@ -31,7 +31,8 @@
   const points=series(state.transactions,month,today,zoom),n=points.length;
   const last=points.at(-1),known=points.some(p=>p.amount!==null);
   const basis=last.count+' prior '+(last.count===1?'month':'months');
-  const subtitle=month===current?'Through day '+Number(today.slice(-2)):'Full months';
+  const cov=CheckView.cover();
+  const subtitle=month===current?'through day '+cov.day:'full months';
   const diff=last.amount!==null&&last.average!==null?Math.round((last.amount-last.average)*100)/100:null;
   const all=points.flatMap(o=>[o.amount,o.average]).filter(x=>x!==null);
   const min=Math.min(...all,0),max=Math.max(...all,0),x=i=>8+i*684/(n-1),y=v=>187-170*(v-min)/(max-min||1);
@@ -57,7 +58,8 @@
   return `<section class="spendingHero">
    <div class="row"><div class="inline"><h1>Spending</h1>${iconBtn('hide',hidden?'hide':'eye','Toggle chart amounts')}</div>${calendar()}</div>
    <div class="homeNumber">${hidden?'••••••':last.amount===null?'—':money(last.amount,true)}</div>
-   <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. average · ${subtitle.toLowerCase()}`}</div>
+   <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':month>current?'No expenses recorded yet':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0&&!cov.partial?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. average · ${subtitle}`}</div>
+   ${!hidden&&month===current&&cov.previous?`<div class="ciPeriod"><span>${cov.partial?'Partial month · ':''}${cov.last?'Last expense or credit on '+dateLabel(cov.last):'No expenses yet'}</span>${btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous)}</div>`:''}
    ${known&&!hidden?`<div class="homePlot">
     <svg viewBox="0 0 700 196" preserveAspectRatio="none" aria-label="${zoom===1?'Cumulative daily expenses':'Net spending by month'} and prior average" role="img">
      <defs><linearGradient id="homeWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7d6ab" stop-opacity=".56"/><stop offset="1" stop-color="#fbf6ec" stop-opacity=".06"/></linearGradient></defs>
@@ -96,7 +98,7 @@
    $('.spendColumn').innerHTML=lineChart();
    $('.homeRanges [aria-pressed=true]')?.focus?.({preventScroll:true})
   }
-  if(a==='homeExplain')modal('Reading the chart',`<p>The headline shows net expenses in the selected month. The one-month view adds up activity each day. The dotted line averages the same days across up to three earlier months with records.</p><p>Longer ranges show separate monthly totals. The dotted line averages earlier months shown. When viewing this month, each period stops at today’s day number. Missing months are skipped and partial records can distort comparisons.</p><p>Choose a date to see entries. Transfers, investments and deposits are excluded. Credits reduce expenses.</p>`);
+  if(a==='homeExplain')modal('Reading the chart',`<p>The headline shows net expenses in the selected month. The one-month view adds up activity each day. The dotted line averages the same days across up to three earlier months with records. For past months the last point includes every day, even when an earlier month was longer.</p><p>Longer ranges show separate monthly totals. The dotted line averages earlier months shown. When viewing this month, each period stops at the day of the latest recorded expense or credit. This can be earlier than today. Even then, some accounts may be missing charges. Missing months are skipped and partial records can distort comparisons.</p><p>Choose a date to see entries. Transfers, investments and deposits are excluded. Credits reduce expenses.</p>`);
   if(a==='homePoint'){
    if(v.length===7){zoom=1;goMonth(v);return}
    const rows=state.transactions.filter(t=>t.date===v&&expenses.includes(t.category));
