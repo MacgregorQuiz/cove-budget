@@ -3,10 +3,11 @@ let trimRate=10;
 const optionalCategories=['Dining','Social','Shopping','Entertainment'];
 function insightData(){
  const day=month===current?+today.slice(-2):31;
- const analysis=Savings.analyse(state,month,{day,lookback});
+ const limits=limitsAt(month);
+ const analysis=Savings.analyse({...state,budgets:limits},month,{day,lookback});
  const categories=expenses.map(category=>{
   const c=Drivers.compare(state.transactions,month,category,{lookback,day});
-  return {category,spend:c.current,average:c.average,limit:state.budgets[category]||0,count:c.rows.filter(t=>t.amount>0).length,entries:c.rows.length}
+  return {category,spend:c.current,average:c.average,limit:limits[category]||0,count:c.rows.filter(t=>t.amount>0).length,entries:c.rows.length}
  });
  const eligible=categories.filter(c=>c.entries>0).sort((a,b)=>b.spend-a.spend);
  return {...analysis,categories:eligible}
@@ -29,7 +30,7 @@ function savingsPanel(data){
  <p>${esc(o.explanation)}${!partial&&o.limit&&o.target>o.limit?' That still exceeds your limit by '+money(o.target-o.limit,true)+'.':''}</p>
  <div class="inline">${btn('idea',`Review ${esc(o.merchant)}${ic('arrow',15)}`,'','link',o.category)}${btn('detail','Category trend','Budgets','link',o.category)}</div></article>`).join('');
  const shown=partial?'through day '+Number(today.slice(-2)):'for the selected month';
- return `<section><div class="row reviewToolbar"><h2>Where you could save</h2>${rangeButtons()}</div>
+ return `<section class="section"><div class="row reviewToolbar"><h2>Where you could save</h2>${rangeButtons()}</div>
  <p>Compared with ${months} of ${lookback} prior months with recorded spending${partial?' over the same days':''}. Results use the transactions you’ve added. Missing activity can affect comparisons.</p>
  <div class="ideaGrid"><div class="ideas">
  ${list||`<p>${categories.length?'No clear spike in flexible spending. Check recurring charges for services you no longer use.':'No expenses recorded for this month. Choose a month with activity.'}</p>`}
@@ -44,9 +45,9 @@ function savingsPanel(data){
 }
 function insightsView(){
  const data=insightData();
- return `${coveragePanel()}${savingsPanel(data)}${cashPanel()}${patternPanel()}${checkPanel()}
- <section class="section"><div class="row reviewToolbar"><h2>Want a second opinion?</h2>${btn('askAI','Preview AI review','Insights','primary')}</div>
- <p>The charts and savings ideas above run on your device. For an optional AI review, choose which category totals to share and check the exact summary first.</p></section>`
+ return `${coveragePanel()}${Advisor.view()}${savingsPanel(data)}${Lifestyle.view()}${cashPanel()}${patternPanel()}${checkPanel()}
+ <section class="section"><div class="row reviewToolbar"><h2>Optional cloud review</h2>${btn('askAI','Preview totals','Insights','primary')}</div>
+ <p>Use ChatGPT with a copied summary or send selected totals to the configured cloud model. Hosted reviews require an active provider account. Your on-device coach runs independently.</p></section>`
 }
 function compareIdea(categoryName){
  const target=insightData().opportunities.find(o=>o.category===categoryName);
@@ -74,9 +75,9 @@ function portablePrompt(summary){
 }
 async function coachPreview(){
  const data=insightData();
- if(!data.categories.length)return modal('AI spending review','<p>Choose a month with expense records first.</p>');
+ if(!data.categories.length)return modal('Cloud review','<p>Choose a month with expense records first.</p>');
  const preview=coachSummary(data,expenses);
- modal('AI spending review',`<p>Choose the figures to share. The review uses ${preview.months} earlier months with spending and marks this period as ${preview.partial?'month to date':'a full calendar month'}. Figures are rounded to whole CAD. A $0 limit means unset.</p>
+ modal('AI spending review',`<p>Choose the figures to share. The review uses ${preview.months} earlier months with spending and marks this period as ${preview.partial?'month to date':'a full calendar month'}. Figures are rounded to whole CAD. Limits include rollovers. A $0 limit is ignored, including a limit fully used by a rollover.</p>
  <div class="scroll"><table class="shareTable"><thead><tr><th>Include</th><th>Spent</th><th>Prior avg.</th><th>Limit</th><th>Purchases</th></tr></thead><tbody>
  ${preview.categories.map(c=>`<tr><td><label class="check"><input type="checkbox" name="chosen" value="${c.category}" ${optionalCategories.includes(c.category)?'checked':''}>${c.category}</label></td>
  <td>${money(c.spend)}</td><td>${preview.months?money(c.average):'—'}</td><td>${money(c.limit)}</td><td>${c.count}</td></tr>`).join('')}</tbody></table></div>
@@ -102,7 +103,9 @@ async function coachPreview(){
     <p class="aiAnswer">${esc(result.advice)}</p><small>AI can make mistakes. Verify the numbers against your charges. Your plan is unchanged.</small>
     <div class="actions">${btn('close','Done','','primary')}</div>`,null,true)
    }catch(e){
-    errorNode.textContent=(e.message?.startsWith('Vercel AI Gateway')||e.message?.startsWith('Wait a minute')?e.message:'The AI review is unavailable right now.')+' You can still copy the prompt or use the local suggestions.'
+    if(!form.isConnected||!dialog.open)return;
+    errorNode.textContent=(e.message?.startsWith('Vercel AI Gateway')||e.message?.startsWith('Wait a minute')?e.message:'The cloud review is unavailable right now.')+' Use Copy prompt for ChatGPT or return to the on-device coach.';
+    errorNode.scrollIntoView({block:'nearest'})
    }finally{inFlight=false;button.textContent='Send selected totals';form.querySelectorAll('input').forEach(el=>el.disabled=false)}
  },true);
  const selected=()=>coachSummary(data,[...dialog.querySelectorAll('input[name=chosen]:checked')].map(el=>el.value));

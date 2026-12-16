@@ -57,10 +57,10 @@ function showCheck(key,idx){
 }
 // Show the monthly limit alongside actual activity, even for a past month.
 function limitTip(d){
- const cap=state.budgets[category];
- if(!category||!cap||account||month>current)return '';
+ if(!category||!state.budgets[category]||account||month>current)return '';
+ const {limit:cap,carry}=Rolls.forMonth(state,month)[category];
  const left=Math.round((cap-d.current)*100)/100;
  const remainingDays=new Date(+month.slice(0,4),+month.slice(5),0).getDate()-Number(today.slice(-2))+1;
  const pace=month===current&&left>0?` · ${money(left/remainingDays,true)} per day including today`:'';
- return `<div class="limitTip"><div class="row"><span>${money(Math.abs(left),true)} ${left<0?'above':'under'} your ${money(cap,true)} limit${pace}</span>${btn('budgets','Edit limits','edit','link')}</div>${bar(d.current/cap*100,left<0?'#db805a':color[category])}</div>`
+ return `<div class="limitTip"><div class="row"><span>${money(Math.abs(left),true)} ${left<0?'above':'under'} your ${money(cap,true)} limit${carry?' ('+delta(carry,true)+' rolled)':''}${pace}</span>${btn('budgets','Edit limits','edit','link')}</div>${bar(cap?d.current/cap*100:d.current>0?100:0,left<0?'#db805a':color[category])}</div>`
 }

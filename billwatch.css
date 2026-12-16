@@ -1,0 +1,20 @@
+.bwBanner,.plain.bwRow{display:flex;width:100%;text-align:left;gap:13px;align-items:center;justify-content:flex-start}
+.bwBanner{margin-top:var(--gap);border-radius:16px;background:#fff7ea;border:1px solid #f1dec2;padding:18px 22px;color:#7b411b}
+.bwBanner:hover,.plain.bwRow.bwRaised:hover{background:#fdf0dc;color:#7b411b}
+.bwBanner .grow,.bwPanel .grow{overflow-wrap:anywhere}
+.bwPanel>.row,.bwActions{flex-wrap:wrap}
+.bwPanel .link{min-height:34px}
+.bwBanner small,.bwRow small{font-weight:400;margin-top:3px;line-height:1.45}
+.bwPanel details{margin-top:12px;padding-top:12px}
+.bwPanel summary{padding:4px 0}
+.plain.bwRow{border-bottom:1px solid var(--edge);border-radius:0;padding:14px 0}
+.plain.bwRow:last-child{border-bottom:none}
+.bwAmount{text-align:right}
+.bwAmount b{white-space:nowrap}
+.plain.bwRow.bwRaised{background:#fff8ee;padding:15px 14px;border:1px solid #f3e4cc;border-radius:12px;margin:9px 0}
+.bwRaised .bwAmount b{color:#a54a18;font-size:17px}
+.bwCompare{display:flex;align-items:center;gap:16px;padding:18px;margin-top:18px;border-radius:14px;background:#f7f9f8;font-size:21px;font-weight:600;flex-wrap:wrap}
+.bwCompare small{font-weight:400;font-size:12px}
+.bwCompare b{margin-left:auto;color:#a54a18}
+.bwActions{margin:16px 0 8px}
+@media(max-width:550px){.bwBanner,.plain.bwRow.bwRaised{padding:13px 11px;gap:8px}.bwBanner .badge{display:none}.bwAmount{max-width:43%}.bwRow small,.bwBanner small{font-size:12px}.bwCompare{font-size:16px;gap:9px;padding:12px}.bwCompare small{font-size:11px}.bwPanel>.row{gap:4px}}

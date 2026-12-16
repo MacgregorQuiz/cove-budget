@@ -1,0 +1,46 @@
+/* Payday estimates are snapshots of confirmed cash. */
+.pd-summary,.pd-card{--pd-bills:#cf774d;--pd-buffer:#7b81b7;--pd-available:#128566}
+.pd-summary{display:flex;align-items:center;gap:13px;flex-wrap:wrap;background:white;border:1px solid var(--edge);border-radius:16px;padding:15px 20px;margin:var(--gap) 0}
+.pd-summary .grow{min-width:175px}
+.pd-summary small,.pd-card small{margin-top:4px;line-height:1.55}
+.pd-head{flex-wrap:wrap}
+.pd-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--pad);margin-top:20px;align-items:start}
+.pd-estimate{padding:22px;border-radius:16px;background:linear-gradient(135deg,#e6f4ec,#f2f8f6);color:#205344;font-size:14px}
+.pd-estimate>b{display:block;font-size:clamp(28px,3.3vw,40px);letter-spacing:-.045em;color:#083d32;overflow-wrap:anywhere}
+.pd-estimate>strong{display:block}
+.pd-track{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:0;margin:18px 0 10px;background:#d7e4df}
+.pd-track i:nth-child(1),.pd-swatch:nth-last-child(3) span:before{background:var(--pd-bills)}
+.pd-track i:nth-child(2),.pd-swatch:nth-last-child(2) span:before{background:var(--pd-buffer)}
+.pd-track i:nth-child(3),.pd-swatch:nth-last-child(1) span:before{background:var(--pd-available)}
+.pd-swatch span:before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:3px}
+.pd-line{display:flex;justify-content:space-between;gap:12px;font-size:14px;overflow-wrap:anywhere;padding:5px 0}
+.pd-line b{flex-shrink:0}
+.pd-schedule .pd-line{padding:12px 0;border-bottom:1px solid var(--edge)}
+.pd-schedule .pd-line span{font-weight:550}
+.pd-schedule .pd-line small{font-weight:400}
+.pd-schedule>small{margin-top:15px}
+.pd-sub{margin:20px 0 9px}
+.pd-edit{display:grid;grid-template-columns:1.2fr 1fr .76fr 1fr auto;align-items:end;gap:10px}
+.pd-edit .icon{margin-bottom:5px}
+.pd-edit label{min-width:0}
+.pd-edit input,.pd-edit select{max-width:100%;min-width:0}
+.pd-picks{display:flex;gap:7px;flex-wrap:wrap}
+.pd-picks button{font-size:13px;padding:7px 11px;min-height:34px;overflow-wrap:anywhere}
+@media(max-width:810px){
+ .pd-layout{grid-template-columns:1fr}
+ .pd-edit{grid-template-columns:1fr 1fr 32px;gap:0 10px;margin-top:12px;border-top:1px solid var(--edge)}
+ .pd-edit .icon{grid-column:3;grid-row:1}
+ .pd-edit label:nth-child(3){grid-column:1}
+ .pd-edit label:nth-child(4){grid-column:2/4}
+}
+@media(max-width:520px){
+ .pd-summary{padding:15px;gap:10px}
+ .pd-summary .badge{display:none}
+ .pd-summary small,.pd-card small{font-size:12px}
+ .pd-estimate{padding:16px}
+ .pd-head button{width:100%}
+ .pd-sub{flex-wrap:wrap}
+ .pd-edit{gap:0 5px}
+ .pd-edit input,.pd-edit select{font-size:14px;padding:7px 5px}
+ .pd-edit select{padding-right:17px;background-position:right 6px center}
+}

@@ -1,0 +1,40 @@
+#lifestyle{scroll-margin-top:24px}
+.life-head,.life-dates,.life-key{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.life-head,.life-key{justify-content:space-between}
+.life-dates{font-size:14px;color:#205d50;background:#f0f7f4;border-radius:12px;padding:13px 16px}
+.life-dates small{margin-left:auto}
+.life-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:var(--pad);margin-top:22px}
+.life-stats{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
+.life-metric b,.life-gain>b{display:block;font-size:clamp(21px,2.1vw,29px);line-height:1.45;letter-spacing:-.04em;overflow-wrap:anywhere}
+.life-gain{background:linear-gradient(135deg,#e8f6f0,#f4f9f6);border:1px solid #d3e8df;border-radius:16px;padding:22px;color:#124e42}
+.life-gain p{color:#436557;overflow-wrap:anywhere}
+.life-gain p strong{color:#17493d}
+.life-split{border-radius:6px;background:#e3a16e;overflow:hidden;height:12px;margin:22px 0 8px}
+.life-split i{display:block;height:100%;background:#177b65}
+.life-key{font-size:13px;font-weight:600;color:#096550}
+.life-key span+span{color:#9b5022}
+.life-drivers{border-top:1px solid var(--edge);margin-top:18px;padding-top:16px}
+.life-drivers>small{margin:4px 0 10px}
+.life-drivers .life-driver{display:grid;grid-template-columns:minmax(78px,1fr) 2fr minmax(108px,1fr);width:100%;text-align:left;gap:12px;padding:7px 4px}
+.life-driver:hover{background:#f5f9f7}
+.life-driver strong{color:var(--ink);overflow-wrap:anywhere}
+.life-driver b{text-align:right;overflow-wrap:anywhere}
+.life-track{position:relative;display:block;height:9px;border-radius:5px;background:#f2f5f3}
+.life-track:before{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;width:1px;background:#a4b6b0}
+.life-track i{position:absolute;top:0;bottom:0;background:#168268;border-radius:5px;min-width:1px}
+.life-driver.bad .life-track i{background:#d88852}
+.life-note{margin-top:19px}
+#lifestyle small{line-height:1.55}
+@media(max-width:810px){
+ .life-grid{grid-template-columns:1fr}
+ .life-gain{padding:16px}
+ .life-dates small{width:100%}
+ .life-dates{padding:10px 12px;gap:6px}
+}
+@media(max-width:550px){
+ .life-stats{gap:7px}
+ .life-metric b{font-size:18px}
+ #lifestyle small,.life-dates,.life-key{font-size:12px}
+ .life-drivers .life-driver{grid-template-columns:1fr 1fr 1fr;font-size:12px;gap:5px;padding:8px 0}
+ .life-driver b svg{display:none}
+}

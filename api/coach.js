@@ -14,7 +14,7 @@ const instructions = [
   'Each suggestion should name a supplied category, a measured observation, and one concrete action the person could try. Use plain text with one paragraph per suggestion.',
   'All amounts are rounded CAD. Spend is net of refunds. Count is the number of purchase transactions excluding credits.',
   'Average is mean net spending for the same period of each of the prior months with recorded activity. Months is the number of observed comparison months. When months is zero ignore averages.',
-  'Limit is a full monthly budget. Zero means no limit is set. If partial is true, say the figures are incomplete, use same-period comparisons only and do not project a full month.',
+  'Limit is a full monthly budget. Ignore zero limits because a limit may be absent or fully used by a rollover. If partial is true, say the figures are incomplete, use same-period comparisons only and do not project a full month.',
   'When useful, describe a modest hypothetical reduction with its dollar effect. Distinguish estimates from recorded costs. Avoid double counting, false precision and promises of savings.',
   'No income or merchant data is provided. Do not infer income, ability to pay, merchants, subscriptions, recurring charges or unreported spending. Avoid suggesting cuts to necessary care or essentials.',
   'If evidence is weak, explain what to check instead of guessing. No tax, investment, credit or medical advice. No links, Markdown, headings, colons or semicolons.'
@@ -151,7 +151,10 @@ module.exports = async function coach(req, res) {
       const advice = readAdvice(await upstream.json());
       if (advice && !advice.includes(key)) return res.status(200).json({ advice });
     } else if (provider === 'gateway' && [401, 402, 403].includes(upstream.status)) {
-      return error(502, 'Vercel AI Gateway declined the request. Check credits, model access and project credentials.');
+      const reason = upstream.status === 401 ? 'could not authenticate. Check the server credentials and credits.' :
+        upstream.status === 402 ? 'needs available credits for this model.' :
+        'denied access. Check card verification, free credits and model access in the Vercel dashboard.';
+      return error(502, 'Vercel AI Gateway ' + reason);
     }
   } catch {
     // Neither upstream errors nor user data belong in logs or client responses.
