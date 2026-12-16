@@ -26,9 +26,11 @@ test('gross and net bonuses are separated, annual bonuses repeat, optional event
   const run = project(state, '2025-01', 14);
   assert.deepEqual(run[0], {
     month: '2025-01', gross: 5000, baseNet: 3750, bonus: 0, net: 3750, spend: 1000,
+    spendBeforeBenefit: 1000, benefit: 0, bonusGross: 0,
     goals: 0, investment: 0, free: 2750, cash: 3250, contributions: [], annualSalary: 60000
   });
   assert.equal(run[1].gross, 11500);
+  assert.equal(run[1].bonusGross, 6000);
   assert.equal(run[1].bonus, 3300);
   assert.equal(run[1].net, 7425);
   assert.equal(run[1].cash, 9675);
@@ -39,6 +41,100 @@ test('gross and net bonuses are separated, annual bonuses repeat, optional event
   assert.equal(without[2].annualSalary, 60000);
   assert.equal(project(state, '2025-04', 1)[0].annualSalary, 84000);
   assert.deepEqual(state, before);
+});
+
+test('one-time ranges apply exactly once, with fixed and annual bonuses in every scenario', () => {
+  const state = {
+    salary: 12000, rate: 80, bonusMonth: 1, bonus: 500, bonusRate: 60,
+    events: [
+      { type: 'bonus', month: '2034-01', amount: 7000, high: 9000 },
+      { type: 'bonus', month: '2034-01', amount: 1000 }
+    ]
+  };
+  const before = structuredClone(state);
+  const run = project(state, '2033-01', 25);
+  assert.deepEqual(run.filter(r => r.bonusGross).map(r => [r.month, r.bonusGross]),
+    [['2033-01', 500], ['2034-01', 9500], ['2035-01', 500]]);
+  for (const [bonusCase, range] of [['low', 7000], ['mid', 8000], ['high', 9000], ['none', 0]]) {
+    const [row] = project(state, '2034-01', 1, { bonusCase });
+    assert.equal(row.bonusGross, range + 1500);
+    assert.equal(row.gross, row.bonusGross + 1000);
+    assert.equal(row.bonus, row.bonusGross * 0.6);
+    assert.equal(row.net, row.bonus + 800);
+  }
+  assert.equal(project(state, '2034-01', 1, { events: false, bonusCase: 'high' })[0].bonusGross, 500);
+  assert.equal(project(state, '2034-02', 1)[0].bonusGross, 0);
+  assert.deepEqual(state, before);
+});
+
+test('estimated gym credit requires opt-in and only offsets spending, with a final partial month', () => {
+  const state = {
+    salary: 12000, rate: 80, budgets: { Health: 150, Dining: 40 },
+    events: [{ type: 'benefit', month: '2033-03', amount: 500, monthly: 110.25, confirmed: false }]
+  };
+  const before = structuredClone(state);
+  const base = project(state, '2033-02', 7);
+  const optIn = project(state, '2033-02', 7, { includeEstimatedBenefit: true });
+  assert.ok(base.every(r => r.benefit === 0 && r.spend === 190));
+  assert.deepEqual(optIn.map(r => r.benefit), [0, 110.25, 110.25, 110.25, 110.25, 59, 0]);
+  for (const r of optIn) {
+    assert.equal(r.spendBeforeBenefit, 190);
+    assert.equal(r.spend, 190 - r.benefit);
+    assert.equal(r.gross, 1000);
+    assert.equal(r.net, 800);
+    assert.equal(r.free, 610 + r.benefit);
+  }
+  assert.equal(optIn[6].cash - base[6].cash, 500);
+  assert.deepEqual(state, before);
+  state.events[0].confirmed = true;
+  assert.deepEqual(project(state, '2033-02', 7), optIn);
+  assert.deepEqual(project(state, '2033-02', 7, { events: false, includeEstimatedBenefit: true }), base);
+});
+
+test('benefit uses the remaining amount at projection start and stops after twelve months from availability', () => {
+  const event = { type: 'benefit', month: '2033-03', amount: 500, monthly: 50, confirmed: true };
+  const state = { budgets: { Health: 30, Dining: 50 }, events: [event] };
+  const run = project(state, '2033-02', 14);
+  assert.deepEqual(run.map(r => r.benefit), [0, ...Array(12).fill(30), 0]);
+  assert.equal(project(state, '2034-03', 1)[0].benefit, 0);
+  event.amount = 45;
+  assert.deepEqual(project(state, '2033-12', 3).map(r => r.benefit), [30, 15, 0]);
+});
+
+test('health spending caps the credit in both historical and budget projections', () => {
+  const state = {
+    budgets: { Health: 75, Dining: 40 },
+    events: [{ type: 'benefit', month: '2033-03', amount: 500, monthly: 100, confirmed: true }],
+    transactions: [
+      { date: '2033-01-03', category: 'Health', amount: 90 },
+      { date: '2033-01-04', category: 'Health', amount: -10 },
+      { date: '2033-02-03', category: 'Dining', amount: 100 }
+    ]
+  };
+  const prior = () => project(state, '2033-03', 1, { spending: 'history' })[0];
+  assert.equal(project(state, '2033-03', 1)[0].benefit, 75);
+  assert.equal(prior().benefit, 40);
+  assert.equal(prior().spend, 50);
+  state.transactions = state.transactions.slice(-1);
+  assert.equal(prior().benefit, 0);
+  state.transactions = [];
+  assert.equal(prior().benefit, 75);
+  delete state.budgets.Health;
+  assert.equal(prior().benefit, 0);
+});
+
+test('overlapping benefits share a single gym bill and draw the oldest available balance first', () => {
+  const state = {
+    budgets: { Health: 150 },
+    events: [
+      { type: 'benefit', month: '2033-04', amount: 150, monthly: 90, confirmed: true },
+      { type: 'benefit', month: '2033-03', amount: 100, monthly: 60, confirmed: true }
+    ]
+  };
+  const credits = () => project(state, '2033-03', 5).map(r => r.benefit);
+  assert.deepEqual(credits(), [60, 90, 90, 10, 0]);
+  state.budgets.Health = 70;
+  assert.deepEqual(credits(), [60, 70, 70, 50, 0]);
 });
 
 test('reconciles annual gross and take-home to the cent', () => {

@@ -12,6 +12,13 @@ The first visit opens a fictional, temporary demo. Select **Demo plan → Start 
 - Goal contributions are reserved through the deadline month. Record the saved balance manually as it changes. Plan amounts are estimates. This app does not calculate taxes, returns, interest on debt, or initiate payments.
 - No live bank connection, telemetry, analytics, or server-side data store. Browser storage and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
 
+## Spending review and scenarios
+
+- Open **Where to look first** on Overview to inspect likely financial charges, gym costs, small purchases and repeat bills. Choose a group to see the source entries. These views can overlap. Merchant matching is approximate. Repeat candidates require consecutive months with similar totals. Small purchases are positive charges below $20 before refunds, excluding housing, bills and detected fees.
+- **Income → Import updates** previews new dated changes from a Cove JSON plan. The import skips an existing type in the same month and preserves other settings. Use the timeline to edit or delete an event. Benefits always import as estimates through this option.
+- For a one-time bonus, enter a low amount and optionally a higher amount. Compare the low, midpoint, high and excluded scenarios in Forecast. The midpoint is the initial planning assumption. Your editable take-home percentage is an estimate. Recurring bonuses and fixed one-time bonuses are independent of this selector.
+- Gym benefits reduce forecast expenses only when confirmed or explicitly previewed. Include dues in Health spending. The forecast caps credits at the estimated monthly gym cost, modeled Health spending, and remaining allowance. It models up to 12 months from the start month. Check actual eligibility and expiry. Update the balance when you are reimbursed. Nothing is submitted to a benefits provider.
+
 ## Development
 
 Serve the repository root with `python -m http.server 8000 --bind 127.0.0.1`. Use a recent Node.js version to run `node --test tests/*.test.cjs`. The app uses no build system or third-party runtime libraries.

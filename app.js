@@ -68,7 +68,7 @@ function sample(){
  return s;
 }
 let viewCount=100;
-let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=12,horizon=12,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
+let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
 const storage='cove-budget-v1';
 function stored(){try{return localStorage.getItem(storage)}catch{return null}}
 function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
@@ -90,7 +90,7 @@ function save(msg='Changes saved'){
 function navigate(p){viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m));
-const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,opts);
+const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
 function totals(m){let rows=monthRows(m),spend=sum(rows.filter(t=>expenses.includes(t.category))),deposits=-sum(rows.filter(t=>t.category==='Income')),f=project(1,{},m)[0],income=rows.some(t=>t.category==='Income')?deposits:f.net;
  let actualInvest=sum(rows.filter(t=>t.category==='Investments')),saved=m<current?actualInvest:f.goals+Math.max(f.investment,actualInvest);
  return {rows,spend,income,saved,available:income-saved-spend,planned:!rows.some(t=>t.category==='Income')}}
@@ -99,7 +99,7 @@ function render(){
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav>${nav.map(n=>btn('nav',n,n,page===n||page==='Detail'&&n==='Budgets'?'active':'',n)).join('')}</nav>
  <div class="tools">${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add pay change','plus','primary'),Income:btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ const buttons={Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap">${page==='Detail'?btn('back',backPage,'back','link back'):''}<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>
  ${!demo&&!handle?`<div class="notice">This plan is temporary. ${btn('protect','Save with a passphrase','lock','link')}</div>`:''}
  ${({Overview:overview,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:detail})[page]()}</div>`;
@@ -138,7 +138,7 @@ function overview(){
  <div class="subhero">${!t.rows.length?'No transactions recorded this month':!plan?'Add category budgets to track your spending':hidden?'Monthly budget':money(Math.abs(remain),true)+(remain>=0?' left in your spending budget':' above your spending budget')}</div>
  <div class="heroStats">${[[month<current&&t.planned?'Purchases':t.planned?'Planned income':'Income',month<current&&t.planned?sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount>0)):t.income,'down',month<current&&t.planned?'Transactions':'Income'],[month<current&&t.planned?'Credits':'Spending',month<current&&t.planned?-sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount<0)):t.spend,'up','Transactions'],[month<current?'Invested':'Goals & investing',t.saved,'Goals','Goals']].map(([l,v,i,p])=>btn('nav',`<small>${ic(i,16)}${l}</small><strong>${hidden?'••••':money(v,true)}</strong>`,'','plain',p)).join('')}</div></section>
  ${donut(t)}${chartPanel(range,true)}${goalPanel(true)}
- </div>${changesCard()}
+ </div>${checkPanel()}${changesCard()}
  <section class="section"><div class="row"><h2>Recent transactions</h2>${link('View all','Transactions')}</div>${table(t.rows,5)}</section>`
 }
 function donut(t){
@@ -155,7 +155,7 @@ function donut(t){
 const ranges=[[3,'3 months'],[6,'6 months'],[12,'12 months'],[24,'2 years'],[60,'5 years']];
 let chartData=[];
 function chartPanel(n,compact=false){
- const plan=project(n,{events:compact||scenario,spending:compact?'budget':spending}),base=project(n,{events:false,spending:compact?'budget':spending});
+ const plan=project(n,{events:scenario,spending:compact?'budget':spending}),base=project(n,{events:false,spending:compact?'budget':spending});
  chartData=plan;const last=plan.at(-1),diff=last.cash-base.at(-1).cash;
  const set=[state.cash,...plan.map(x=>x.cash),...base.map(x=>x.cash)];
  let hi=Math.max(...set,1),lo=Math.min(...set,0),unit=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),step=[1,1.5,2,2.5,3,4,5,6,8,10].map(i=>i*unit).find(i=>i>=(hi-lo)/4);
@@ -175,7 +175,7 @@ function chartPanel(n,compact=false){
  </svg>
  ${plan.map((r,i)=>`<button class="point ${i===n-1?'highlight':''}" style="left:${x(i)/5.6}%;top:${y(r.cash)}px" data-i="${i}" aria-label="${mName(r.month)} ${money(r.cash,true)}"></button>`).join('')}
  <div class="xticks">${Array.from({length:Math.min(6,n)},(_,j)=>Math.round(j*(n-1)/(Math.min(6,n)-1))).map(i=>`<small style="left:${x(i)/5.6}%">${mName(plan[i].month,true).split(' ')[0]}${n>12?" ’"+plan[i].month.slice(2,4):''}</small>`).join('')}</div></div></div>
- <div class="row chartfoot"><div class="keys"><span>Plan</span>${diff?'<span>Base pay path</span>':''}</div>${compact?link('See forecast','Forecast'):''}</div></section>`
+ <div class="row chartfoot"><div class="keys"><span>Plan</span>${diff?'<span>Without changes</span>':''}</div>${compact?link('See forecast','Forecast'):''}</div></section>`
 }
 function attachChart(){
  let el=$('.curves');if(!el)return;
@@ -230,7 +230,7 @@ function detail(){
  const headline=!n?'Import previous months to see what changed.':!d.count?'No spending recorded in this category for the selected period.':`${money(Math.abs(d.delta),true)} ${d.delta>=0?'above':'below'} average${d.average>0?' ('+Math.round(Math.abs(d.delta/d.average)*100)+'%)':''}${big?' · '+esc(big.name)+' added '+money(big.delta,true):''}`;
  return `<section><div class="row filters">${select('category',[['','All spending'],...expenses],category,'Spending category')}${accountFilter()}${select('lookback',[[3,'Prior 3 months'],[6,'Prior 6 months'],[12,'Prior 12 months']],lookback,'Comparison window')}</div>
  <div class="stats">${stat(month===current?'Month to date':'Recorded spend',money(d.current,true))}${stat('Prior average',n?money(d.average,true):'—')}${stat('Change',n?delta(d.delta,true):'—',changeClass(d.delta))}</div>
- <div class="notice">${headline}</div><p class="meta">${n?`Based on ${n} of ${lookback} prior months with spending${month===current?' through day '+Number(today.slice(-2))+' in each month':''} · ${d.months.map(m=>mName(m,true)).join(', ')}. `:''}Only recorded accounts and dates are included. Partial months can skew comparisons.</p></section>
+ ${limitTip(d)}<div class="notice">${headline}</div><p class="meta">${n?`Based on ${n} of ${lookback} prior months with spending${month===current?' through day '+Number(today.slice(-2))+' in each month':''} · ${d.months.map(m=>mName(m,true)).join(', ')}. `:''}Only recorded accounts and dates are included. Partial months can skew comparisons.</p></section>
  <section class="section"><div class="row"><h2>What changed by merchant</h2>${selected?btn('merchant','Clear filter','close','link'):''}</div>
  <p>Choose a merchant to see individual charges and past activity.</p>
  <div class="driver labels"><span>Merchant</span><span>This month</span><span>Average</span><span>Change</span></div>
@@ -241,43 +241,40 @@ function detail(){
 }
 
 
-function eventList(){
- return `<section><div class="row"><h2>Pay changes</h2>${btn('event','Add','plus','link')}</div>${[...state.events].sort((a,b)=>a.month.localeCompare(b.month)).map(e=>btn('event',`<span><strong>${({promotion:'Promotion',raise:'Raise',bonus:'One-time bonus'})[e.type]}</strong><small>${mName(e.month)}</small></span><b>${e.type==='raise'?e.amount+'%':money(e.amount)} ${ic('right',16)}</b>`,'','row plain entry',e.id)).join('')||empty('Model a raise, promotion or one-time bonus.')}<p>Raises compound. A promotion replaces your annual salary. Bonuses use the separate take-home rate.</p></section>`
-}
 function incomeView(){
  const s=state;
  return `<div class="grid"><section><h2>Compensation</h2>
- ${[['Annual base salary',money(s.salary)],['Base pay kept',s.rate+'%'],['Monthly take-home estimate',money(s.salary*s.rate/1200,true)],['Annual bonus · '+mName('2027-'+String(s.bonusMonth).padStart(2,'0')).split(' ')[0],money(s.bonus)],['Bonus kept',s.bonusRate+'%'],['Opening cash · '+mName(current,true),money(s.cash,true)]].map(([l,v])=>`<div class="row entry"><span>${l}</span><b>${v}</b></div>`).join('')}
+ ${[['Annual base salary',money(s.salary)],['Base pay kept',+s.rate.toFixed(2)+'%'],['Monthly take-home estimate',money(s.salary*s.rate/1200,true)],['Recurring bonus'+(s.bonus?' · '+mName(current.slice(0,4)+'-'+String(s.bonusMonth).padStart(2,'0')).split(' ')[0]:''),s.bonus?money(s.bonus):'None'],['Bonus kept',s.bonusRate+'%'],['Opening cash · '+mName(current,true),money(s.cash,true)]].map(([l,v])=>`<div class="row entry"><span>${l}</span><b>${v}</b></div>`).join('')}
  <p>Use the share you keep after deductions. Income is smoothed across 12 months. Imported deposits replace planned income on Overview for that month.</p>${link('See forecast','Forecast')}</section>${eventList()}</div>`
 }
 function forecast(){
  const hist=Forecast.history(state,current);if(!hist.months.length)spending='budget';
  const plan=project(horizon,{events:scenario,spending}),base=project(horizon,{events:false,spending}),f=plan[0],change=plan.at(-1).cash-base.at(-1).cash,low=plan.find(x=>x.cash<0);
  return `<div class="grid">${chartPanel(horizon)}<section><h2>Scenario</h2><label>Monthly spending${select('spending',[['budget','Category budgets'],...(hist.months.length?[['history','Recent spending · '+money(hist.average)+'/mo']]:[])],spending,'Spending basis')}</label>
- <label class="check"><input type="checkbox" id="scenario" ${scenario?'checked':''}>Include pay changes</label>
- <p>${delta(change,true)} in cash by ${mName(plan.at(-1).month,true)} versus keeping your starting salary and annual bonus.</p>
+ ${scenarioTools(plan)}
+ <p>${delta(change,true)} in cash by ${mName(plan.at(-1).month,true)} compared with base pay and any recurring bonus. Scenario choices reset when you reopen the plan.</p>
  ${spending==='history'?`<p>Based on ${hist.months.map(m=>mName(m,true)).join(', ')}. Missing accounts and partial months can understate costs.</p>`:''}
- ${low?`<div class="notice bad">Cash goes negative in ${mName(low.month)}.</div>`:''}${link('Edit income and pay changes','Income')}</section></div>
- <section class="section"><h2>Monthly breakdown</h2><p>Starting with ${money(state.cash,true)} of unallocated cash on the first of ${mName(current)}. Each full month adds projected take-home pay and deducts spending, savings and investments. Bonus amounts are net and included in pay. No investment returns assumed.</p>
- <div class="scroll"><table><thead><tr>${['Month','Take-home','Of which bonus','Spending','Goals','Invested','Left over','Cash'].map(l=>'<th>'+l+'</th>').join('')}</tr></thead><tbody>
- ${plan.map(r=>`<tr><td>${mName(r.month,true)}</td>${['net','bonus','spend','goals','investment','free','cash'].map(k=>`<td class="${r[k]<0?'bad':''}">${money(r[k],true)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
+ ${low?`<div class="notice bad">Cash goes negative in ${mName(low.month)}.</div>`:''}${link('Edit pay & benefits','Income')}</section></div>${timeline(plan)}
+ <section class="section"><h2>Monthly breakdown</h2><p>Starting with ${money(state.cash,true)} of unallocated cash on the first of ${mName(current)}. Each full month adds projected take-home pay and deducts spending, savings and investments. Net bonuses are included in pay. Gym credits reduce spending and are shown separately for reference. No investment returns assumed.</p>
+ <div class="scroll"><table><thead><tr>${['Month','Take-home','Net bonus','Net spending','Gym credit','Goals','Invested','Left over','Cash'].map(l=>'<th>'+l+'</th>').join('')}</tr></thead><tbody>
+ ${plan.map(r=>`<tr><td>${mName(r.month,true)}</td>${['net','bonus','spend','benefit','goals','investment','free','cash'].map(k=>`<td class="${r[k]<0?'bad':''}">${money(r[k],true)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
 }
 function incomeForm(){
  let s=state;
- modal('Income & opening cash',`<div class="fields">${num('salary','Annual gross salary',s.salary)}${num('rate','Take-home (%)',s.rate)}${num('bonus','Annual gross bonus',s.bonus)}<label>Bonus month${select('bonusMonth',Array.from({length:12},(_,i)=>[i+1,new Date(2026,i,1).toLocaleString('en',{month:'long'})]),s.bonusMonth,'Bonus month')}</label>${num('bonusRate','Bonus take-home (%)',s.bonusRate)}${num('cash','Available at month start',s.cash,'required')}</div>
+ modal('Income & opening cash',`<div class="fields">${num('salary','Annual gross salary',s.salary)}${num('rate','Take-home (%)',s.rate)}${num('bonus','Recurring gross bonus',s.bonus)}<label>Bonus month${select('bonusMonth',Array.from({length:12},(_,i)=>[i+1,new Date(2026,i,1).toLocaleString('en',{month:'long'})]),s.bonusMonth,'Bonus month')}</label>${num('bonusRate','Bonus take-home (%)',s.bonusRate)}${num('cash','Available at month start',s.cash,'required')}</div>
  <p>For biweekly pay, divide a normal net cheque × 26 by salary and multiply by 100. Rates are estimates. Exclude money already saved toward goals from opening cash.</p>${submit()}`,v=>{
  if(v.rate>100||v.bonusRate>100)throw Error('Enter percentages from 0 to 100.');
  for(let k of Object.keys(v))s[k]=+v[k];save()
  })
 }
 function itemForm(kind,id){
- const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||{},header={goal:'goal',event:'pay change',edit:'transaction'}[kind];
+ const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||{},header={goal:'goal',event:'pay or benefit change',edit:'transaction'}[kind];
  let body='';
  if(kind==='goal') body=`${field('name','Goal or account name',o.name,'text','required maxlength="70"')}<label>Goal type${select('type',[['travel','Trip'],['investment','Investment account'],['savings','Savings']],o.type,'Goal type')}</label>
  <div class="fields">${num('target','Target amount',o.target??0)}${num('saved','Already saved',o.saved??0)}${num('monthly','Monthly contribution',o.monthly??0)}${field('deadline','Save by',o.deadline,'date','')}</div>
  <p>Enter 0 per month to split the remaining target through the deadline month. For ongoing investments, set the target to 0 and leave the date blank.</p>`;
- if(kind==='event') body=`<label>Change${select('type',[['raise','Raise · percentage increase'],['promotion','Promotion · new annual salary'],['bonus','One-time gross bonus']],o.type,'Change type')}</label>
- ${field('month','Effective month',o.month||current,'month')}<div id="eventAmount">${num('amount',!o.type||o.type==='raise'?'Increase (%)':o.type==='bonus'?'Bonus (CAD)':'New salary (CAD)',o.amount??'','min="0.01" required')}</div>`;
+ if(kind==='event') body=`<label>Change${select('type',[['raise','Raise · percentage increase'],['promotion','Promotion · new annual salary'],['bonus','One-time gross bonus'],['benefit','Gym reimbursement']],o.type,'Change type')}</label>
+ ${field('month','Effective month',o.month||current,'month')}<div id="eventAmount">${amountFields(o.type||'raise',o)}</div>`;
  if(kind==='edit') body=`${o.review?`<div class="notice">${esc(o.review)}. Check this entry and save to mark reviewed.</div>`:''}${field('description','Merchant or description',o.description,'text','required maxlength="300"')}
  <div class="fields">${field('date','Transaction date',o.date||(month===current?today:month+'-01'),'date')}${num('amount','Amount (CAD)',Math.abs(o.amount)||'','min=".01" required')}
  <label>Direction${select('direction',[['1','Money out'],['-1','Money in / refund']],o.amount<0?-1:1,'Direction')}</label>
@@ -291,19 +288,23 @@ function itemForm(kind,id){
  for(let k of ['name','description','account'])if(k in item&&!item[k].trim())throw Error('Enter a name.');
  for(let k of ['monthly','target','saved','amount'])if(k in item)item[k]=+item[k];
  if(kind==='goal'&&((v.type!=='investment'&&(!item.target||!v.deadline))||(!item.monthly&&(!item.target||!v.deadline))))throw Error('Provide a target and deadline, or a monthly amount for an ongoing investment.');
- if(kind==='event'&&v.type==='raise'&&item.amount>1000)throw Error('Enter the percentage increase, for example 5.');
+ if(kind==='event'){
+  if(v.type==='benefit')item.confirmed=v.confirmed==='on';
+  if(v.high)item.high=+v.high;else delete item.high;
+  checkEvent(item);
+ }
  if(kind==='edit'){
  item.amount=Math.round(item.amount*100)/100*(v.category==='Income'?-1:+v.direction);
  if(v.rule){let name=Drivers.merchant(item.description);state.rules=state.rules.filter(r=>r.name!==name);state.rules.push({name,category:v.category});for(const t of list)if(Drivers.merchant(t.description)===name)t.category=v.category}
  delete item.direction;delete item.rule;
  month=item.date.slice(0,7);if(page==='Transactions'){filter='';account='';q=''}
  }
- if(old){Object.assign(old,item);delete old.review}else list.push(item);save()
+ if(old)list[list.indexOf(old)]=item;else list.push(item);save()
  });
  if(kind==='edit'){
  const cat=dialog.querySelector('#category'),dir=$('#direction');cat.onchange=()=>{if(cat.value==='Income')dir.value='-1'};
  }
- if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=num('amount',e.target.value==='raise'?'Increase (%)':e.target.value==='bonus'?'Bonus (CAD)':'New salary (CAD)','','min="0.01" required');
+ if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=amountFields(e.target.value,e.target.value===o.type?o:{});
  if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.</p>${submit('Delete',btn('close','Cancel'))}`,()=>{list.splice(list.indexOf(old),1);save('Deleted')});
 }
 function budgetForm(){
@@ -361,7 +362,7 @@ function validate(data){
  for(let v of data[k]){
  if(k==='transactions')check(date(v.date)&&valid(v.amount)&&str(v.description)&&str(v.account)&&cats.includes(v.category));
  if(k==='goals')check(str(v.name)&&['travel','investment','savings'].includes(v.type)&&[v.saved,v.monthly,v.target].every(valid)&&(!v.deadline||date(v.deadline)));
- if(k==='events')check(isMonth(v.month)&&valid(v.amount)&&['raise','promotion','bonus'].includes(v.type));
+ if(k==='events')checkEvent(v);
  if(k==='rules')check(str(v.name)&&cats.includes(v.category));
  s[k].push({...v,id:uid()})
  }}
@@ -375,6 +376,7 @@ function planMenu(){
  ${!demo&&!handle?btn('protect','Save with a passphrase','lock','primary'):''}
  ${handle?btn('export','Export encrypted backup','down')+btn('lock','Lock now','lock'):''}
  ${!handle&&stored()?btn('unlock','Unlock saved plan','lock','primary'):''}
+ ${!demo?btn('updates','Import updates','upload'):''}
  ${btn('open','Open plan file','upload',demo?'primary':'')}
  ${demo?btn('fresh','Start an empty plan','plus'):''}
  ${!demo&&!handle?btn('discard','Discard session and view demo','','link bad'):''}
@@ -397,7 +399,7 @@ function resetLock(){
 }
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing){
- state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;spending='budget';lookback=3;dialog.close();navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
  modal(restore?'Open encrypted backup':'Unlock your plan',`${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
@@ -440,7 +442,10 @@ document.addEventListener('click',async e=>{
  case 'month':chooseMonth();break;
  case 'hide':hidden=!hidden;render();break;
  case 'math':modal('How it works',`<p>Income minus spending and goal contributions gives the amount left. This is a planning estimate, not a bank balance.</p><p>Recorded deposits replace estimated pay for that month. Card payments and transfers are excluded. Refunds reduce spending. Current and future months reserve planned goals and the larger of planned or recorded investments. Past months include recorded investments only.</p><p>The spending budget is the sum of category limits. The forecast starts in ${mName(current)}, independent of the month selected here.</p>`);break;
- case 'detail':drill(v);break;
+ case 'detail':if(dialog.open)dialog.close();drill(v);break;
+ case 'updates':importUpdates();break;
+ case 'checkRows':showCheck(v);break;
+ case 'checkGroup':{let [key,index]=v.split('|');showCheck(key,Number(index));break}
  case 'merchant':selectedMerchant=v;render();if(v)$('#purchases').scrollIntoView({behavior:'smooth'});break;
  case 'add':itemForm('edit','');break;
  case 'edit':case 'goal':case 'event':itemForm(a,v);break;
@@ -476,6 +481,8 @@ main.onchange=e=>{
  case 'range':range=+v;break;
  case 'horizon':horizon=+v;break;
  case 'scenario':scenario=e.target.checked;break;
+ case 'bonusCase':bonusCase=v;break;
+ case 'estimate':includeEstimatedBenefit=e.target.checked;break;
  case 'spending':spending=v;break;
  default:return;
  }
