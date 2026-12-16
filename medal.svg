@@ -1,0 +1,21 @@
+<svg viewBox="0 0 156 156" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="g" x1=".1" y1="0" x2=".84" y2="1"><stop stop-color="#fff9d5"/><stop offset=".14" stop-color="#f1cc76"/><stop offset=".28" stop-color="#aa7124"/><stop offset=".45" stop-color="#ffedab"/><stop offset=".55" stop-color="#fffdde"/><stop offset=".66" stop-color="#d09437"/><stop offset=".83" stop-color="#ffe185"/><stop offset="1" stop-color="#976520"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#be7d28"/><stop offset=".12" stop-color="#f7d583"/><stop offset=".36" stop-color="#af7027"/><stop offset=".74" stop-color="#88571b"/><stop offset=".89" stop-color="#f4c867"/><stop offset="1" stop-color="#724419"/></linearGradient>
+ <linearGradient id="inner" x1=".14" y1=".06" x2=".82" y2=".94"><stop stop-color="#be8632"/><stop offset=".24" stop-color="#ffdf90"/><stop offset=".52" stop-color="#fff1b4"/><stop offset=".8" stop-color="#ecc16d"/><stop offset="1" stop-color="#d89e45"/></linearGradient>
+ <linearGradient id="crest" x1=".26" y1=".02" x2=".55" y2="1"><stop stop-color="#fff8bb"/><stop offset=".4" stop-color="#efc672"/><stop offset=".75" stop-color="#e1a443"/><stop offset="1" stop-color="#ffe699"/></linearGradient>
+ <g id="surf"><path d="M39 78C59 72 76 40 104 58C82 54 67 94 39 78Z"/><path d="M46 87C77 103 94 51 119 75C95 70 84 116 46 87Z"/></g>
+ <path id="star" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8Z"/>
+</defs>
+<circle cx="78" cy="81" r="69" fill="url(#edge)"/>
+<circle cx="78" cy="75" r="68.7" fill="url(#g)" stroke="#bc8d3b"/>
+<circle cx="78" cy="75" r="65" fill="none" stroke="#fff4bf" stroke-width="1.6"/>
+<circle cx="78" cy="75" r="61.5" fill="none" stroke="#976220" stroke-dasharray="1.25 2.775" stroke-width="4.7" opacity=".56"/>
+<circle cx="78" cy="75" r="57" fill="url(#inner)" stroke="#ae792f" stroke-width="2"/>
+<circle cx="78" cy="75" r="54.9" fill="none" stroke="#fffad2" stroke-width="1.5"/>
+<circle cx="78" cy="75" r="51.3" fill="none" stroke="#ae792f" opacity=".6" stroke-width=".7"/>
+<use href="#surf" transform="translate(0 2.1)" fill="#975a12" stroke="#ae6b1f" stroke-width="1.6"/>
+<use href="#surf" transform="translate(0 -1)" fill="#fff4b5" stroke="#fffce6" stroke-width="1.5"/>
+<use href="#surf" fill="url(#crest)" stroke="#c28836" stroke-width=".65"/>
+<g fill="#b57821"><use href="#star" transform="translate(78 39)"/><use href="#star" transform="translate(78 113) scale(.7)"/><circle cx="64" cy="113" r="1.7"/><circle cx="92" cy="113" r="1.7"/></g>
+</svg>

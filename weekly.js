@@ -188,7 +188,7 @@
       <section class="section"><h2>Category changes</h2><p>Open a category for its charges and earlier activity. Merchant changes are included in the category totals.</p>
         <div class="wkMove wkLabels"><span>Category</span><span>Week</span><span>Average</span><span>Change</span><i></i></div>${rows}</section>`}
       <section class="section wkCalendar"><h2>Monday review</h2><p>This report rolls forward every Monday. Add the calendar file to receive a weekly reminder at 8 a.m. local time. It contains only a link and a reminder, with no financial data.</p>
-      ${btn('weeklyReminder','Download reminder (.ics)','calendar')}</section>`;
+      <div class="inline weekActions">${btn('progressWeek',Progress.score(state,today).currentWeek.review?'Check-in complete':'Weekly check-in','Progress','primary')}${btn('weeklyReminder','Download reminder (.ics)','calendar')}</div></section>`;
   }
 
   function act(action, value) {

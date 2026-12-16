@@ -1,0 +1,109 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+require('../progress.js');
+require('../vault.js');
+const plan=()=>({
+ progress:Progress.blank(),goals:[{id:'a',saved:20,target:100}],budgets:{Social:100},
+ wealth:{accounts:[]},transactions:[]
+});
+test('weekly check-ins reset on Toronto Mondays and preserve a streak while the current week is open',()=>{
+ const s=plan();
+ s.progress.weeks=['2030-12-23','2030-12-30'].map(start=>({start,review:true,limit:null}));
+ assert.equal(Progress.monday('2031-01-05'),'2030-12-30');
+ const x=Progress.score(s,'2031-01-06');
+ assert.equal(x.streak,2);assert.equal(x.currentWeek.review,false);
+ assert.equal(Progress.score(s,'2031-01-13').streak,0);
+ assert.equal(Progress.score(s,'2031-01-13').xp,x.xp);
+});
+test('a savings log changes only goal progress, earns one bonus each week and can be reversed to the cent',()=>{
+ const s=plan(),date='2031-01-07',before=JSON.stringify(s);
+ Progress.log(s,'a',4.99,date,'b');
+ assert.equal(Progress.score(s,date).xp,40);
+ assert.equal(Progress.milestones(s.goals[0]).gap,.01);
+ Progress.log(s,'a',.01,date,'c');
+ assert.equal(Progress.score(s,date).xp,50);
+ assert.equal(Progress.score(s,date).milestoneCount,1);
+ assert.equal(s.goals[0].saved,25);
+ Progress.log(s,'a',75,'2031-01-13','d');
+ assert.equal(Progress.score(s,'2031-01-13').xp,100);
+ assert.equal(Progress.score(s,'2031-01-13').level,2);
+ assert.equal(Progress.milestones(s.goals[0]).done,true);
+ assert.equal(s.transactions.length,0);
+ for(const id of ['d','c','b'])Progress.undo(s,id);
+ assert.equal(JSON.stringify(s),before);
+});
+test('invalid values, excess amounts and duplicate entries are rejected without mutating progress',()=>{
+ const s=plan(),date='2031-06-15';
+ for(const a of [0,-1,NaN,.001,80.01,Infinity])assert.throws(()=>Progress.log(s,'a',a,date,'b'));
+ assert.throws(()=>Progress.log(s,'a',5,'2031-02-30','b'));
+ assert.deepEqual(s,plan());
+ Progress.log(s,'a',5,date,'b');
+ assert.throws(()=>Progress.log(s,'a',10,date,'b'));
+ assert.equal(s.goals[0].saved,25);
+ assert.equal(Progress.milestones({target:0,saved:220}).count,0);
+});
+test('weekly focus uses category refunds and current week only and leaves monthly budgets intact',()=>{
+ const s=plan();
+ s.progress.weeks=[{start:'2031-01-06',limit:{category:'Social',amount:55},review:true}];
+ s.transactions=[['05',50],['06',55],['07',-7],['08',20],['07',100,'Transfers']]
+  .map(([d,amount,category='Social'])=>({date:'2031-01-'+d,amount,category}));
+ assert.equal(Progress.focus(s,'2031-01-07').remaining,7);
+ assert.equal(Progress.focus(s,'2031-01-08').remaining,-13);
+ assert.equal(Progress.focus(s,'2031-01-13'),null);
+ assert.equal(Progress.score(s,'2031-01-08').historyXP,20);
+ s.progress.weeks[0].limit.amount=70;
+ assert.equal(Progress.score(s,'2031-01-08').historyXP,20);
+ assert.equal(s.budgets.Social,100);
+});
+test('progress validation checks dates, identifiers, monetary fields and duplicates',()=>{
+ assert.deepEqual(Progress.validate(),Progress.blank());
+ const w={start:'2031-01-06',limit:null,review:true};
+ for(const weeks of [[w,w],[{...w,start:'2031-01-07'}],[{...w,limit:{category:'Income',amount:20}}],[{...w,review:1}]])
+  assert.throws(()=>Progress.validate({...Progress.blank(),weeks}));
+ assert.throws(()=>Progress.validate({...Progress.blank(),entries:[{id:'<',date:'2031-01-06',goal:'a',amount:5}]}));
+});
+function app(){
+ const e={addEventListener(){},querySelector(){return e},querySelectorAll(){return []},close(){},scrollIntoView(){}};
+ const c=vm.createContext({document:e,window:{scrollTo(){}},crypto:require('node:crypto').webcrypto,location:{hash:''},TextEncoder,TextDecoder});
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ for(const [,src] of html.matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(fs.readFileSync(require.resolve('../'+src),'utf8'),c);
+ return src=>vm.runInContext(src,c)
+}
+test('legacy plan migration, stable goal IDs and progress survive an encrypted backup round trip',async()=>{
+ const run=app();
+ const sample=JSON.parse(run("const older=sample();delete older.progress;delete older.goals[0].id;state=validate(older);state.progress.pin=state.goals[0].id;Progress.log(state,state.goals[0].id,1.05,today,'samplelog');JSON.stringify(state)"));
+ const pass='synthetic goal test';
+ const vault=await Vault.create(pass);
+ const backup=await Vault.seal(vault,sample);
+ assert.ok(!JSON.stringify(backup).includes('samplelog'));
+ const saved=await Vault.open(backup,pass);
+ const reopened=JSON.parse(run('state=validate('+JSON.stringify(saved.data)+');JSON.stringify(state)'));
+ assert.deepEqual(reopened.goals,sample.goals);
+ assert.deepEqual(reopened.progress,sample.progress);
+ assert.equal(reopened.progress.pin,reopened.goals[0].id);
+ assert.equal(run("location.hash='#progress';reportShortcut();page"),'Progress');
+ assert.doesNotMatch(run("overview()+goals()+Progress.view()"),/undefined|Infinity|NaN/);
+});
+test('monthly chart skips gaps, matches the day cutoff and excludes future purchases and transfers',()=>{
+ const run=app();
+ const rows=[['2031-01-01',80],['2031-01-19',20],['2031-03-01',90],['2031-03-02',-5],['2031-03-10',160],['2031-03-02',120,'Investments'],['2031-03-01',55,'Transfers']]
+  .map(([date,amount,category='Dining'])=>({date,amount,category}));
+ const chart=n=>JSON.parse(run("JSON.stringify(Home.series("+JSON.stringify(rows)+",'2031-03','2031-03-05',"+n+"))"));
+ assert.deepEqual(chart(3).map(p=>p.amount),[80,null,85]);
+ assert.equal(chart(3).at(-1).average,80);
+ assert.equal(chart(1).at(-1).average,80);
+ assert.equal(chart(1).at(-1).count,1);
+ assert.equal(chart(1).at(-1).amount,85);
+ assert.equal(chart(1)[1].amount,90);
+ assert.equal(chart(36).length,36);
+});
+test('editing another goal or removing the pinned goal leaves unrelated records in place',()=>{
+ const run=app();
+ run("const first=state.goals[0],second=state.goals[1];Progress.log(state,second.id,10,today,'test');Progress.forget(first.id)");
+ assert.equal(run("state.progress.pin"),'');
+ assert.equal(run("state.progress.entries.length"),1);
+ assert.equal(run("state.progress.entries[0].goal===second.id"),true);
+});

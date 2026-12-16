@@ -19,6 +19,16 @@ The first visit opens a fictional, temporary demo. Select **Demo plan → Start 
 - For a one-time bonus, enter a low amount and optionally a higher amount. Compare the low, midpoint, high and excluded scenarios in Forecast. The midpoint is the initial planning assumption. Your editable take-home percentage is an estimate. Recurring bonuses and fixed one-time bonuses are independent of this selector.
 - Gym benefits reduce forecast expenses only when confirmed or explicitly previewed. Include dues in Health spending. The forecast caps credits at the estimated monthly gym cost, modeled Health spending, and remaining allowance. It models up to 12 months from the start month. Check actual eligibility and expiry. Update the balance when you are reimbursed. Nothing is submitted to a benefits provider.
 
+## Progress and goals
+
+Open **Progress** (#progress) from the level badge. Every 100 XP adds a level. Your first goal, first positive budget and first tracked balance are worth 10 XP each. Each active goal with a target earns another 10 XP at 25%, 50%, 75% and 100%. A correction to the saved amount or target can change these points.
+
+- Review the preceding Monday through Sunday once per week for 10 XP. A week without charges requires explicit confirmation. Consecutive reviews build a streak. The current week stays open until Sunday night in Toronto.
+- Set a category limit for the current week for 10 XP. Edits never give extra points. Recorded purchases less refunds determine the remainder. This challenge does not change recurring budgets.
+- Log savings already set aside for 20 XP once per week, regardless of the amount or number of contributions. The entry updates the saved amount and can change the remaining savings plan. It does not send money, adjust account balances or create a transaction. Use the contribution log to undo a mistake. Pin a priority goal to put it first on Overview.
+
+Progress uses the same local plan and encrypted backups as the rest of Cove. Demo activity is fictional and does not carry over when a real plan is opened. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
+
 ## Planning and reports
 
 - **Planning** (#planning) calculates an amount per day from cash you confirm today. Include outstanding commitments through payday, including overdue amounts, and choose a buffer. Refresh the balance after spending. The number expires the next day. Subscription watch (#subscriptions) checks recorded monthly and annual charges. Mark reviewed increases or add other merchants to watch. Review the invoice to confirm any change.

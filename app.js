@@ -39,11 +39,15 @@ info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v5m0-9v.5',
 eye:'M2 12Q12-4 22 12 12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
 hide:'M3 3l18 18M2 12Q5 7 7 7m3-2q7-1 12 7l-3 4m-4 2q-7 2-13-6'
 };
+paths.pin='M9 3h6M10 3l-1 7-4 4h14l-4-4-1-7M12 14v7';
+paths.Progress='M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 1h8';
+paths.flame='M13 2c2 5-1 7 2 9 2-1 2-3 2-3 6 6 3 13-5 13-7 0-11-8-4-15 0 3 1 4 2 4 1-3 1-5 3-8Z';
+paths.tick='M5 12l4 4L19 6';paths.menu='M4 6h16M4 12h16M4 18h16';
 paths.Weekly=paths.calendar;paths.Wealth=paths.savings;paths.Planning=paths.Bills;paths.Investments=paths.Forecast;paths.Transfers=paths.Transactions;
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Insights','Transactions','Budgets','Planning','Wealth','Weekly','Goals','Forecast','Income'];
-const modules={wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Progress','Planning','Wealth','Weekly','Forecast','Income'];
+const modules={wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -77,6 +81,7 @@ function sample(){
  for(const [day,net] of [[1,3240],[15,3240]])if(day<=last)s.transactions.push({id:uid(),description:'Sample payroll',category:'Income',account:'Chequing',date:add(current,-m)+'-'+String(day).padStart(2,'0'),amount:-net}); const days=[1,2,4,7,11,2,5,8,9,12,2,10,3,15,9,3,6,10,14,24];
  rows.forEach(([description,category,a],i)=>s.transactions.push({id:uid(),description,category,account:i===0?'Chequing':i%3?'Travel Visa':'Amex',date:add(current,-m)+'-'+String(m?days[i]:Math.ceil((i+1)/rows.length*last)).padStart(2,'0'),amount:!m||!i?a:Math.round(a*(1+0.24*Math.sin(i+m))*100)/100}));
  }
+ s.progress=Progress.demo(s,today);
  return s;
 }
 let viewCount=100;
@@ -85,6 +90,7 @@ const storage='cove-budget-v1';
 let updateRequested=globalThis.location?.hash==='#updates';
 function reportShortcut(){
  const hash=globalThis.location?.hash||'';
+ if(hash==='#level'){navigate('Progress');return true}
  const destination=nav.find(n=>'#'+n.toLowerCase()===hash);
  if(destination){navigate(destination);return true}
  const target=new Map([['#rollovers',['Budgets','rolls']],['#lifestyle',['Insights','lifestyle']],['#subscriptions',['Planning','billwatch']],['#coach',['Insights','advisor']]]).get(hash);
@@ -144,14 +150,15 @@ globalThis.addEventListener?.('focus',refreshDay);
 document.addEventListener('visibilitychange',refreshDay);
 globalThis.setInterval?.(refreshDay,60000);
 function render(){
+ const active=page==='Detail'?'Budgets':page;
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.map((n,i)=>btn('nav',n,n,(page===n||page==='Detail'&&n==='Budgets'?'active ':'')+'nav'+i,n)).join('')}${btn('menu',nav.indexOf(page)>3||page==='Transactions'&&globalThis.innerWidth<=490?page:'More','chev','moreNav')}</nav>
- <div class="tools">${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap">${page==='Detail'?btn('back',backPage,'back','link back'):''}<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>
+ <nav aria-label="Cove">${nav.slice(0,5).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=5?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=5?' active':''))}</nav>
+ <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
+ const buttons={Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?`<div class="homeTop"><div class="inline">${demo?`<span class="sampleLabel">Sample data</span>${stored()?btn('unlock','Unlock plan','lock','link'):btn('open','Open plan','','link')}`:coveragePanel()||'<span class="sampleLabel">Personal plan</span>'}</div><div class="inline homeActions">${buttons.Overview}</div></div>`:`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${demo&&updateRequested&&!stored()?'<div class="notice">This browser has no saved plan. Open the link in the profile where you saved Cove, or open your plan first and choose Income → Import updates.</div>':''}
  ${!demo&&!handle?`<div class="notice">This plan is temporary. ${btn('protect','Save with a passphrase','lock','link')}</div>`:''}
- ${({Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${demo?'Sample data':handle?'Encrypted on this browser':'Session only'}</span>${btn('plan',demo?'Open your plan':'Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
@@ -181,19 +188,7 @@ function changesCard(){
  <p>Compared with the prior ${lookback} months where records exist. Select a category to check what changed.</p>${hint}
  <div class="signals">${data.map(([k,d])=>{let top=d.drivers[0];return btn('detail',`${badge(k)}<span class="grow"><strong>${k}</strong><small>${esc(top.name)} · ${delta(top.delta,true)}</small></span><b>${delta(d.delta)}</b>${ic('right',15)}`,'','plain signal',k)}).join('')}</div></section>`
 }
-function overview(){
- let t=totals(month),x=t.available,plan=Object.values(limitsAt(month)).reduce((a,b)=>a+b,0),remain=plan-t.spend;
- return `${coveragePanel()}<div class="grid">
- <section class="hero"><div class="heroTop"><div class="inline">${month<current&&t.planned?'Recorded spending':x<0?'Monthly shortfall':month<current?'Recorded surplus':demo?'Left to spend':'Estimated remainder'} ${iconBtn('math','info','How this is calculated')}</div>${iconBtn('hide',hidden?'hide':'eye','Toggle amounts in this card')}</div>
- <div class="big">${hidden?'•••••':money(month<current&&t.planned?t.spend:Math.abs(x),true)}</div>
- <div class="subhero">${!t.rows.length?'No transactions recorded this month':!plan&&!Object.values(state.budgets).some(Boolean)?'Add category budgets to track your spending':hidden?'Monthly budget':money(Math.abs(remain),true)+(remain>=0?' left in your spending budget':' above your spending budget')}</div>
- <div class="heroStats">${[[month<current&&t.planned?'Purchases':t.planned?'Planned income':'Income',month<current&&t.planned?sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount>0)):t.income,'down',month<current&&t.planned?'Transactions':'Income'],[month<current&&t.planned?'Credits':'Spending',month<current&&t.planned?-sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount<0)):t.spend,'up','Transactions'],[month<current?'Invested':'Goals & investing',t.saved,'Goals','Goals']].map(([l,v,i,p])=>btn('nav',`<small>${ic(i,16)}${l}</small><strong>${hidden?'••••':money(v,true)}</strong>`,'','plain',p)).join('')}</div></section>
- ${donut(t)}${chartPanel(range,true)}${goalPanel(true)}
- </div>
- <div class="deskGrid">${Payday.summary()}${Weekly.summary()}${Wealth.summary()}${BillWatch.summary()}</div>
- <div class="reviewLink">${badge('Insights')}<span class="grow"><strong>What drove your spending?</strong><small>Explore monthly trends, compare categories and test a spending cut.</small></span>${link('See insights','Insights')}</div>${checkPanel()}${changesCard()}
- <section class="section"><div class="row"><h2>Recent transactions</h2>${link('View all','Transactions')}</div>${table(t.rows,5)}</section>`
-}
+function overview(){return Home.view()}
 function donut(t){
  let parts=expenses.map(k=>[k,sum(t.rows.filter(r=>r.category===k))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  if(parts.length>5)parts=[...parts.slice(0,4),['All others',parts.slice(4).reduce((a,b)=>a+b[1],0)]];
@@ -236,24 +231,13 @@ function attachChart(){
  el.onpointermove=e=>{const b=el.getBoundingClientRect();show(Math.max(0,Math.min(chartData.length-1,Math.round((e.clientX-b.left)/b.width*(chartData.length-1)))))};
  el.onpointerleave=()=>show(chartData.length-1);el.onfocusin=e=>show(+e.target.dataset.i);
 }
-function goalPanel(compact=false){
- const plan=project()[0];
- return `<section><div class="row"><h2>Savings goals</h2>${compact?link('View all','Goals'):btn('goal','New goal','plus','link')}</div>
- <div class="goalList">${state.goals.slice(0,compact?3:undefined).map((g,i)=>{
- const pct=g.target?Math.round(g.saved/g.target*100):0,a=plan.contributions[i].amount,col={travel:'#227b68',investment:'#8375bf',savings:'#e7965f'}[g.type];
- const left=g.deadline?(Number(g.deadline.slice(0,4))-Number(current.slice(0,4)))*12+Number(g.deadline.slice(5,7))-Number(current.slice(5))+1:Infinity;
- const gap=left<=0?g.target-g.saved:g.monthly&&g.target?g.target-g.saved-left*g.monthly:0;
- return btn('goal',badge({travel:'Travel',investment:'Forecast',savings:'savings'}[g.type],col)+`<div class="grow"><div class="row"><strong>${esc(g.name)}</strong><span>${g.target?pct+'%':'Ongoing'}</span></div>
- ${g.target?bar(pct,col):''}<div class="row"><small>${money(g.saved)}${g.target?' of '+money(g.target):' saved'}</small><small>${g.deadline?mName(g.deadline.slice(0,7),true):money(a)+'/mo'}</small></div>
- ${compact?'':`<p class="${gap>.005?'bad':''}">${money(a,true)} planned this month · ${gap>.005?money(gap,true)+' short at deadline':g.target<=g.saved&&g.target?'Funded':g.deadline?'Due '+dateLabel(g.deadline):'Recurring'}</p>`}</div>`,'','plain goal',g.id)
- }).join('')||empty('Set a trip target or plan an investment contribution.')}</div>${state.goals.length?'':btn('goal','Add goal','plus','link')}</section>`
-}
+function goalPanel(compact=false){return Progress.goalList(compact)}
 const stat=(l,v,cls='')=>`<div class="stat"><small>${l}</small><b class="${cls}">${v}</b></div>`;
 function goals(){
  const f=project()[0];
  return `<div class="grid">${goalPanel()}<section><h2>Monthly plan</h2><div class="stats">${stat('To save',money(f.goals,true))}${stat('To invest',money(f.investment,true))}</div>
  <p>After your budgets and contributions, you have <strong>${money(f.free,true)}${f.free<0?' in shortfall':' left'}</strong> in ${mName(current)}.</p>
- <p>Amounts are set aside through the deadline month, including that month. For an early departure, use the date you need the money ready.</p><p>Update saved amounts as you contribute. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}</section></div>`
+ <p>Amounts are set aside through the deadline month, including that month. For an early departure, use the date you need the money ready.</p><p>Update saved amounts as you contribute. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your progress','Progress')}</div></section></div>${Progress.history()}`
 }
 function table(rows,n=Infinity){
  return rows.length?`<div class="txs">${[...rows].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).map(t=>`<div class="tx">
@@ -342,7 +326,7 @@ function itemForm(kind,id){
  const cat=dialog.querySelector('#category'),dir=$('#direction');cat.onchange=()=>{if(cat.value==='Income')dir.value='-1'};
  }
  if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=amountFields(e.target.value,e.target.value===o.type?o:{});
- if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.</p>${submit('Delete',btn('close','Cancel'))}`,()=>{list.splice(list.indexOf(old),1);save('Deleted')});
+ if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates points.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
 }
 function budgetForm(){
  modal('Monthly spending limits',`<p>Use 0 for categories without a budget. Forecasts use base limits. Rollover amounts only affect spending budgets and recalculate when you edit a limit.</p><div class="fields">${expenses.map(k=>num(k,k,state.budgets[k])).join('')}</div>${submit()}`,v=>{expenses.forEach(k=>state.budgets[k]=+v[k]);save()})
@@ -401,9 +385,10 @@ function validate(data){
  if(k==='goals')check(str(v.name)&&['travel','investment','savings'].includes(v.type)&&[v.saved,v.monthly,v.target].every(valid)&&(!v.deadline||date(v.deadline)));
  if(k==='events')checkEvent(v);
  if(k==='rules')check(str(v.name)&&cats.includes(v.category));
- s[k].push({...v,id:uid()})
+ s[k].push({...v,id:k==='goals'&&Progress.validId(v.id)&&!s.goals.some(g=>g.id===v.id)?v.id:uid()})
  }}
  for(const [k,mod] of Object.entries(modules))s[k]=mod.validate(data[k]);
+ if(!s.goals.some(g=>g.id===s.progress.pin))s.progress.pin='';
  if(str(data.note))s.note=data.note;
  if(typeof data.landing==='string'&&isMonth(data.landing))s.landing=data.landing;
  return s
@@ -472,9 +457,9 @@ function drill(c){
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  let {act:a,val:v=''}=el.dataset;
- for(const [k,mod] of Object.entries({...modules,weekly:Weekly}))if(a.startsWith(k))return mod.act(a,v);
+ for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
- case 'menu':modal('Go to',`<div class="deskMenu">${nav.map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
+ case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(5),...nav.slice(0,5)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
  case 'nav':if(dialog.open)dialog.close();navigate(v);break;
  case 'advisorJump':document.getElementById('advisor')?.scrollIntoView({behavior:'smooth'});break;
  case 'advisorTab':Advisor.choose(v);break;
