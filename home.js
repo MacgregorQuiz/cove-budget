@@ -83,6 +83,7 @@
  function view(){
   const t=totals(month);
   return `${Audit.budget()}<div class="overviewGrid"><div class="spendColumn">${lineChart()}</div>${Progress.panel()}</div>
+   ${RewardView.teaser()}
    <div class="overviewGrid lower">${Progress.goalList(true)}${monthCard(t)}</div>
    <div class="deskGrid">${Payday.summary()}${Weekly.summary()}${Wealth.summary()}${BillWatch.summary()}</div>
    <div class="grid section">${donut(t)}${chartPanel(range,true)}</div>

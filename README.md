@@ -59,3 +59,13 @@ Open **Transactions → Check records** or use #reconcile. Inspect the first and
 **Compare file** previews category and source-label changes from a checked Cove JSON file. It skips unmatched records, conflicting groups, manually confirmed categories and groups with unequal counts. It never inserts new charges. Keep unencrypted plan files private. Use encrypted backups to move a saved plan.
 
 The overview shows the monthly limits including active rollovers, recorded net spending and the remaining budget. This is an estimate based on available entries. It does not track a live balance or reserve funds for outstanding bills.
+
+## Keeping a plan
+
+Open a plan and choose **Keep on this device**. Enter the current Cove password to encrypt the selected plan, or set a new password. The next launch in this browser profile asks only for the password. The #keep shortcut starts a one-time import and is cleared on opening. Existing installations retain their encrypted plan, with an additional previous-plan slot available from **My plan**. The previous copy is separate, so replacing the active plan will not merge edits between copies. The app saves changes after encryption, checks for concurrent edits and requests persistent browser storage when available. Clearing browser data or losing this device can still remove local copies. Keep an encrypted export separately.
+
+## Card rewards
+
+Choose **More → Rewards** or open #rewards. The account breakdown shows purchases and credits for the last 3, 6 or 12 calendar months. Check inferred product tiers and point values in **Cards & rates**. The app does not have network merchant codes, acceptance or pre-authorized payment flags. It estimates rewards only for repeated purchases, ranks card choices using dollars and tracks point changes by loyalty program. The optional recurring offer is a hypothetical cash back rate with a configurable annual spending cap. No payment details change.
+
+The baseline uses the latest card per merchant. Estimates model a constant monthly budget over a fresh year with category caps. Stable single monthly bills use the median of up to three charges. Other purchases use net spend divided by the selected window. Transactions in the current month can update the last card and bill amount. One-off, ambiguous and stale items sit outside the projection. Annual fees, interest, promotions and unused card benefits are excluded. Merchant overrides change only rewards settings. See **How it works** for issuer terms and limitations.

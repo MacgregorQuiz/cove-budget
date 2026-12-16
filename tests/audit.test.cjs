@@ -11,7 +11,7 @@ function app(hash='',stored=null){
    querySelectorAll(){return []},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){}});
   return elements.get(q)
  }};
- const c=vm.createContext({document,location:{hash},window:{scrollTo(){}},localStorage:{getItem:()=>stored},
+ const c=vm.createContext({document,location:{hash},window:{scrollTo(){}},localStorage:{getItem:key=>key==='cove-budget-v1'?stored:null},
   crypto:require('node:crypto').webcrypto,TextEncoder,TextDecoder,setTimeout(){},clearTimeout(){}});
  const read=name=>fs.readFileSync(require.resolve('../'+name),'utf8');
  for(const [,src] of read('index.html').matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(read(src),c);
