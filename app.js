@@ -49,8 +49,8 @@ paths.bookmark='M6 3h12v18l-6-4-6 4z';paths.refresh='M20 11a8 8 0 1 0-2 6M20 4v7
 paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0';
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income'];
-const modules={deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
+paths.Inbox=paths.refresh;const modules={inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -110,7 +110,7 @@ function modal(title,body,submit,wide=false){
 }
 dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.innerHTML='';batch=null;refreshDay();openPendingUpdates()});
 const submit=(title='Save changes',left='')=>`<div class="actions">${left}<button class="primary" type="submit">${title}</button></div>`;
-function save(msg='Changes saved'){
+function save(msg='Changes saved',background=false){
  if(handle){
  const data=structuredClone(state),h=handle;
  pendingSaves++;
@@ -121,7 +121,7 @@ function save(msg='Changes saved'){
   failedSave=false;toast(msg)
  }).catch(err=>showFailure(err.message)).finally(()=>{pendingSaves--});
  }else toast('Session only · Choose Save plan to keep your changes.');
- dialog.close();render();
+ if(!background)dialog.close();if(!dialog.open)render();
 }
 function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
@@ -152,10 +152,10 @@ function render(){
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=6?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':''))}</nav>
  <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
@@ -416,7 +416,7 @@ function planMenu(){
  ${!demo&&!handle?btn('protect','Save with a passphrase','lock','primary'):''}
  ${handle?btn('export','Export encrypted backup','down')+btn('lock','Lock now','lock'):''}
  ${!handle&&stored()?btn('unlock','Unlock saved plan','lock','primary'):''}
- ${!demo?btn('updates','Import updates','upload'):''}
+ ${!demo?btn('nav','Daily inbox','refresh','','Inbox')+btn('updates','Import updates','upload'):''}
  ${btn('open','Open plan file','upload','')}
  ${previous()?btn('previous','Open previous encrypted plan','back'):''}
  ${!demo&&!handle?btn('discard','Discard session','','link bad'):''}
@@ -463,7 +463,7 @@ function resetLock(){
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing,raw=null){
  activeRaw=h?raw:null;failedSave=false;
- state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview');Daily.start()
 }
 function unlock(env=null,restore=false){
  const raw=restore?null:stored();
@@ -509,7 +509,7 @@ function drill(c){
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  let {act:a,val:v=''}=el.dataset;
- if(a.startsWith('rewards')&&!demo)return RewardView.act(a,v);
+ if(!demo&&a.startsWith('daily'))return Daily.act(a,v);if(a.startsWith('rewards')&&!demo)return RewardView.act(a,v);
  if(a.startsWith('audit')&&!demo)return Audit.act(a,v);
  if(a.startsWith('deal')&&!demo)return DealView.act(a,v);
  if(a.startsWith('desk')&&!demo)return Desk.act(a,v);

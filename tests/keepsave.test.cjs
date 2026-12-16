@@ -7,7 +7,7 @@ const crypto = require('node:crypto').webcrypto;
 require('../vault.js');
 
 // Every launch is a new context. Only the browser's encrypted storage survives.
-function launch(store, hash = '') {
+function launch(store, hash = '', fetch) {
   const elements = new Map();
   const events = new Map();
   function get(q) {
@@ -27,7 +27,7 @@ function launch(store, hash = '') {
   }
   const location = { hash, pathname: '/', search: '', reload() { this.reloaded = true; } };
   const context = vm.createContext({
-    crypto, TextEncoder, TextDecoder, structuredClone, atob, btoa,
+    crypto, TextEncoder, TextDecoder, structuredClone, atob, btoa, fetch, AbortSignal,
     clearTimeout() {}, setTimeout() {}, window: { scrollTo() {} },
     location, history: { replaceState(_, title, url) { location.hash = url.slice(url.indexOf('#')); } },
     document: { querySelector: get, addEventListener(name, callback) { events.set(name, callback); } },
@@ -62,6 +62,86 @@ const file = obj => {
   return { size: Buffer.byteLength(raw), text: async () => raw };
 };
 const password = 'A synthetic password fixture';
+
+test('a daily delivery is acknowledged only after the encrypted save succeeds and replay never doubles spending', async () => {
+  const {publicEncrypt, constants, createCipheriv, randomBytes, createHash} = require('node:crypto');
+  const encrypted = JSON.stringify(await Vault.seal(await Vault.create(password), plan('Original cafe')));
+  const store = new Map([['cove-budget-v1', encrypted]]);
+  let pair, pending=[], acks=0, pulls=0;
+  const messages=[];
+  async function fetch(url,options){
+    assert.equal(url,'/api/daily');
+    assert.equal(options.method,'POST');
+    const b=JSON.parse(options.body);
+    messages.push(b);
+    if (b.action==='register') pair=b;
+    else {
+      assert.equal(b.box,pair.box);
+      assert.equal(b.read,pair.read);
+      if(b.action==='ack'){pending=pending.filter(x=>!b.ids.includes(x.id));acks++}
+      if(b.action==='pull')pulls++;
+    }
+    return {ok:true,json:async()=>({ok:true,packets:pending,more:false})};
+  }
+  function packet(summary){
+    const id=Date.now()+'-'+randomBytes(12).toString('hex');
+    const key=randomBytes(32), iv=randomBytes(12);
+    const cipher=createCipheriv('aes-256-gcm',key,iv);
+    cipher.setAAD(Buffer.from('cove:daily:1:'+pair.box+':'+id));
+    const raw=JSON.stringify({sent:new Date().toISOString(),summary});
+    const data=Buffer.concat([cipher.update(raw),cipher.final(),cipher.getAuthTag()]);
+    const wrapped=publicEncrypt({key:Buffer.from(pair.publicKey,'base64'),format:'der',type:'spki',
+      oaepHash:'sha256',padding:constants.RSA_PKCS1_OAEP_PADDING},key);
+    return {id,data:data.toString('base64'),key:wrapped.toString('base64'),iv:iv.toString('base64')};
+  }
+  const initial=launch(store,'#inbox',fetch);
+  await initial.submit({password});
+  await initial.click('dailyConnect');
+  assert.match(initial.main.innerHTML,/Copy header value/);
+  const write=initial.run('state.daily.pair.write');
+  assert.equal(createHash('sha256').update('cove_'+write).digest('hex'),pair.box);
+  const today=initial.run('today');
+  const activity={asOf:today,currency:'CAD',accounts:[{name:'Amex Cobalt',balance:870.34,
+   transactions:[{date:today,type:'purchase',status:'posted',description:'No Frills',amount:22.50},
+     {date:today,type:'purchase',status:'posted',description:'Retailer',amount:160.00}]}]};
+  pending=[packet(null),packet(activity)];
+  await initial.click('dailyCheck');
+  assert.equal(pending.length,1);
+  assert.equal(acks,1);
+  assert.match(initial.main.innerHTML,/Match accounts/);
+  await initial.click('dailyMap');
+  await initial.submit({account0:'0'});
+  assert.equal(initial.run('state.transactions.length'),2);
+  assert.equal(initial.run('state.inbox.held.length'),1);
+  assert.equal(pending.length,0);
+  assert.equal(acks,2);
+  assert.ok(!JSON.stringify(messages).includes(write));
+  for (const raw of store.values()) {
+    assert.ok(!raw.includes(write));
+    assert.doesNotMatch(raw,/No Frills|Amex Cobalt|Retailer|Original cafe/);
+  }
+  const retry=packet(activity);
+  await assert.rejects(()=>initial.run(`Daily.openPacket(state.daily.pair,${JSON.stringify({...retry,id:retry.id+'b'})})`));
+  pending=[retry];
+  const originalSet=store.set;
+  store.set=()=>{throw Error('Synthetic storage failure')};
+  await initial.click('dailyCheck');
+  assert.equal(initial.run('failedSave'),true);
+  assert.equal(acks,2);
+  assert.equal(pending.length,1);
+  store.set=originalSet;
+  const reopened=launch(store,'#inbox',fetch);
+  const old=pulls;
+  await reopened.submit({password});
+  for(let i=0;i<200 && pending.length;i++)await new Promise(r=>setTimeout(r,10));
+  assert.ok(pulls>old);
+  assert.equal(pending.length,0);
+  assert.equal(acks,3);
+  assert.equal(reopened.run('state.transactions.length'),2);
+  assert.equal(reopened.run('state.inbox.balances[0].balance'),870.34);
+  assert.equal(reopened.run('state.inbox.held.length'),1);
+  assert.equal(reopened.run('state.transactions[1].account'),'Card A');
+});
 
 test('saved offers, layout and savings survive encrypted reopen without changing spending', async () => {
   const original = plan('Synthetic cafe');

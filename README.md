@@ -12,6 +12,16 @@ Start with **Open plan file**, **Import statements** or **Start an empty plan**.
 - Goal contributions are reserved through the deadline month. Record the saved balance manually as it changes. Plan amounts are estimates. This app does not calculate taxes, returns, interest on debt, or initiate payments.
 - No live bank connection or server-side plan store. Spending analysis runs locally unless you explicitly send a selected summary for AI review. Browser storage and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
 
+## Daily inbox
+
+Open #inbox in the browser where you saved your plan and choose **Create upload key**. Add Cove as a Remote HTTPS connector in Grok Bot. Copy the server URL and the entire Authorization header value using the two buttons. Keep the key in the connector settings. Use **Copy instructions** to update the nightly routine. Confirm a test receipt in Cove before relying on the link. Grok may still require authorization or a fresh bank sign-in.
+
+The first report requires matching each account nickname to a Cove label. Choose an existing label where possible. Future reports sync on unlock, while Overview or Inbox is open and unlocked, or with **Check now**. Only new CAD postings from the connection date qualify. Balances appear separately with their dates. Exact repeat deliveries are skipped, pending items wait for a posted report and ambiguous charges go to review. An item in review affects the budget only if you choose to add it. Compare with official statements if data looks incomplete.
+
+The separate receiver accepts a test or a structured summary over HTTPS. It sees the submitted fields during processing, encrypts each report to the plan’s public key before private storage, and returns a receipt. No Gmail access or bank passwords are needed in Cove. The receiver cannot recover the saved plan. On successful encrypted save Cove acknowledges and removes the queued reports. Open this browser at least every two weeks to avoid missing expired deliveries. Keep an encrypted backup after pairing. **Disconnect Grok** revokes the key and removes queued reports. Also disable the routine in Grok to stop collection there.
+
+The standalone receiver under connector runs as a separate Vercel project. Copy inbox.js from the app root into the receiver root for deployment. Use private Blob storage on the receiver and a shared production-only COVE_INBOX_SERVICE secret in both projects. The hosted app remains behind Vercel Authentication. The browser calls /api/daily on the protected production origin. Never share its deployment credentials or the service secret with a sender.
+
 ## Overview and deals
 
 **Overview** shows spending over time, the remaining monthly budget and category limits. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity.

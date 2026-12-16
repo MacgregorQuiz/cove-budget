@@ -50,7 +50,7 @@
    <h1>${locked?'Your plan is locked':'Open your budget'}</h1>
    <p>${locked?'Unlock the encrypted plan saved in this browser to see your own transactions and budgets.':'Select your Cove plan or encrypted backup on this device. If you saved your plan in another browser, open Cove there or use an exported backup.'}</p>
    <div class="welcomeOptions">${locked?btn('unlock','Unlock my plan','lock','primary'):''}${btn('open',locked?'Open another plan file':'Open plan file','upload',locked?'':'primary')}${locked&&previous()?btn('previous','Open previous encrypted plan','back','link'):''}${!locked?btn('import','Import statements','Transactions')+btn('fresh','Start an empty plan','plus','link'):''}</div>
-   <small>${ic('info',15)} Cove uses files you import and entries you add. It does not sync live bank balances.</small>
+   <small>${ic('info',15)} After saving a plan, you can connect a daily TD and Amex report under My plan → Daily inbox.</small>
    </section></div>`;
   $('footer').innerHTML=''
  }

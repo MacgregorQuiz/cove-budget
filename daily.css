@@ -1,0 +1,22 @@
+.dailyGrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start;line-height:1.5}
+.dailyColumn{display:grid;gap:18px;min-width:0}
+.dailyColumn section{margin:0;min-width:0;border:1px solid #e0e4df;border-radius:22px;background:white;padding:26px;overflow-wrap:anywhere}
+.dailyColumn h2{font-size:21px;letter-spacing:-.035em;margin:0 0 10px}
+.dailyColumn p{line-height:1.6;color:#585e58;margin:8px 0 12px;font-size:15px}
+.dailyColumn .dailyHero{background:linear-gradient(90deg,#103e39 4%,#103e39f5 38%,#103e3985 100%),#103e39 url("coast.svg") right center / auto 100% no-repeat;color:#fff;padding:29px;border:0}
+.dailyHero h2{margin-top:10px;font-size:30px;color:#fff;font-weight:500}
+.dailyHero p,.dailyHero small{max-width:420px;color:#f2f5ef}
+.dailyHero button{background:white;color:#163e37;border:none;margin:4px 10px 0 0}
+.dailyHero button:hover{background:#dff4e9;color:#163e37}
+.dailySteps>div{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:15px 0 4px}
+.dailySteps>div>b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#e1efe8;color:#165145;font-size:14px}
+.dailyCopies,.dailyEntry{display:flex;align-items:center;gap:8px}
+.dailyCopies{flex-wrap:wrap}
+.dailySteps details{margin-top:12px;font-size:14px}
+.dailyColumn summary{cursor:pointer;font-weight:600}
+.dailyEntry{width:100%;border-top:1px solid #e6ebe5;text-align:left;padding:16px 0;border-radius:0;justify-content:space-between;min-height:0;white-space:normal;font-size:15px}
+.dailyEntry small{display:block;font-weight:400;margin-top:4px}
+.dailyEntry .grow{min-width:0;flex:1}
+.dailyEntry b{font-variant-numeric:tabular-nums}
+#dailyStatus .link{color:#125345;font-weight:600}
+@media(max-width:800px){.dailyGrid{grid-template-columns:minmax(0,1fr);gap:14px}.dailyColumn{gap:14px}.dailyColumn section,.dailyColumn .dailyHero{padding:18px}.dailyHero h2{font-size:25px}.dailySteps>div{grid-template-columns:25px 1fr;gap:9px}.dailySteps>div>b{width:24px;height:24px}.dailyHero small{display:block;margin-top:6px}}

@@ -10,7 +10,7 @@
    </div><div class="deskMeta">
    ${btn('coverage',`${ic('Income',16)} ${accounts().length} accounts · ${state.transactions.length.toLocaleString('en-CA')} records`,'','link')}
    ${btn('auditOpen',`${c.partial?'<i class="amberDot"></i>':''}${status}${ic('right',13)}`,'','link')}
-   ${c.partial&&c.total>1?`<small>${c.active} of ${c.total} accounts with spending activity</small>`:''}
+   ${c.partial&&c.total>1?`<small>${c.active} of ${c.total} accounts with spending activity</small>`:''}<span id="dailyStatus">${Daily.status()}</span>
    </div>`;
  }
  function budget(b){
