@@ -19,7 +19,7 @@ function patternMonths(){
   }
  }
  return [...records.values()].map(r=>({
-  ...r,label:mName(r.month),short:mName(r.month,true).split(' ')[0].slice(0,3)+' ’'+r.month.slice(2),
+  ...r,label:mName(r.month),short:mName(r.month,true).split(' ')[0].slice(0,3)+' ’'+r.month.slice(2,4),
   difference:r.income===null||r.spend===null?null:r.income-r.spend
  }));
 }
@@ -45,9 +45,9 @@ function patternPanel(){
  const credits=groups.some(g=>g.values.some(v=>v<0));
  return `<section class="section pat">
   <div class="row pat-top"><h2>Spending by month</h2><div class="pat-scale">Less ${[1,2,3,4,5].map(i=>`<i class="pat-${i}"></i>`).join('')} More</div></div>
-  <p>Darker cells mark higher spending within each category. Choose a month’s amount to see the purchases.</p>
+  <p>Darker cells mark higher spending within each category. Choose an amount to see purchases. Scroll sideways for earlier months.</p>
   <div class="pat-scroll" role="region" aria-label="Monthly spending by category" tabindex="0">
-   <table class="pat-matrix"><thead><tr><th scope="col">Category</th>${months.map(m=>`<th scope="col" title="${m.label}">${m.short}</th>`).join('')}</tr></thead>
+   <table class="pat-matrix" style="min-width:${136+months.length*71}px"><thead><tr><th scope="col">Category</th>${months.map(m=>`<th scope="col" title="${m.label}">${m.short}</th>`).join('')}</tr></thead>
    <tbody>${groups.map(g=>`<tr><th scope="row"><i style="background:${color[g.cat]}"></i>${esc(g.cat)}</th>${g.values.map((v,i)=>cell(g,v,i)).join('')}</tr>`).join('')}</tbody></table>
   </div>
   <small>${months.some(r=>r.spend===null)?'Dashes mark months without spending records. ':''}${credits?'Purple means refunds exceeded purchases. ':''}Partial statements may understate spending. The current month runs through today.</small>

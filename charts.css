@@ -21,8 +21,8 @@
 .barPlot,.paceChart{--plot:222px;--above:30px;position:relative;margin-left:59px}
 .priceTicks{position:absolute;top:var(--above);left:-59px;width:52px;height:var(--plot);color:var(--muted);font-size:12px}
 .priceTicks span{position:absolute;right:0;transform:translateY(-50%)}
-.trendScroll{overflow-x:auto;scrollbar-width:thin;padding:var(--above) 0 55px;overscroll-behavior-x:contain}
-.barSpace,.pathField{position:relative;height:var(--plot);isolation:isolate}
+.trendScroll{direction:rtl;overflow-x:auto;scrollbar-width:thin;padding:var(--above) 0 55px;overscroll-behavior-x:contain}
+.barSpace,.pathField{direction:ltr;position:relative;height:var(--plot);isolation:isolate}
 .hLine,.avgLine{position:absolute;left:0;right:0;border-top:1px dashed #dfe7e4;pointer-events:none}
 .hLine.baseline{border-top:1px solid #b2c5be}
 .avgLine{border-top:2px dashed #b76d29;z-index:1;filter:drop-shadow(0 1px 0 #fff8)}

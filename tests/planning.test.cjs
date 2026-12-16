@@ -64,6 +64,7 @@ test('category reports show all prior calendar buckets, average and drill-down c
  for(const n of [3,6,12,24,36,60]){
   const html=run('lookback='+n+';trendDetail()');
   assert.equal(html.split('data-act="trendMonth"').length,n+2);
+  assert.match(html,/Apr<small>’32/);
   assert.match(html,/Prior average <b>\$88.00/);
   assert.match(html,/data-act="dayRows"/);
   assert.doesNotMatch(html,/NaN|Infinity|undefined/);
@@ -78,4 +79,15 @@ test('the optional coach receives only explicitly selected rounded fields',()=>{
  const summary=JSON.parse(run("JSON.stringify(coachSummary(insightData(),['Dining']))"));
  assert.deepEqual(summary,{months:0,partial:false,categories:[{category:'Dining',spend:35,average:0,limit:0,count:1}]});
  assert.equal(run("estimateTrim(insightData().categories.filter(c=>optionalCategories.includes(c.category)),10)"),3.5);
+});
+
+test('report shortcuts open the right report after unlock without changing the plan',()=>{
+ const run=app();
+ run("location.hash='#category/Social';loadPlan(blank(),null,'2032-04')");
+ assert.equal(run('category'),'Social');
+ assert.equal(run('page'),'Detail');
+ run("location.hash='#insights';loadPlan(blank(),null,'2032-04')");
+ assert.equal(run('page'),'Insights');
+ assert.equal(run('month'),'2032-04');
+ assert.equal(run("location.hash='#category/Unknown';reportShortcut()"),false);
 });

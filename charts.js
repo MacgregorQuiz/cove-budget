@@ -44,12 +44,12 @@ function monthBars(series){
   const cls=!r.observed?'missing':v===null?'na':v===0?'zero':v<0?'negative':'';
   return `<button class="plain trendColumn ${cls} ${last?'selected':''}" type="button" data-act="trendMonth" data-val="${r.month}" data-readout="${esc(title)}" aria-label="${esc(title)}" title="${esc(title)}">
   <span class="columnFill" style="top:${Math.min(pos,base)}%;height:${Math.abs(pos-base)}%">${r.observed?'':'–'}</span>
-  ${label?`<span class="axisMonth">${trendShort(r.month)}<small>’${r.month.slice(-2)}</small></span>`:''}
+  ${label?`<span class="axisMonth">${trendShort(r.month)}<small>’${r.month.slice(2,4)}</small></span>`:''}
   ${lookback<=6&&v!=null?`<span class="columnValue" style="${v<0?'top:'+pos+'%':'bottom:'+(100-pos)+'%'}">${metricLabel(v,true)}</span>`:''}
   </button>`
  }).join('');
  const note=metric==='averagePurchase'?'Average purchase uses positive charges only. The line averages months with purchases.':metric==='refunds'?'Refunds are shown as positive amounts.':metric==='purchases'?'Counts include positive purchases only.':'Refunds reduce net spending.';
- const minWidth=months.length*(lookback<=6?51:lookback<=12?39:lookback<=24?28:21);
+ const minWidth=months.length*(lookback<=6?60:lookback<=12?39:lookback<=24?28:21);
  const hasGaps=months.some(m=>!m.observed),limited=months.some(m=>m.observed&&m.accounts<Math.max(...months.map(r=>r.accounts)));
  return `<div class="trendWrap">
  <div class="row trendHeader"><h2>Monthly trend</h2>${select('metric',Object.entries(metricNames),metric,'Chart metric')}</div>
@@ -62,7 +62,7 @@ function monthBars(series){
  <div class="columnSet">${cols}</div>
  ${avg!=null?`<i class="avgLine" style="top:${scale.pos(avg)}%"></i>`:''}
  </div></div></div>
- <small class="graphNote">Select a bar for its transactions. ${note} Average uses ${d.months.length} of ${lookback} prior months with records. ${hasGaps?'Dashes mark missing months. ':''}${limited?'Account coverage varies. ':''}${month===current?(wholeMonths?'Current month is incomplete. Earlier months use all days.':'Every month is compared through day '+trendOptions().day+'.'):''}</small>
+ <small class="graphNote">Select a bar for its transactions. ${note} Records cover ${d.months.length} of ${lookback} prior months. ${hasGaps?'Dashes mark missing months. ':''}${limited?'Account coverage varies. ':''}${month===current?(wholeMonths?'Current month is incomplete. Earlier months use all days.':'Every month is compared through day '+trendOptions().day+'.'):''}</small>
  </div>`
 }
 function dailyPace(){
@@ -95,7 +95,7 @@ function purchaseLens(d){
   return `<div class="lensRow"><div class="row"><strong>${label}</strong><span>${fmt(v)} <small>vs ${fmt(prior)}</small></span></div>
   <div class="lensTrack"><i style="width:${(v||0)/max*100}%"></i><i style="width:${(prior||0)/max*100}%"></i></div></div>`
  }).join('');
- return `<section><h2>Frequency or price?</h2><div class="guideRow"><span class="currentKey">Selected month</span><span class="priorKey">Prior average</span></div>${rows}<small class="graphNote">Each pair has its own scale. Purchase size uses all individual purchases before refunds.</small></section>`
+ return `<section><h2>Frequency or purchase size?</h2><div class="guideRow"><span class="currentKey">Selected month</span><span class="priorKey">Prior average</span></div>${rows}<small class="graphNote">Each pair has its own scale. Purchase size uses all individual purchases before refunds.</small></section>`
 }
 function weekPattern(d){
  const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],missing=!d.months.length;
@@ -145,13 +145,11 @@ function chartRows(kind,value){
   detail+= ' · '+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][+value]
  }
  if(kind==='trendMonth'&&metric!=='spend')rows=rows.filter(t=>metric==='refunds'?t.amount<0:t.amount>0);
- const summary=kind==='trendMonth'?chartSummary(data):rows.length+' entries · '+money(sum(rows),true);
+ const summary=kind==='trendMonth'?metricNames[metric]+' · '+(data.observed?metricLabel(data[metric]):'No records'):rows.length+(rows.length===1?' entry · ':' entries · ')+money(sum(rows),true);
  modal((category||'Spending')+' · '+detail,`<div class="row trendHeader"><strong>${summary}</strong>${value!==month&&kind==='trendMonth'?btn('goto','Explore month','arrow','link',value):''}</div>
  ${trendOptions().day!==31?`<small>Compared through day ${trendOptions().day}</small>`:''}${table(rows)}`,null,true)
 }
 function attachTrends(){
- const area=main.querySelector('.trendScroll');
- if(area&&area.scrollWidth>area.clientWidth)area.scrollLeft=area.scrollWidth;
  for(const [selector,key,id] of [['.columnSet','readout','barReadout'],['.pathField','pace','paceReadout']]){
   const group=main.querySelector(selector),out=main.querySelector('#'+id);
   if(!group||!out)continue;

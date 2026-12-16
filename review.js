@@ -29,7 +29,7 @@ function moneyChecks(){
  if(small.rows.length){
   const groups=costGroups(small.rows,t=>t.category);
   checks.push({key:'small',icon:'Shopping',title:'Purchases under $20',...small,groups,
-   tip:`${small.rows.length} purchases. ${groups[0].name} accounted for ${money(groups[0].total,true)}. See where the small amounts add up.`,
+   tip:`${small.rows.length} ${small.rows.length===1?'purchase':'purchases'}. ${groups[0].name} accounted for ${money(groups[0].total,true)}. See where the small amounts add up.`,
    note:`These are individual purchases before refunds, excluding housing, bills and detected interest and fees. Spending 20% less on this group would have left ${money(small.total*.2,true)} more this month.`});
  }
  if(recurring.length){

@@ -63,7 +63,8 @@ function sample(){
  for(let m=0;m<13;m++){
  const rows=[['Apartment rent','Housing',1575],['No Frills','Groceries',113.82],['Farm Boy','Groceries',81.4],['Loblaws','Groceries',107.23],['No Frills','Groceries',65.29],['Coffee House','Dining',12.25],['Pizzeria','Dining',57.83],['Café Milano','Dining',32.4],['Fresh Kitchen','Dining',43.46],['Sushi Bar','Dining',91.32],['PRESTO','Transport',74],['Uber','Transport',25.10],['Uniqlo','Shopping',85.15],['Amazon','Shopping',73.29],['Hydro','Bills',76.22],['The Rooftop','Social',62.32],['Bar Isabel','Social',94.75],['The Rooftop','Social',45.25],['LCBO','Social',53.25],['Bar Isabel','Social',64.4]];
  if(!m)rows.push(['The Rooftop','Social',145.6],['Concert tickets','Social',96],['Bar Isabel','Social',79.34]);
- const last=m?28:+today.slice(-2); const days=[1,2,4,7,11,2,5,8,9,12,2,10,3,15,9,3,6,10,14,24];
+ const last=m?28:+today.slice(-2);
+ for(const [day,net] of [[1,3240],[15,3240]])if(day<=last)s.transactions.push({id:uid(),description:'Sample payroll',category:'Income',account:'Chequing',date:add(current,-m)+'-'+String(day).padStart(2,'0'),amount:-net}); const days=[1,2,4,7,11,2,5,8,9,12,2,10,3,15,9,3,6,10,14,24];
  rows.forEach(([description,category,a],i)=>s.transactions.push({id:uid(),description,category,account:i===0?'Chequing':i%3?'Travel Visa':'Amex',date:add(current,-m)+'-'+String(m?days[i]:Math.ceil((i+1)/rows.length*last)).padStart(2,'0'),amount:!m||!i?a:Math.round(a*(1+0.24*Math.sin(i+m))*100)/100}));
  }
  return s;
@@ -72,6 +73,13 @@ let viewCount=100;
 let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
 const storage='cove-budget-v1';
 let updateRequested=globalThis.location?.hash==='#updates';
+function reportShortcut(){
+ const hash=globalThis.location?.hash||'';
+ if(hash==='#insights'){navigate('Insights');return true}
+ const match=/^#category\/([a-z]+)$/i.exec(hash);
+ if(!match||!expenses.includes(match[1]))return false;
+ page='Budgets';account='';filter='';q='';drill(match[1]);return true
+}
 function openPendingUpdates(){
  if(!updateRequested||demo||!handle)return;
  updateRequested=false;
@@ -80,7 +88,7 @@ function openPendingUpdates(){
 }
 globalThis.addEventListener?.('hashchange',()=>{
  updateRequested=location.hash==='#updates';
- if(updateRequested&&!dialog.open)openPendingUpdates()
+ if(!dialog.open){if(updateRequested)openPendingUpdates();else reportShortcut()}
 });
 function stored(){try{return localStorage.getItem(storage)}catch{return null}}
 function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
@@ -398,7 +406,7 @@ function resetLock(){
 }
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing){
- state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
  modal(restore?'Open encrypted backup':'Unlock your plan',`${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
@@ -502,5 +510,5 @@ main.oninput=e=>{
   $('#trimPct').textContent=trimRate+'%';$('#trimResult').innerHTML=trimLabels(available,data.partial);return
  }
  if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result()}};
-render();if(stored())unlock();
+if(!reportShortcut())render();if(stored())unlock();
 

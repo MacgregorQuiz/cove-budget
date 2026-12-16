@@ -26,16 +26,16 @@ function savingsPanel(data){
  const total=sum(flexible,'spend');
  const list=ideas.map(o=>`<article class="idea">
  <div class="row"><strong class="inline">${badge(o.category)}${o.category}</strong><b class="good">${money(o.saving,true)} less</b></div>
- <p>${esc(o.explanation)}</p>
+ <p>${esc(o.explanation)}${!partial&&o.limit&&o.target>o.limit?' That still exceeds your limit by '+money(o.target-o.limit,true)+'.':''}</p>
  <div class="inline">${btn('idea',`Review ${esc(o.merchant)}${ic('arrow',15)}`,'','link',o.category)}${btn('detail','Category trend','Budgets','link',o.category)}</div></article>`).join('');
  const shown=partial?'through day '+Number(today.slice(-2)):'for the selected month';
  return `<section><div class="row reviewToolbar"><h2>Where you could save</h2>${rangeButtons()}</div>
- <p>Compared with ${months} of ${lookback} prior months with recorded spending ${partial?'over the same days':''}. Results use the transactions you’ve added. Missing activity can affect comparisons.</p>
+ <p>Compared with ${months} of ${lookback} prior months with recorded spending${partial?' over the same days':''}. Results use the transactions you’ve added. Missing activity can affect comparisons.</p>
  <div class="ideaGrid"><div class="ideas">
  ${list||`<p>${categories.length?'No clear spike in flexible spending. Check recurring charges for services you no longer use.':'No expenses recorded for this month. Choose a month with activity.'}</p>`}
  ${ideas.length?'<small>Each target closes half the gap to a prior average or limit, capped at 20% of spending and the amount at the highlighted merchant. These are experiments only.</small>':''}
  </div>
- <div class="trim"><h2>What if I spent less?</h2>${flexible.length?`<p>You spent ${money(total,true)} on ${flexible.map(c=>c.category.toLowerCase()).join(', ')} ${shown}.</p>
+ <div class="trim"><h2>What if I spent less?</h2>${flexible.length?`<p>You spent ${money(total,true)} on ${new Intl.ListFormat('en-CA').format(flexible.map(c=>c.category.toLowerCase()))} ${shown}.</p>
  <label for="trimRate" class="row">Try reducing these purchases by <strong id="trimPct">${trimRate}%</strong></label>
  <input type="range" id="trimRate" min="0" max="50" step="1" value="${trimRate}">
  <output id="trimResult">${trimLabels(flexible,partial)}</output>
@@ -76,7 +76,7 @@ async function coachPreview(){
  const data=insightData();
  if(!data.categories.length)return modal('AI spending review','<p>Choose a month with expense records first.</p>');
  const preview=coachSummary(data,expenses);
- modal('AI spending review',`<p>Choose the figures to share. The summary includes ${preview.months} previous months with spending and a ${preview.partial?'partial':'full calendar'} month flag. All dollar amounts are rounded to whole CAD. Zero means no limit is set in the Limit column.</p>
+ modal('AI spending review',`<p>Choose the figures to share. The review uses ${preview.months} earlier months with spending and marks this period as ${preview.partial?'month to date':'a full calendar month'}. Figures are rounded to whole CAD. A $0 limit means unset.</p>
  <div class="scroll"><table class="shareTable"><thead><tr><th>Include</th><th>Spent</th><th>Prior avg.</th><th>Limit</th><th>Purchases</th></tr></thead><tbody>
  ${preview.categories.map(c=>`<tr><td><label class="check"><input type="checkbox" name="chosen" value="${c.category}" ${optionalCategories.includes(c.category)?'checked':''}>${c.category}</label></td>
  <td>${money(c.spend)}</td><td>${preview.months?money(c.average):'—'}</td><td>${money(c.limit)}</td><td>${c.count}</td></tr>`).join('')}</tbody></table></div>
