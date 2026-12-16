@@ -44,10 +44,13 @@ paths.Progress='M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 
 paths.flame='M13 2c2 5-1 7 2 9 2-1 2-3 2-3 6 6 3 13-5 13-7 0-11-8-4-15 0 3 1 4 2 4 1-3 1-5 3-8Z';
 paths.tick='M5 12l4 4L19 6';paths.menu='M4 6h16M4 12h16M4 18h16';
 paths.Rewards='M2 5h20v14H2zM2 10h20M6 15h4';paths.Weekly=paths.calendar;paths.Wealth=paths.savings;paths.Planning=paths.Bills;paths.Investments=paths.Forecast;paths.Transfers=paths.Transactions;
+paths.Deals='M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 5v2m0 4v2m0 4v2';
+paths.bookmark='M6 3h12v18l-6-4-6 4z';paths.refresh='M20 11a8 8 0 1 0-2 6M20 4v7h-7';
+paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0';
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income'];
-const modules={rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income'];
+const modules={deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -120,7 +123,7 @@ function save(msg='Changes saved'){
  }else toast('Session only · Choose Save plan to keep your changes.');
  dialog.close();render();
 }
-function navigate(p){metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
+function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m)&&t.date<=today);
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
@@ -147,14 +150,14 @@ function render(){
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Detail'?'Budgets':page;
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.slice(0,5).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=5?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=5?' active':''))}</nav>
+ <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=6?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':''))}</nav>
  <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?`<div class="homeTop"><div class="inline">${coveragePanel()||'<span class="sampleLabel">Personal plan</span>'}</div><div class="inline homeActions">${buttons.Overview}</div></div>`:`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
+ const buttons={Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
- $('footer button').id='saveStatus'; attachChart();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
+ $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
 function coveragePanel(){
  if(demo||!state.transactions.length)return '';
@@ -466,7 +469,7 @@ function unlock(env=null,restore=false){
  const raw=restore?null:stored();
  if(!restore&&!raw)return;
  if(!restore)env=JSON.parse(raw);
- modal(restore?'Open encrypted backup':'Unlock your plan',`${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
+ modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Cove password','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
  let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
  if(!restore&&stored()!==raw)throw Error('Plan changed in another window. Close and unlock again.');
  loadPlan(validate(obj.data),restore?null:obj.handle,undefined,raw)
@@ -508,10 +511,12 @@ document.addEventListener('click',async e=>{
  let {act:a,val:v=''}=el.dataset;
  if(a.startsWith('rewards')&&!demo)return RewardView.act(a,v);
  if(a.startsWith('audit')&&!demo)return Audit.act(a,v);
+ if(a.startsWith('deal')&&!demo)return DealView.act(a,v);
+ if(a.startsWith('desk')&&!demo)return Desk.act(a,v);
  if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
  for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
- case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(5),...nav.slice(0,5)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
+ case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
  case 'nav':if(dialog.open)dialog.close();navigate(v);break;
  case 'advisorJump':document.getElementById('advisor')?.scrollIntoView({behavior:'smooth'});break;
  case 'advisorTab':Advisor.choose(v);break;

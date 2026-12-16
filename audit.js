@@ -41,22 +41,7 @@
    .sort((a,b)=>a.last.localeCompare(b.last))
  }
  function budget(){
-  const b=summary(state,month,today),c=CheckView.cover();
-  const fmt=n=>hidden?'••••':money(n,true);
-  return `<section class="budgetLens">
-   <div class="row lensTitle"><div class="inline"><h2>${mName(month)} budget</h2></div>${btn('nav','By category'+ic('arrow',15),'','link','Budgets')}</div>
-   ${!b.set?`<p>Set monthly limits to see your remaining budget after purchases and refunds.</p>${btn('budgets','Set budgets','edit','primary')}`:`
-   <div class="lensMetrics">
-    <div><small>Monthly budget</small><b>${fmt(b.limit)}</b></div>
-    <div><small>Spent after credits</small><b>${fmt(b.spend)}</b></div>
-    <div class="lensBalance ${b.left<0?'higher':''}"><small>${b.left<0?'Over budget':'Budget left'}</small><b>${fmt(Math.abs(b.left))}</b></div>
-   </div>
-   ${hidden?'':bar(b.limit?100*b.spend/b.limit:b.spend>0?100:0,b.left<0?'#af5238':'#21624a')}
-   <div class="row lensNote"><small>${CheckView.note(c)}
-    ${b.outside&&!hidden?fmt(b.outside)+' in categories with no limit included.':''} ${b.review?b.review+' expense labels to review.':''}</small>
-    ${btn('auditOpen','Check records','info','link')}</div>`}
-   ${CheckView.strip()}
-   </section>`
+  return Desk.budget(summary(state,month,today))
  }
  function welcome(locked){
   $('#header').innerHTML=`<div class="wrap head"><div class="brand inline"><img alt="" src="mark.svg">Cove</div></div>`;

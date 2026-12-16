@@ -50,27 +50,26 @@
    });
    if(!d)return '';
    const fill=key==='amount'&&zoom===1?`<path d="${d}L692 195H8Z" fill="url(#homeWash)" />`:'';
-   return fill+`<path d="${d}" fill="none" stroke="${key==='amount'?'#222221':'#aaa69e'}" stroke-width="${key==='amount'?2.7:1.8}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" ${key==='amount'?'':'stroke-dasharray="3 6"'}/>${dots.join('')}`
+   return fill+`<path d="${d}" fill="none" stroke="${key==='amount'?'#17624e':'#bda57d'}" stroke-width="${key==='amount'?2.7:1.8}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" ${key==='amount'?'':'stroke-dasharray="3 6"'}/>${dots.join('')}`
   }
   const marks=[...new Set(Array.from({length:Math.min(5,n)},(_,i)=>Math.round(i*(n-1)/(Math.min(n,5)-1))))];
   
   const unit=month.slice(0,4);
   return `<section class="spendingHero">
-   <div class="row"><div class="inline"><h1>Spending</h1>${iconBtn('hide',hidden?'hide':'eye','Toggle chart amounts')}</div>${calendar()}</div>
+   <div class="row plotTop"><div class="inline"><h2>Spending</h2>${iconBtn('hide',hidden?'hide':'eye','Toggle chart amounts')}</div>${btn('detail','Explore'+ic('arrow',15),'','link')}</div>
    <div class="homeNumber">${hidden?'••••••':last.amount===null?'—':money(last.amount,true)}</div>
    <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':month>current?'No expenses recorded yet':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0&&!cov.partial?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. average · ${subtitle}`}</div>
-   ${!hidden&&month===current&&cov.previous?`<div class="ciPeriod"><span>${cov.partial?'Partial month · ':''}${cov.last?'Last expense or credit on '+dateLabel(cov.last):'No expenses yet'}</span>${btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous)}</div>`:''}
    ${known&&!hidden?`<div class="homePlot">
     <svg viewBox="0 0 700 196" preserveAspectRatio="none" aria-label="${zoom===1?'Cumulative daily expenses':'Net spending by month'} and prior average" role="img">
-     <defs><linearGradient id="homeWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7d6ab" stop-opacity=".56"/><stop offset="1" stop-color="#fbf6ec" stop-opacity=".06"/></linearGradient></defs>
+     <defs><linearGradient id="homeWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#81c4aa" stop-opacity=".45"/><stop offset="1" stop-color="#bbded1" stop-opacity=".06"/></linearGradient></defs>
      <path d="M8 187H692" stroke="#e9e7e0" stroke-width="1"/>
      ${draw('amount')}${draw('average')}
-     ${last.amount!==null?`<circle cx="692" cy="${y(last.amount)}" r="8" fill="#282725" opacity=".12"/><circle cx="692" cy="${y(last.amount)}" r="4.2" fill="#222"/>`:''}
+     ${last.amount!==null?`<circle cx="692" cy="${y(last.amount)}" r="8" fill="#27674d" opacity=".12"/><circle cx="692" cy="${y(last.amount)}" r="4.2" fill="#165642"/>`:''}
     </svg>
     ${points.map((p,i)=>p.key?`<button type="button" aria-label="${caption(p.key,true)} · ${p.amount===null?'Missing':money(p.amount,true)}" data-act="homePoint" data-val="${p.key}" class="homePoint plain ${x(i)<109?'toRight':x(i)>591?'toLeft':''}" style="${hit(i)}" ><span>${caption(p.key,true)}<b>${p.amount===null?'No records':money(p.amount,true)}</b>${p.average===null?'':'Avg. '+money(p.average,true)}</span></button>`:'').join('')}
    </div><div class="homeDates">${[...new Set(marks)].map(i=>`<small>${points[i].key?zoom===1?caption(points[i].key):caption(points[i].key).split(' ')[0]+(zoom>12||points[i].key.slice(0,4)!==unit?' ’'+points[i].key.slice(2,4):''):'Start'}</small>`).join('')}</div>`:`<div class="homeBlank">${hidden?'Chart hidden':btn('import','Import a statement to begin','upload')}</div>`}
    <div class="homeLegend"><span>${zoom===1?'Running total':'Monthly total'}</span>${last.average!==null?`<span>Average · ${basis}</span>`:''}${iconBtn('homeExplain','info','How the chart works')}</div>
-   <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${zoom===n}">${l}</button>`).join('')}</div>${btn('detail','Explore'+ic('arrow',15),'','link')}</div>
+   <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${zoom===n}">${l}</button>`).join('')}</div>${!hidden&&month===current&&cov.previous?btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous):''}</div>
   </section>`
  }
  function monthCard(t){
@@ -84,13 +83,7 @@
  }
  function view(){
   const t=totals(month);
-  return `${Audit.budget()}<div class="overviewGrid"><div class="spendColumn">${lineChart()}</div>${Progress.panel()}</div>
-   ${RewardView.teaser()}
-   <div class="overviewGrid lower">${Progress.goalList(true)}${monthCard(t)}</div>
-   <div class="deskGrid">${Payday.summary()}${Weekly.summary()}${Wealth.summary()}${BillWatch.summary()}</div>
-   <div class="grid section">${donut(t)}${chartPanel(range,true)}</div>
-   ${changesCard()}${checkPanel()}
-   <section class="section"><div class="row"><h2>Recent transactions</h2>${link('View all','Transactions')}</div>${table(t.rows,5)}</section>`
+  return Desk.layout(t,lineChart,monthCard)
  }
  function act(a,v){
   if(a==='homeRange'&&[1,3,6,12,36].includes(+v)){

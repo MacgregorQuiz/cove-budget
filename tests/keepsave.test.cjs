@@ -63,6 +63,39 @@ const file = obj => {
 };
 const password = 'A synthetic password fixture';
 
+test('saved offers, layout and savings survive encrypted reopen without changing spending', async () => {
+  const original = plan('Synthetic cafe');
+  const encrypted = JSON.stringify(await Vault.seal(await Vault.create(password), original));
+  const store = new Map([['cove-budget-v1', encrypted]]);
+  const tab = launch(store, '#deals');
+  await tab.submit({ password });
+  assert.match(tab.main.innerHTML, /Deal finder/);
+  // Plan validation generates new UI row IDs on every unlock.
+  const ledger = app => app.run('JSON.stringify(state.transactions.map(({id,...row}) => row))');
+  const tx = ledger(tab);
+  await tab.click('dealPin', 'amazon');
+  await tab.click('dealLog');
+  await tab.submit({ name:'Test promo', date:tab.run('today'), amount:'4.27' });
+  await tab.click('deskEdit');
+  await tab.submit({first:'recent', recent:'on', offers:'on', progress:'on', rewards:'on',
+    cash:'on', planning:'on', changes:'on'});
+  await tab.click('lock');
+  assert.equal(tab.run('failedSave'), false);
+  for (const raw of store.values()) assert.doesNotMatch(raw, /Test promo|Synthetic cafe|amazon|password fixture/);
+  const fresh = launch(store, '#deals');
+  await fresh.submit({ password });
+  assert.equal(ledger(fresh), tx);
+  assert.equal(fresh.run('state.budgets.Dining'), 100);
+  assert.equal(fresh.run('state.deals.history[0].cents'), 427);
+  assert.equal(fresh.run('state.deals.first'), 'recent');
+  assert.equal(fresh.run('state.deals.hidden[0]'), 'checks');
+  assert.match(fresh.main.innerHTML, /Saved \(1\)/);
+  await fresh.click('dealTab', 'pinned');
+  assert.match(fresh.main.innerHTML, /Unsave Amazon Canada/);
+  await fresh.click('dealJournal');
+  assert.match(fresh.dialog.innerHTML, /Test promo/);
+});
+
 test('keep upgrades an imported plan with the original password, autosaves, reopens and preserves the prior plan', async () => {
   const legacy = JSON.stringify(await Vault.seal(await Vault.create(password), plan('Earlier merchant')));
   const store = new Map([['cove-budget-v1', legacy]]);

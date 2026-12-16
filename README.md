@@ -12,6 +12,16 @@ Start with **Open plan file**, **Import statements** or **Start an empty plan**.
 - Goal contributions are reserved through the deadline month. Record the saved balance manually as it changes. Plan amounts are estimates. This app does not calculate taxes, returns, interest on debt, or initiate payments.
 - No live bank connection or server-side plan store. Spending analysis runs locally unless you explicitly send a selected summary for AI review. Browser storage and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
 
+## Overview and deals
+
+**Overview** shows spending over time, the remaining monthly budget and category limits. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity.
+
+**Deals** (or #deals) matches an offer list to merchants, categories and card labels on this device using the previous three calendar months. Open a suggestion to review the matching records and eligibility rules. **Bills worth checking** can flag increased charges or multiple gym providers. Review the records before assuming a price increase or duplicate subscription.
+
+**PRESTO Perks** requests a public list of featured offers from /api/perks, cached for up to an hour. No transactions, account names or search terms are sent for matching. Other listings are curated with a review date and links to check current terms. Store dates, card eligibility and enrolment requirements can vary.
+
+Use **Check the math** to compare a qualifying purchase with your planned spend after fees and extra purchases. Bookmark curated offers to revisit them. **Log savings** records the net discount you actually received. This total is separate from your budget and transactions. Bookmarks, log entries and layout preferences are saved with your encrypted plan.
+
 ## Spending check-in
 
 - The Overview budget shows three shortcuts. **Budget watch** highlights categories at 80% or more of their current limit, including rollovers. Choose one to see what changed. **Small purchases** groups purchases below $10, $20 or $50 by merchant and shows the three-month comparison before refunds. It excludes housing, bills and detected fees.

@@ -1,0 +1,244 @@
+/* Cove · The dashboard shares a small set of spacing, type and colour rules. */
+:root{--paper:#f8f8f5;--ink:#202523;--edge:#e6e7e1;--muted:#676d68;--cove:#135343;--gap:22px;--pad:26px}
+body{color:var(--ink);font-variant-numeric:tabular-nums;background:var(--paper)}
+header{border-color:#e9ebe5}
+header .head{height:72px;gap:clamp(18px,3vw,48px)}
+header .brand img{filter:none}
+header nav button.active,header nav button.active:hover{background:#e8f1eb;color:var(--cove)}
+header nav .dest5 .ic{display:inline;width:17px;height:17px}
+header .tools .pill{background:#fafbf8}
+header .brand{color:#153c33}
+.wrap{max-width:1160px}
+h1,.title h1{font-weight:550;letter-spacing:-.044em}
+h2,.deskTopCats h2,.spendingHero h2{font-size:19px;letter-spacing:-.035em}
+button.primary{background:#1e2825;border-color:#1e2825}
+button.primary:hover{background:var(--cove);border-color:var(--cove)}
+section,dialog{border-radius:21px}
+section{box-shadow:0 2px 3px #20342a03}
+.deskHead,.deskName,.deskMeta,.deskPair,.deskTopCats .row,.deskCat,.offerBrand,.offerBottom,.offerGrid,.dealTitle,.dealTools,.dealTabs,.dealIntent,.dealTop,.offerActions,.dealJournal .row,.offerDates,.promoCode{display:flex;align-items:center}
+.deskHead,.deskTopCats .row,.offerBottom,.dealTop,.offerDates,.promoCode{justify-content:space-between}
+.deskHead{margin:28px 0 8px;gap:12px}
+.deskHead h1,.page-Deals>.title h1{font:500 clamp(32px,3.1vw,42px)/1.14 Georgia,serif;letter-spacing:-.05em}
+.deskName{gap:20px}
+.deskName .calendar{background:white;border:1px solid var(--edge);border-radius:25px;padding:3px 5px;gap:1px}
+.deskName .calendar .plain{font-size:14px;gap:6px;color:#303b35}
+.deskName .calendar .icon{width:29px;height:28px;min-height:28px;color:#4c564e}
+.deskName .calendar .icon svg{width:15px}
+.deskMeta{flex-wrap:wrap;gap:5px 16px;margin-bottom:20px}
+.deskMeta .link,.deskMeta small{font-size:13px;font-weight:450;color:#626a64;gap:7px}
+.deskMeta button.link:hover{text-decoration:underline}
+.amberDot{width:7px;height:7px;background:#c38a3e;border-radius:50%}
+.homeActions .icon{background:white;border:1px solid var(--edge);width:38px;height:38px;padding:0}
+.deskPair{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(365px,1fr);gap:var(--gap);align-items:stretch}
+.deskPair>*{min-width:0}
+.deskPair .spendingHero{padding:24px 28px 20px;border:1px solid var(--edge);background:white;display:flex;flex-direction:column;height:100%}
+.spendingHero .plotTop .link,.deskTopCats .link,.dealsPeek>.row .link{font-size:13px;color:var(--cove)}
+.homeNumber{font-size:clamp(39px,4vw,56px);letter-spacing:-.056em;margin:5px 0 8px;line-height:1.1;font-weight:530}
+.homeDelta{font-size:13px;line-height:1.4}
+.homeDelta b{background:var(--shade);padding:3px 8px;border-radius:7px;font-size:13px}
+.homeDelta .higher{color:#984126;background:#fff1e8}
+.homeDelta .lower{color:#12604b;background:#e8f5ee}
+.homePlot,.homeBlank{height:auto;min-height:165px;flex:1;margin:12px 0 0}
+.homePlot>svg{position:absolute;inset:0}
+.homeLegend{margin:10px 0;gap:18px}
+.homeLegend span:first-child:before{border-color:#17624e}
+.homeLegend span+span:before{border-color:#bda57d}
+.homeRanges{border-top:1px solid #efefeb;padding-top:12px;gap:8px;flex-wrap:wrap}
+.homeRanges .link{font-size:13px}
+.homeRanges .rangeCaps button{min-height:32px;padding-inline:13px}
+.homeRanges .rangeCaps button[aria-pressed=true]{background:var(--cove)}
+.deskBudget{padding:0;overflow:hidden;background:white}
+.deskArt,.unlockArt,.dealTop{background:#113e39 url("coast.svg") center/cover no-repeat}
+.deskArt{color:white;min-height:161px;padding:22px 26px 18px;display:flex;flex-direction:column;justify-content:space-between;background-position:center 36%}
+.deskBalance span{font-size:15px;letter-spacing:-.008em;color:white}
+.deskBalance strong{display:block;margin:5px 0 0;font-size:clamp(35px,3.1vw,45px);letter-spacing:-.05em;line-height:1.1;font-weight:520;overflow-wrap:anywhere;text-shadow:0 1px 12px #062c287d}
+.deskArt .row{font-size:13px;gap:6px;color:#fffcf5}
+.deskArt .bar{height:6px;margin:19px 0 10px;background:#ffffff40}
+.deskArt button{align-self:start;margin-top:12px}
+.deskArt button.pill,.dealIntent button{color:#103a34;background:#fff}
+.deskArt button.pill:hover,.dealIntent button:hover{color:#0d332d;background:#e2f4e9}
+.deskTopCats{padding:18px 25px 12px}
+.deskTopCats>.row{margin:0 0 6px}
+.deskTopCats h2{font-size:17px}
+.deskTopCats .deskCat{width:100%;border-radius:10px;gap:12px;padding:9px 0;text-align:left;font-size:14px;white-space:normal;line-height:1.3}
+.deskCat .badge{width:34px;height:34px;min-width:34px}
+.deskCat .badge svg{width:17px;height:17px}
+.deskCat:hover{background:#f6f7f4}
+.deskCat .bar{height:4px;background:#f1f0ec;margin:6px 0 0;max-width:170px}
+.deskCat small{display:block;font-size:12px;margin-top:2px;font-weight:450}
+.deskCat>.ic{color:#919690}
+.deskMoney{text-align:right;max-width:42%;overflow-wrap:anywhere}
+.deskPrivate,.deskCustom{text-align:center;margin:26px 0}
+.deskPrefs{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:5px}
+.page-Overview .ciStrip{background:#fff;border:1px solid var(--edge);border-radius:19px;padding:9px 12px;margin-top:var(--gap);gap:0}
+.page-Overview .ciStrip .ciTile{padding:10px 16px;position:relative}
+.ciStrip .ciTile+.ciTile:before{content:"";position:absolute;left:0;height:32px;width:1px;background:var(--edge)}
+.deskSections{display:grid;gap:var(--gap);margin:var(--gap) 0 0;grid-template-columns:minmax(0,1fr)}
+.deskSections>.section,.deskSections>.deskGrid,.deskSections>.rvTeaser{margin:0}
+.deskSections>.breakdown{margin:0}
+.deskSections>.deskPair .progressShell{margin:0}
+.deskSections>.deskPair .monthSheet{align-self:stretch}
+.deskSections>.deskPair .section{margin:0}
+.deskSections>.deskPair .chart{min-width:0}
+.deskSections .deskRecent .txs{margin-top:10px}
+.deskSections:empty{display:none}
+.unlockArt{height:116px;margin-bottom:18px;border-radius:15px;background-position:center 36%}
+.welcomeIcon{border-radius:14px;width:100%;height:105px;background:#113e39 url("coast.svg") center 35%/cover;color:#fff;justify-content:start;padding-left:24px}
+.dealsPeek{padding:4px 0}
+.dealsPeek>.row{margin:1px 0 15px}
+.dealsPeek>.row h2{font-size:21px}
+.offerGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;align-items:stretch}
+.offerCard{--tone:#e0ece6;--accent:#275b4e;position:relative;min-width:0;border:1px solid var(--edge);background:white;border-radius:19px;overflow:hidden;transition:transform .18s ease,border-color .18s ease}
+.offerCard:hover{transform:translateY(-2px);border-color:#bdc9bf}
+.toneGroceries{--tone:#e7f0db;--accent:#446326}
+.toneCards{--tone:#e7edfa;--accent:#3b5492}
+.toneDining,.toneBills{--tone:#f9e6d7;--accent:#93411d}
+.toneShopping{--tone:#f9eed4;--accent:#7a5313}
+.toneTravel{--tone:#dbefec;--accent:#196454}
+.toneEntertainment{--tone:#f1e9f8;--accent:#644b86}
+.offerCard .offerTap,.localPerk{padding:19px 21px 17px;display:flex;align-items:stretch;flex-direction:column;width:100%;height:100%;gap:15px;min-height:172px;text-align:left;white-space:normal;overflow-wrap:anywhere;justify-content:flex-start}
+.offerCard .offerTap:hover{background:transparent;color:var(--ink)}
+.offerTap:focus-visible{outline-offset:-4px}
+.offerCard:focus-within{border-color:var(--accent)}
+.offerCard.miniOffer{background:linear-gradient(120deg,#fff 24%,color-mix(in srgb,var(--tone) 59%,white));border-color:color-mix(in srgb,var(--tone) 82%,#cfd2ca)}
+.offerCard.miniOffer .offerTap{min-height:157px;gap:12px}
+.offerBrand{gap:10px;font-size:14px;font-weight:550;line-height:1.25;padding-right:40px;min-height:34px}
+.offerIcon{background:var(--tone);color:var(--accent);border-radius:13px;width:38px;height:38px;display:inline-grid;place-items:center;flex-shrink:0}
+.offerCard strong{font-weight:580;font-size:20px;letter-spacing:-.038em;line-height:1.2}
+.offerCard .dealPin{position:absolute;top:16px;right:15px;z-index:1;color:#646e66}
+.dealPin.pinned .ic{color:var(--cove);fill:var(--cove)}
+.offerBottom{margin-top:auto;font-size:13px;font-weight:450;color:var(--muted)}
+.offerBottom .ic{color:var(--accent)}
+.offerTitle h3{font-size:21px;overflow-wrap:anywhere}
+.offerActions,.offerDates{gap:15px;flex-wrap:wrap;margin:17px 0}
+.offerOut{color:var(--cove);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px;text-underline-offset:4px}
+.offerOut:hover{color:#12251c}
+.offerDates{color:var(--muted);font-size:13px;gap:6px}
+.offerProof summary{font-size:14px;cursor:pointer;font-weight:550}
+.promoCode,#dealResult,.dealEmpty{border-radius:14px;padding:17px;background:var(--light);margin:15px 0}
+.promoCode b{font-size:21px;letter-spacing:.06em}
+#dealResult{display:grid;gap:4px;line-height:1.45;font-size:14px}
+#dealResult strong{font-size:21px}
+.dealTop{padding:28px 34px;border-radius:23px;background-image:linear-gradient(90deg,#0d3633 2%,#103d38ec 62%,#15383215 88%),url("coast.svg");background-position:center 38%;color:white;display:grid;grid-template-columns:28% 48%;justify-content:start;gap:18px}
+.dealTop{background-size:100% 100%,600px 243px;background-position:center,right 35%}
+.dealTop small,.dealTop .link,.dealTop p{color:#edf4eb}
+.dealTop strong{display:block;margin:6px 0 9px;font-size:38px;letter-spacing:-.045em;line-height:1.1;font-weight:500;overflow-wrap:anywhere}
+.dealTop .link{font-size:13px}
+.dealIntent{align-items:start;flex-direction:column;padding-left:30px;border-left:1px solid #ffffff3b}
+.dealIntent b{font-size:20px;letter-spacing:-.03em}
+.dealIntent p{margin:5px 0 12px;font-size:14px}
+.dealIntent button{font-size:13px;border:none;min-height:36px;gap:6px}
+.dealTabs{margin-top:23px;gap:6px;flex-wrap:wrap}
+.dealTabs button{font-size:14px;padding:9px 16px;border:0;background:transparent;color:#585c56}
+.dealTabs button[aria-pressed=true]{background:#202923;color:white}
+.dealTabs button:hover:not([aria-pressed=true]){background:#ebece7}
+.dealTools{gap:10px;margin:16px 0}
+.dealTools label{position:relative;flex:1;margin:0;min-width:0}
+.dealTools label svg{position:absolute;top:14px;left:15px;color:var(--muted)}
+.dealTools select,.dealTools input{height:46px;margin:0;border-radius:15px;font-size:15px}
+.dealTools label input{padding-left:43px;background:white;min-width:0}
+.dealTools select{min-width:180px;width:auto}
+.dealExplanation,.dealFoot{font-size:13px;line-height:1.5;color:var(--muted);margin:15px 0}
+.dealFoot{margin:24px 0}
+.dealFoot .ic{vertical-align:text-bottom}
+.dealReview{margin-top:26px}
+.dealEmpty{padding:28px;text-align:center}
+.dealEmpty p{margin:0 0 10px}
+.dealJournal .row{padding:12px 0;border-top:1px solid var(--edge)}
+.dealJournal b{overflow-wrap:anywhere}
+.dealJournal small,.billNotice small{display:block;font-weight:450;font-size:13px;margin-top:3px;line-height:1.4}
+.dealJournal>strong{font-size:22px}
+.localPerk .offerBrand{padding:0;color:var(--muted);min-height:auto}
+.localPerk .offerOut{margin-top:auto}
+.offerFeed>.offerOut{margin-top:22px}
+button.billNotice{width:100%;gap:13px;white-space:normal;text-align:left;margin-top:13px;background:white;border:1px solid var(--edge);padding:14px 20px;font-size:14px;border-radius:16px}
+button.billNotice:hover{background:#fffdfa}
+@media(max-width:1120px){
+ header .head{gap:15px}
+ header nav button,header nav button:nth-child(n+5){padding-inline:9px;font-size:13px}
+ .deskPair .spendingHero{padding:20px}
+ .deskArt{padding:20px}
+ .deskTopCats{padding:18px 20px 10px}
+ .page-Overview .ciStrip .ciTile{padding:9px}
+ .homeRanges .rangeCaps button{padding-inline:10px}
+}
+@media(max-width:1030px){
+ header .head{height:auto;flex-wrap:wrap;padding-top:12px;gap:9px}
+ header nav{order:3;flex-basis:100%;padding-bottom:9px;justify-content:space-between}
+ .deskPair{grid-template-columns:minmax(0,1.32fr) minmax(330px,1fr);gap:15px}
+ .offerGrid{gap:11px}
+ .offerCard .offerTap,.localPerk{padding:17px}
+ .offerBrand{font-size:13px}
+ .offerCard strong{font-size:18px}
+ .offerCard .dealPin{right:8px}
+ .homeRanges .rangeCaps button{padding-inline:7px}
+ .homeRanges .link{font-size:12px}
+ .deskMeta{column-gap:10px}
+}
+@media(max-width:850px){
+ :root{--gap:16px}
+ .deskPair{grid-template-columns:minmax(0,1fr)}
+ .deskPrimary .deskBudget{grid-row:1;display:grid;grid-template-columns:1fr 1.1fr}
+ .deskArt{justify-content:center;padding:22px;background-size:auto 100%;background-position:66% center}
+ .deskArt .bar{margin-top:32px}
+ .deskHead h1{font-size:33px}
+ .deskName{gap:12px}
+ .deskMeta small{display:none}
+ .offerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dealsPeek .offerCard:nth-child(3){display:none}
+ .dealTop{grid-template-columns:35% 59%;padding:22px;background-image:linear-gradient(90deg,#0d3633 2%,#103d38ec 70%,#153832a6 100%),url("coast.svg")}
+}
+@media(max-width:680px){
+ header .head{padding:0;gap:6px}
+ header nav{padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
+ header nav .dest1,header nav .dest3{display:none}
+ header nav button,header nav button:nth-child(n+5){font-size:11.5px;padding:0;min-width:0}
+ header nav .moreWord{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+ .deskHead{align-items:center;margin:18px 0 9px}
+ .deskHead h1{display:none}
+ .deskHead .calendar{gap:0}
+ .deskHead .calendar .plain{font-size:13px}
+ .deskHead .calendar .icon{width:24px}
+ .homeActions{gap:5px}
+ .deskHead .homeActions button:not(.icon){font-size:0;width:34px;height:34px;min-height:34px;padding:0;justify-content:center;gap:0}
+ .homeActions .icon{width:34px;height:34px}
+ .deskMeta{gap:6px 11px;margin-bottom:12px}
+ .deskMeta .link{font-size:11.5px;gap:4px}
+ .deskPrimary .deskBudget{display:block}
+ .deskArt{min-height:147px;background-size:cover;padding:19px 21px}
+ .deskArt .bar{margin-top:20px}
+ .deskTopCats{padding:16px 19px 10px}
+ .deskTopCats .deskCat{padding:7px 0}
+ .deskPair .spendingHero{padding:17px 19px 15px}
+ .homePlot,.homeBlank{min-height:154px}
+ .homeLegend{font-size:12px;flex-wrap:wrap;gap:8px 14px}
+ .homeRanges .rangeCaps button{padding:3px 9px}
+ .homeRanges{row-gap:12px}
+ .page-Overview .ciStrip .ciTile{padding:9px 6px}
+ .ciStrip .ciTile+.ciTile:before{display:none}
+ .offerGrid{grid-template-columns:minmax(0,1fr)}
+ .dealsPeek .offerCard:nth-child(3){display:block}
+ .offerCard .offerTap,.offerCard.miniOffer .offerTap,.localPerk{min-height:0;padding:16px 18px;gap:10px}
+ .offerCard .dealPin{right:12px}
+ .dealTop{display:block;background-position:center,right top;background-size:100% 100%,400px 162px;background-image:linear-gradient(180deg,transparent 14%,#103c38 46%),url("coast.svg")}
+ .dealIntent{margin-top:18px;border-top:1px solid #ffffff4d;border-left:0;padding:14px 0 0}
+ .dealTop strong{font-size:33px}
+ .dealTabs{gap:4px}
+ .dealTabs button{padding:8px 11px;font-size:13px}
+ .dealTools select{min-width:0;max-width:43%;font-size:13px}
+ .dealTools input{font-size:16px}
+ .deskPrefs{grid-template-columns:1fr}
+ .dealFields{grid-template-columns:1fr 1fr}
+ .dealFields input,.dealFields select{min-width:0}
+ .dealJournal .row{flex-wrap:wrap}
+ .dealTop,.deskArt{background-color:#123e39}
+}
+@media(max-width:390px){
+ .dealTools{flex-wrap:wrap}
+ .dealTools label{flex-basis:100%}
+ .dealTools select{width:100%;max-width:none}
+ .deskHead .calendar .plain{font-size:12px}
+ .deskHead .calendar .icon{width:21px}
+ .homeNumber{font-size:36px}
+ .dealTabs button{padding:8px 9px;font-size:12px}
+}
