@@ -1,0 +1,54 @@
+.welcomeWrap{max-width:560px;margin:clamp(42px,10vh,136px) auto;padding:0 18px}
+.welcome,.budgetLens{background:#fff;border:1px solid var(--edge);border-radius:24px}
+.welcome{padding:clamp(22px,5vw,44px);text-align:center}
+.welcomeIcon{display:grid;place-items:center;background:#f3efe6;border-radius:42px;width:68px;height:68px;margin:0 auto 24px}
+.welcome h1{font:400 clamp(32px,5vw,40px)/1.15 Georgia,serif;letter-spacing:-1.4px}
+.welcome p,.auditIntro p,.auditSource p{color:#68655e;line-height:1.55;font-size:14px}
+.welcomeOptions{display:grid;gap:10px;margin:24px 0 22px}
+.welcomeOptions button{justify-content:center;min-height:46px}
+.welcome small{display:block;border-top:1px solid var(--edge);padding-top:19px;line-height:1.55}
+.welcome small svg{vertical-align:text-bottom}
+.budgetLens{margin:0 0 30px;padding:20px clamp(18px,2.1vw,32px) 14px}
+.lensTitle h2,.auditHeading{margin:0;font-size:18px;font-weight:600;letter-spacing:-.045em}
+.lensMetrics{display:grid;grid-template-columns:1fr 1fr 1fr;margin:18px 0 14px}
+.lensMetrics>div{min-width:0}
+.lensMetrics>div+div{padding-left:clamp(16px,3vw,54px);border-left:1px solid var(--edge)}
+.lensMetrics small,.lensMetrics b,.categoryLeft,.auditLine small,.auditSource strong,.auditSource small{display:block}
+.lensMetrics b{margin-top:5px;font-size:clamp(21px,2.55vw,36px);letter-spacing:-.05em;line-height:1.15;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lensBalance,.lensBalance small{color:#21624a}
+.lensBalance.higher,.lensBalance.higher small{color:#9c432a}
+.budgetLens .bar{height:7px;background:#eeeae2;margin:16px 0 7px}
+.lensNote{gap:12px}
+.lensNote small{line-height:1.45;color:#6e665d}
+.lensTitle .link,.lensNote .link{font-size:13px;flex-shrink:0;white-space:nowrap}
+.categoryLeft{color:#58564d;margin:3px 0}
+.auditLine,button.auditLine{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;padding:15px 0;border-radius:0;border-bottom:1px solid var(--edge);white-space:normal;font-size:14px;line-height:1.4}
+.auditLine .grow{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;white-space:normal;justify-content:flex-start}
+.auditLine small,.auditSource small{font-weight:400;margin:5px 0;color:#706e68;line-height:1.35}
+.auditLine>span:nth-child(2){text-align:right}
+.auditLine>b{font-size:13px;max-width:45%}
+.auditIntro .stats{margin:12px 0 14px}
+.auditIntro h3{margin-top:4px}
+.auditHeading{margin:24px 0 3px}
+.auditPair,.auditSource{margin:14px 0;padding:17px;background:var(--shade);border-radius:17px;overflow-wrap:anywhere}
+.auditPair .auditLine:last-child{border:0;padding-bottom:0}
+.auditSource strong{letter-spacing:-.02em;line-height:1.35}
+.auditSource small:first-child{margin-top:0}
+dialog details{padding:12px 0}
+dialog summary{cursor:pointer;font-size:14px;font-weight:600}
+.previewRow small{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:650px){
+ .budgetLens{padding:17px 16px 11px;margin-bottom:18px;border-radius:20px}
+ .lensMetrics{grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+ .lensMetrics>div.lensBalance{grid-column:1/-1;grid-row:1;padding:0;border:none}
+ .lensMetrics .lensBalance b{font-size:34px}
+ .lensMetrics b{font-size:clamp(18px,5vw,25px)}
+ .lensTitle h2{font-size:16px}
+ .lensNote{align-items:flex-start;gap:0;flex-direction:column}
+ .lensNote small,.lensMetrics small,.lensTitle .link,.lensNote .link{font-size:12px}
+ .lensTitle,.auditLine,button.auditLine{gap:7px}
+ .auditLine,.auditLine small,button.auditLine{font-size:12px}
+ .auditPair{padding:12px}
+ .auditIntro .stats{grid-template-columns:1fr 1fr}
+ .auditIntro .stat b{font-size:17px}
+}

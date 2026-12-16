@@ -58,38 +58,14 @@ const select=(id,list,v,title)=>`<select aria-label="${esc(title)}" id="${id}" n
 const field=(name,label,v='',type='text',extra='required')=>`<label>${esc(label)}<input type="${type}" name="${name}" value="${esc(v)}" ${type==='number'?'step="any" max="9999999999"':''} ${extra}></label>`;
 const num=(name,l,v,extra='min="0" required')=>field(name,l,v,'number',extra);
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
-const blank=()=>({...Object.fromEntries(Object.entries(modules).map(([k,v])=>[k,v.blank()])),salary:0,rate:70,bonus:0,bonusMonth:12,bonusRate:55,cash:0,budgets:Object.fromEntries(expenses.map(k=>[k,0])),transactions:[],goals:[],events:[],rules:[]});
-function sample(){
- const s=blank();
- const ahead=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);
- s.wealth=Wealth.demo(current);
- s.payday={cash:1240,asOf:today,next:ahead(9),buffer:300,cadence:14,commitments:[
-  {kind:'bill',name:'Internet',amount:65,due:ahead(2)},{kind:'debt',name:'Loan payment',amount:350,due:ahead(5)}]};
- s.lifestyle={month:add(current,-4),window:3,before:5900,after:6480};
- s.rolls={Dining:{mode:'surplus',start:add(current,-3),cap:75}};
- Object.assign(s,{salary:108000,rate:72,bonus:8000,bonusMonth:+add(current,7).slice(5),cash:6200,
- budgets:{...s.budgets,Housing:1575,Social:350,Groceries:520,Dining:380,Shopping:220,Transport:180,Bills:140,Entertainment:80,Health:120,Other:100},
- goals:[{id:uid(),name:'Italy trip',type:'travel',target:4800,saved:3120,monthly:0,deadline:add(current,4)+'-20'},
- {id:uid(),name:'TFSA',type:'investment',target:12000,saved:5100,monthly:550,deadline:add(current,12)+'-28'},
- {id:uid(),name:'Emergency fund',type:'savings',target:10000,saved:7800,monthly:0,deadline:add(current,9)+'-15'}],
- events:[{id:uid(),type:'raise',amount:6,month:add(current,3)},{id:uid(),type:'promotion',amount:132000,month:add(current,8)}]});
- for(let m=0;m<13;m++){
- const rows=[['Apartment rent','Housing',1575],['No Frills','Groceries',113.82],['Farm Boy','Groceries',81.4],['Loblaws','Groceries',107.23],['No Frills','Groceries',65.29],['Coffee House','Dining',12.25],['Pizzeria','Dining',57.83],['Café Milano','Dining',32.4],['Fresh Kitchen','Dining',43.46],['Sushi Bar','Dining',91.32],['PRESTO','Transport',74],['Uber','Transport',25.10],['Uniqlo','Shopping',85.15],['Amazon','Shopping',73.29],['Hydro','Bills',76.22],['The Rooftop','Social',62.32],['Bar Isabel','Social',94.75],['The Rooftop','Social',45.25],['LCBO','Social',53.25],['Bar Isabel','Social',64.4]];
- if(!m)rows.push(['The Rooftop','Social',145.6],['Concert tickets','Social',96],['Bar Isabel','Social',79.34]);
- const last=m?28:+today.slice(-2);
- if(last>=4)s.transactions.push({id:uid(),description:'Sample Music Subscription',category:'Bills',amount:m?10:12,date:add(current,-m)+'-04',account:'Travel Visa'});
- for(const [day,net] of [[1,3240],[15,3240]])if(day<=last)s.transactions.push({id:uid(),description:'Sample payroll',category:'Income',account:'Chequing',date:add(current,-m)+'-'+String(day).padStart(2,'0'),amount:-net}); const days=[1,2,4,7,11,2,5,8,9,12,2,10,3,15,9,3,6,10,14,24];
- rows.forEach(([description,category,a],i)=>s.transactions.push({id:uid(),description,category,account:i===0?'Chequing':i%3?'Travel Visa':'Amex',date:add(current,-m)+'-'+String(m?days[i]:Math.ceil((i+1)/rows.length*last)).padStart(2,'0'),amount:!m||!i?a:Math.round(a*(1+0.24*Math.sin(i+m))*100)/100}));
- }
- s.progress=Progress.demo(s,today);
- return s;
-}
+const blank=()=>({...Object.fromEntries(Object.entries(modules).map(([k,v])=>[k,v.blank()])),salary:0,rate:70,bonus:0,bonusMonth:12,bonusRate:55,cash:0,budgets:Object.fromEntries(expenses.map(k=>[k,0])),transactions:[],excluded:[],goals:[],events:[],rules:[]});
 let viewCount=100;
-let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
+let state=blank(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
 const storage='cove-budget-v1';
 let updateRequested=globalThis.location?.hash==='#updates';
 function reportShortcut(){
  const hash=globalThis.location?.hash||'';
+ if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
  if(hash==='#level'){navigate('Progress');return true}
  const destination=nav.find(n=>'#'+n.toLowerCase()===hash);
  if(destination){navigate(destination);return true}
@@ -107,7 +83,7 @@ function openPendingUpdates(){
 }
 globalThis.addEventListener?.('hashchange',()=>{
  updateRequested=location.hash==='#updates';
- if(!dialog.open){if(updateRequested)openPendingUpdates();else reportShortcut()}
+ if(!demo&&!dialog.open){if(updateRequested)openPendingUpdates();else reportShortcut()}
 });
 function stored(){try{return localStorage.getItem(storage)}catch{return null}}
 function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
@@ -123,12 +99,12 @@ function save(msg='Changes saved'){
  if(handle){
  const data=structuredClone(state),h=handle;
  queued=queued.then(async()=>{let env=await Vault.seal(h,data);localStorage.setItem(storage,JSON.stringify(env));toast(msg)}).catch(()=>{toast('Could not save. Export an encrypted backup before leaving.');$('#saveStatus').textContent='Save failed · Export backup'});
- }else toast(demo?'Sample changed for this session. Open a plan to use your data.':'Session only · Choose Save plan to keep your changes.');
+ }else toast('Session only · Choose Save plan to keep your changes.');
  dialog.close();render();
 }
 function navigate(p){metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
-const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m));
+const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m)&&t.date<=today);
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
 function totals(m){let rows=monthRows(m),spend=sum(rows.filter(t=>expenses.includes(t.category))),deposits=-sum(rows.filter(t=>t.category==='Income')),f=project(1,{},m)[0],income=rows.some(t=>t.category==='Income')?deposits:f.net;
  let actualInvest=sum(rows.filter(t=>t.category==='Investments')),saved=m<current?actualInvest:f.goals+Math.max(f.investment,actualInvest);
@@ -150,16 +126,16 @@ globalThis.addEventListener?.('focus',refreshDay);
 document.addEventListener('visibilitychange',refreshDay);
 globalThis.setInterval?.(refreshDay,60000);
 function render(){
+ if(demo){Audit.welcome(!!stored());return}
  const active=page==='Detail'?'Budgets':page;
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav aria-label="Cove">${nav.slice(0,5).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=5?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=5?' active':''))}</nav>
- <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?`<div class="homeTop"><div class="inline">${demo?`<span class="sampleLabel">Sample data</span>${stored()?btn('unlock','Unlock plan','lock','link'):btn('open','Open plan','','link')}`:coveragePanel()||'<span class="sampleLabel">Personal plan</span>'}</div><div class="inline homeActions">${buttons.Overview}</div></div>`:`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
- ${demo&&updateRequested&&!stored()?'<div class="notice">This browser has no saved plan. Open the link in the profile where you saved Cove, or open your plan first and choose Income → Import updates.</div>':''}
+ <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
+ const buttons={Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?`<div class="homeTop"><div class="inline">${coveragePanel()||'<span class="sampleLabel">Personal plan</span>'}</div><div class="inline homeActions">${buttons.Overview}</div></div>`:`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is temporary. ${btn('protect','Save with a passphrase','lock','link')}</div>`:''}
  ${({Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
- $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${demo?'Sample data':handle?'Encrypted on this browser':'Session only'}</span>${btn('plan',demo?'Open your plan':'Plan & backups','lock','link','')}</div>`;
+ $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
 function coveragePanel(){
@@ -170,7 +146,7 @@ function coveragePanel(){
 }
 function coverageDialog(){
  const names=accounts();
- const marked=state.transactions.filter(t=>t.review||t.category==='Other');
+ const marked=state.transactions.filter(t=>Audit.needsReview(t));
  modal('Account coverage',`<p>Dates show the first and last recorded transactions by account. Newer activity and pending charges may be missing. Select an account to review its records.</p>
  ${names.map(name=>{
  let rows=state.transactions.filter(t=>t.account===name),dates=rows.map(t=>t.date).sort(),end=dates.at(-1);
@@ -241,25 +217,25 @@ function goals(){
 }
 function table(rows,n=Infinity){
  return rows.length?`<div class="txs">${[...rows].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).map(t=>`<div class="tx">
- <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong><small>${dateLabel(t.date)} · ${esc(t.account)}${t.review?' · Review':''}</small></span></button>
+ <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong><small>${dateLabel(t.date)} · ${esc(t.account)}${Audit.needsReview(t)?' · Review':''}${t.date>today?' · Future':''}</small></span></button>
  ${btn('detail',esc(t.category),'','chip',t.category)}<button class="plain value ${t.amount<0?'good':''}" data-act="edit" data-val="${esc(t.id)}">${t.amount<0?'+':''}${money(Math.abs(t.amount),true)} ${ic('right',14)}</button></div>`).join('')}</div>`:empty('No matching transactions.')
 }
 const accountFilter=()=>select('account',[['','All accounts'],...accounts()],account,'Account');
-function filtered(){return state.transactions.filter(t=>(period==='review'?t.review||t.category==='Other':period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
-function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>expenses.includes(t.category))),true)} spent</strong></div>${table(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
+function filtered(){return state.transactions.filter(t=>(period==='yearReview'?t.date.startsWith(month.slice(0,4))&&Audit.needsReview(t):period==='review'?Audit.needsReview(t):period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.sourceLabel,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
+function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>t.date<=today&&expenses.includes(t.category))),true)} spent</strong></div>${table(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
 function transactions(){
- return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['review','Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
+ return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
 }
 const compare=(cat)=>Drivers.compare(state.transactions,month,cat,trendOptions());
 function budgets(){
  const limits=Rolls.forMonth(state,month);
  let data=expenses.map(c=>[c,compare(c)]).sort((a,b)=>b[1].current-a[1].current),total=Object.values(limits).reduce((a,b)=>a+b.limit,0),all=compare('');
  return `<section><div class="row"><h2>Monthly budgets</h2>${btn('detail','Explore all spending'+ic('arrow',16),'','link')}</div>
- <div class="stats">${stat('Spent',money(all.current,true))}${stat('Budget',money(total))}${stat('Remaining',money(total-all.current,true),total<all.current?'bad':'good')}</div>
+ <div class="stats">${stat('Spent',money(all.current,true))}${stat('Budget',money(total,true))}${stat('Remaining',money(total-all.current,true),total<all.current?'bad':'good')}</div>
  <div class="row reviewToolbar"><h2>Compare categories</h2>${rangeButtons()}</div>
  <p>Choose a category to see the merchants and purchases behind the change. ${month===current?'Averages compare the same days of prior months.':''}</p>
  <div class="budget labels"><span>Category</span><span>Spent / Limit</span><span>Prior average</span><span>Change</span></div>
- ${data.map(([c,d])=>{let {base,carry,limit}=limits[c];return btn('detail',`<strong>${badge(c)}${c}</strong><div>${money(d.current,true)} <small>/ ${base?money(limit,true):'Unset'}${carry?' · '+delta(carry,true)+' rolled':''}</small>${bar(limit?d.current/limit*100:base&&d.current>0?100:0,base&&d.current>limit?'#db805a':color[c])}</div><span>${d.months.length?money(d.average,true):'—'}</span><span class="${d.delta>0?'bad':'good'}">${d.months.length?delta(d.delta,true):'—'} ${ic('right',14)}</span>`,'','budget plain',c)}).join('')}</section>${Rolls.view()}`
+ ${data.map(([c,d])=>{let {base,carry,limit}=limits[c];return btn('detail',`<strong>${badge(c)}${c}</strong><div>${money(d.current,true)} <small>/ ${base?money(limit,true):'Unset'}${carry?' · '+delta(carry,true)+' rolled':''}</small>${base?`<small class="categoryLeft">${money(Math.abs(limit-d.current),true)} ${limit>=d.current?'left':'over'}</small>`:''}${bar(limit?d.current/limit*100:base&&d.current>0?100:0,base&&d.current>limit?'#db805a':color[c])}</div><span>${d.months.length?money(d.average,true):'—'}</span><span class="${d.delta>0?'bad':'good'}">${d.months.length?delta(d.delta,true):'—'} ${ic('right',14)}</span>`,'','budget plain',c)}).join('')}</section>${Rolls.view()}`
 }
 const changeClass=d=>d>0?'bad':d<0?'good':'';
 function incomeView(){
@@ -296,13 +272,14 @@ function itemForm(kind,id){
  <p>Enter 0 per month to split the remaining target through the deadline month. For ongoing investments, set the target to 0 and leave the date blank.</p>`;
  if(kind==='event') body=`<label>Change${select('type',[['raise','Raise · percentage increase'],['promotion','Promotion · new annual salary'],['bonus','One-time gross bonus'],['benefit','Gym reimbursement']],o.type,'Change type')}</label>
  ${field('month','Effective month',o.month||current,'month')}<div id="eventAmount">${amountFields(o.type||'raise',o)}</div>`;
- if(kind==='edit') body=`${o.review?`<div class="notice">${esc(o.review)}. Check this entry and save to mark reviewed.</div>`:''}${field('description','Merchant or description',o.description,'text','required maxlength="300"')}
+ if(kind==='edit') body=`${o.review?`<div class="notice">${esc(o.review).replace(/\.$/,'')}. Check this entry and save to mark reviewed.</div>`:''}${field('description','Merchant or description',o.description,'text','required maxlength="300"')}
  <div class="fields">${field('date','Transaction date',o.date||(month===current?today:month+'-01'),'date')}${num('amount','Amount (CAD)',Math.abs(o.amount)||'','min=".01" required')}
  <label>Direction${select('direction',[['1','Money out'],['-1','Money in / refund']],o.amount<0?-1:1,'Direction')}</label>
  <label>Category${select('category',cats,o.category||category||filter||'Other','Category')}</label></div>
  ${field('account','Account nickname',o.account||account||'Manual','text','list="names" required maxlength="80"')}<datalist id="names">${options(accounts())}</datalist>
- <label class="check"><input type="checkbox" name="rule">Use this category for this merchant, including future imports</label>
+ <label class="check"><input type="checkbox" name="rule">Use this category for this merchant, including future purchases</label>
  <p>Mark card payments as Transfers. Refunds should use the original spending category.</p>`;
+ if(kind==='edit'&&(o.sourceLabel||o.postedDate||o.sourceDate))body=`<div class="auditSource"><small>${o.imported?'Imported description':'Source label'}${o.sourceDate?' · Statement ending '+dateLabel(o.sourceDate):''}${o.postedDate?' · Posted '+dateLabel(o.postedDate):''}</small><strong>${esc(o.sourceLabel||o.description)}</strong>${o.priorCategory&&o.category!==o.priorCategory?`<small>Earlier category · ${esc(o.priorCategory)}</small>`:''}</div>`+body;
  modal((old?'Edit ':'Add ')+header,body+submit(old?'Save changes':'Add '+header,old?btn('delete','Delete','','link bad'):''),
  v=>{
  let item={id:o.id||uid(),...v};
@@ -315,8 +292,10 @@ function itemForm(kind,id){
   checkEvent(item);
  }
  if(kind==='edit'){
+ for(const k of ['statementRef','postedDate','sourceLabel','sourceDate','priorCategory','imported'])if(o[k]!==undefined)item[k]=o[k];
+ item.confirmed=true;
  item.amount=Math.round(item.amount*100)/100*(v.category==='Income'?-1:+v.direction);
- if(v.rule){let name=Drivers.merchant(item.description);state.rules=state.rules.filter(r=>r.name!==name);state.rules.push({name,category:v.category});for(const t of list)if(Drivers.merchant(t.description)===name)t.category=v.category}
+ if(v.rule){let name=Drivers.merchant(item.description);state.rules=state.rules.filter(r=>r.name!==name);state.rules.push({name,category:v.category});for(const t of list)if(Drivers.merchant(t.description)===name&&(expenses.includes(t.category)||t.category===o.category)){t.category=v.category;t.confirmed=true;delete t.review}}
  delete item.direction;delete item.rule;
  month=item.date.slice(0,7);if(page==='Transactions'){filter='';account='';q=''}
  }
@@ -337,32 +316,41 @@ function importForm(){
  <label>CSV, TSV, OFX or QFX<input type="file" name="file" accept=".csv,.tsv,.ofx,.qfx,.txt" multiple required></label>
  ${field('account','Account nickname',account,'text','placeholder="e.g. Amex Cobalt" list="names" required maxlength="80"')}<datalist id="names">${options(demo?[]:accounts())}</datalist>
  <div class="fields"><label>Format${select('format',[['auto','Detect automatically'],['amex','American Express'],['td','TD split columns'],['bank','Negative purchases'],['card','Positive purchases']],'auto','Format')}</label><label>Date order${select('order',[['auto','Detect automatically'],'MDY','DMY','YMD'],'auto','Date order')}</label></div>
- <p>Keep the same nickname to flag duplicates. PDF statements must first be exported as transaction data. ${demo?'Importing will start a clean plan without sample data.':''}</p>${submit('Review transactions')}`,async(v,f)=>{
- let rows=[],warnings=new Set(),skipped=0,existing=demo?[]:state.transactions;
+ <p>Keep the same nickname to flag duplicates. PDF statements must first be exported as transaction data. Possible matches are unchecked for review.</p>${submit('Review transactions')}`,async(v,f)=>{
+ if(!v.account.trim())throw Error('Enter the account nickname.');
+ let rows=[],warnings=new Set(),skipped=0,existing=[...state.transactions,...state.excluded];
  for(let file of f.elements.file.files){
  if(file.size>12000000||/\.pdf$/i.test(file.name))throw Error('Choose a transaction export under 12 MB.');
  let res=Importer.parse(await file.text(),{account:v.account.trim(),format:v.format,dateOrder:v.order});
- let prior=[...existing,...rows];
- const stamp=r=>JSON.stringify([r.account.trim().toLowerCase(),r.date,Math.round(r.amount*100)]);
- const possible=new Set(prior.map(stamp));
- let flags=Importer.flagDuplicates(res.rows,prior);
- for(let j=0;j<flags.length;j++)if(!flags[j]&&possible.has(stamp(res.rows[j]))){flags[j]=true;warnings.add('Some records match a date, amount and account with a different description. Check those matches for separate purchases.')}
- for(let [i,r] of res.rows.entries()){r.id=uid();r.dup=flags[i];r.category=(!demo&&state.rules.find(rule=>rule.name===Drivers.merchant(r.description))?.category)||autoCat(r);rows.push(r)}
+ await Importer.prepare(res.rows);
+ const matches=Importer.matchRows(res.rows,[...existing,...rows.filter(t=>!t.dup)],!!state.note);
+ for(const [i,r] of res.rows.entries()){
+  const m=matches[i];
+  r.id=uid();r.dup=m.kind!=='new';r.dupReason=m.reason;
+  if(m.match)r.dupReason+=' · '+(m.reason.includes('compare with')?'':m.match.account+' · '+m.match.date+' · ')+m.match.description;
+  r.sourceLabel=r.description;r.imported=true;
+  const rule=expenses.includes(r.category)&&state.rules.find(rule=>rule.name===Drivers.merchant(r.description));
+  if(rule){r.category=rule.category;r.confirmed=true}
+  rows.push(r)
+ }
  res.warnings.forEach(x=>warnings.add(x));skipped+=res.skipped;
  }
- if(!rows.length)throw Error('No transactions recognized. Check the file type and date order.');
+ if(!rows.length)throw Error([...warnings].join(' ')||'No transactions recognized. Check the file type and date order.');
  batch=rows;review([...warnings],skipped)
  })
 }
-function autoCat(r){return /\b(lcbo|beer hall|nightclub|bar|pub|cocktails?|brewery|social|tavern)\b/i.test(r.description)?'Social':r.category}
 function review(warnings,skipped){
  const dup=batch.filter(t=>t.dup).length;
- modal('Check your transactions',`<p>${batch.length} found · ${dup} likely duplicates unchecked · ${skipped} skipped. Positive amounts are purchases. Negative amounts are credits.</p>
+ modal('Check your transactions',`<p>${batch.length} found · ${dup} matches unchecked · ${skipped} skipped. Positive amounts are purchases. Negative amounts are credits.</p>
  ${warnings.length?`<div class="notice">${esc(warnings.join(' '))}</div>`:''}
- <div class="preview">${batch.map((r,i)=>`<div class="previewRow"><input type="checkbox" aria-label="Include row ${i+1}" name="r${i}" ${r.dup?'':'checked'}><span>${esc(r.description)}<small>${esc(r.date)}${r.dup?' · Possible duplicate':''}</small></span><b>${money(r.amount,true)}</b>${select('c'+i,cats,r.category,'Category for row '+(i+1))}</div>`).join('')}</div>
+ <div class="preview">${batch.map((r,i)=>`<div class="previewRow"><input type="checkbox" aria-label="Include row ${i+1}" name="r${i}" ${r.dup?'':'checked'}><span>${esc(r.description)}<small>${esc(r.date)}${r.dupReason?' · '+esc(r.dupReason):''}</small></span><b>${money(r.amount,true)}</b>${select('c'+i,cats,r.category,'Category for row '+(i+1))}</div>`).join('')}</div>
  ${submit('Import selected',btn('import','Back','back','link'))}`,v=>{
- const rows=batch.filter((r,i)=>{r.category=v['c'+i];delete r.dup;return v['r'+i]});
- if(!rows.length)throw Error('Choose at least one row.');
+ const rows=batch.flatMap(({dup,dupReason,...r},i)=>{
+  if(!v['r'+i])return [];
+  if(r.category!==v['c'+i])r.confirmed=true;
+  r.category=v['c'+i];return [r]
+ });
+ if(!rows.length)throw Error('Choose at least one row or close to import nothing.');
  if(demo){state=blank();demo=false}
  delete state.landing;
  state.transactions.push(...rows);month=rows.map(t=>t.date.slice(0,7)).sort().at(-1);navigate('Transactions');save('Imported '+rows.length+' rows')
@@ -378,10 +366,17 @@ function validate(data){
  for(let key of ['cash','salary','rate','bonus','bonusRate','bonusMonth']){check(valid(data[key]));s[key]=data[key]}
  for(let k of expenses){check(valid(data.budgets[k]??0));s.budgets[k]=data.budgets[k]??0}
  check(s.bonusMonth>=1&&s.bonusMonth<=12&&Number.isInteger(s.bonusMonth));
- for(let k of ['events','goals','transactions','rules']){
+ for(let k of ['events','goals','transactions','rules','excluded']){
+ if(k==='excluded'&&data[k]===undefined)continue;
  check(Array.isArray(data[k]));
  for(let v of data[k]){
- if(k==='transactions')check(date(v.date)&&valid(v.amount)&&str(v.description)&&str(v.account)&&cats.includes(v.category));
+ if(k==='transactions'||k==='excluded'){
+  check(date(v.date)&&valid(v.amount)&&str(v.description)&&str(v.account)&&cats.includes(v.category));
+  for(const key of ['postedDate','sourceDate'])if(v[key]!==undefined)check(date(v[key]));
+  for(const key of ['statementRef','sourceLabel'])if(v[key]!==undefined)check(str(v[key]));
+  for(const key of ['confirmed','separate','imported'])if(v[key]!==undefined)check(typeof v[key]==='boolean');
+  if(v.priorCategory!==undefined)check(cats.includes(v.priorCategory))
+ }
  if(k==='goals')check(str(v.name)&&['travel','investment','savings'].includes(v.type)&&[v.saved,v.monthly,v.target].every(valid)&&(!v.deadline||date(v.deadline)));
  if(k==='events')checkEvent(v);
  if(k==='rules')check(str(v.name)&&cats.includes(v.category));
@@ -394,15 +389,14 @@ function validate(data){
  return s
 }
 function planMenu(){
- modal('Your plan',`<p>${demo?'You’re viewing fictional sample data. Start fresh or open a Cove plan file.':handle?'Your plan is encrypted in this browser and locks after 15 minutes of inactivity. Export a backup before changing devices or clearing site data.':'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
+ modal('Your plan',`<p>${handle?'Your plan is encrypted in this browser and locks after 15 minutes of inactivity. Export a backup before changing devices or clearing site data.':'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
  <div class="choices">
  ${!demo&&!handle?btn('protect','Save with a passphrase','lock','primary'):''}
  ${handle?btn('export','Export encrypted backup','down')+btn('lock','Lock now','lock'):''}
  ${!handle&&stored()?btn('unlock','Unlock saved plan','lock','primary'):''}
  ${!demo?btn('updates','Import updates','upload'):''}
- ${btn('open','Open plan file','upload',demo?'primary':'')}
- ${demo?btn('fresh','Start an empty plan','plus'):''}
- ${!demo&&!handle?btn('discard','Discard session and view demo','','link bad'):''}
+ ${btn('open','Open plan file','upload','')}
+ ${!demo&&!handle?btn('discard','Discard session','','link bad'):''}
  </div><p>No bank login is stored. Transactions stay in this tab unless you save a plan or export a backup. A forgotten passphrase cannot be recovered.</p>`)
 }
 function protect(){
@@ -422,7 +416,7 @@ function resetLock(){
 }
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing){
- state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
  modal(restore?'Open encrypted backup':'Unlock your plan',`${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
@@ -438,8 +432,7 @@ function openPlan(){
  let obj;try{obj=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Cove plan file.')}
  if(obj.cove===1)return unlock(obj,true);
  let data=validate(obj);
- const latest=data.transactions.map(r=>r.date.slice(0,7)).sort().at(-1);
- loadPlan(data,null,data.landing||latest);toast('Opened on this device · Save with a passphrase to keep it')
+ loadPlan(data,null,current);toast('Opened on this device · Save with a passphrase to keep it')
  })
 }
 function chooseMonth(){
@@ -457,6 +450,7 @@ function drill(c){
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  let {act:a,val:v=''}=el.dataset;
+ if(a.startsWith('audit')&&!demo)return Audit.act(a,v);
  for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
  case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(5),...nav.slice(0,5)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
@@ -534,5 +528,5 @@ main.oninput=e=>{
   $('#trimPct').textContent=trimRate+'%';$('#trimResult').innerHTML=trimLabels(available,data.partial);return
  }
  if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result()}};
-if(!reportShortcut())render();if(stored())unlock();
+render();if(stored())unlock();
 

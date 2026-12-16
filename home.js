@@ -72,17 +72,17 @@
   </section>`
  }
  function monthCard(t){
-  const limit=Object.values(limitsAt(month)).reduce((x,v)=>x+v,0),balance=t.available;
+  const balance=t.available;
   const noPay=month<current&&t.planned;
   const values=[[t.planned?'Planned income':'Recorded income',t.income,'Income'],['Expenses',t.spend,'Budgets'],[month<current?'Invested':'Goals & investments',t.saved,'Goals']];
   return `<section class="monthSheet"><div class="row"><h2>${mName(month)}</h2>${iconBtn('math','info','How this is calculated')}</div>
-   <div class="monthSum"><small>${noPay?'Recorded spending':balance<0?'Estimated shortfall':'Estimated remainder'}</small><strong>${hidden?'••••':money(noPay?t.spend:Math.abs(balance),true)}</strong></div>
+   <div class="monthSum"><small>${noPay?'Recorded spending':balance<0?'Estimated shortfall':'Estimated income left after goals'}</small><strong>${hidden?'••••':money(noPay?t.spend:Math.abs(balance),true)}</strong></div>
    ${values.map(([l,v,k])=>btn('nav',`<span class="grow">${l}</span><b>${hidden?'••••':noPay&&k==='Income'?'—':money(v,true)}</b>${ic('right',13)}`,'','plain monthValue',k)).join('')}
-   ${!hidden&&limit>0?`<div class="monthFoot">${bar(t.spend/limit*100,t.spend>limit?'#b14c30':'#2a2926')}<small>${money(Math.abs(limit-t.spend),true)} ${limit>=t.spend?'left in':'over'} your ${money(limit,true)} budget</small></div>`:link('Review budgets','Budgets')}</section>`
+   ${link('Review budgets','Budgets')}</section>`
  }
  function view(){
   const t=totals(month);
-  return `<div class="overviewGrid"><div class="spendColumn">${lineChart()}</div>${Progress.panel()}</div>
+  return `${Audit.budget()}<div class="overviewGrid"><div class="spendColumn">${lineChart()}</div>${Progress.panel()}</div>
    <div class="overviewGrid lower">${Progress.goalList(true)}${monthCard(t)}</div>
    <div class="deskGrid">${Payday.summary()}${Weekly.summary()}${Wealth.summary()}${BillWatch.summary()}</div>
    <div class="grid section">${donut(t)}${chartPanel(range,true)}</div>

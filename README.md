@@ -4,7 +4,7 @@ A Canadian-dollar spending and savings planner that runs in the browser. The hos
 
 ## Getting started
 
-The first visit opens a fictional, temporary demo. Select **Demo plan → Start an empty plan** or **Open plan file**. Set salary, take-home rates, starting cash, monthly category limits and goals. Choose **Save with a passphrase** to save an encrypted plan on this browser. Use **My plan → Export encrypted backup** to keep a separate copy.
+Start with **Open plan file**, **Import statements** or **Start an empty plan**. On later visits, unlock your plan on the same browser. No transactions appear until you open a plan or add records. Set salary, take-home rates, starting cash, monthly category limits and goals. Choose **Save with a passphrase** to save an encrypted plan on this browser. Use **My plan → Export encrypted backup** to keep a separate copy.
 
 - Import CAD CSV, TSV, OFX and QFX transaction files from one account at a time. Review the amounts, dates and suggested categories, especially e-transfers. Use a consistent account nickname for duplicate detection. A positive internal amount is spending. Refunds and income are negative. Do not upload statements to this repository.
 - Open a category to compare merchants over 3, 6, 12, 24, 36 or 60 prior months. The average counts prior calendar months with recorded expenses, including months with zero purchases in that category. For the current month the comparison stops at the same day of each month. Missing dates or accounts affect these figures. Merchant names are normalized heuristically. Select any transaction to edit its category or set a merchant rule.
@@ -27,7 +27,7 @@ Open **Progress** (#progress) from the level badge. Every 100 XP adds a level. Y
 - Set a category limit for the current week for 10 XP. Edits never give extra points. Recorded purchases less refunds determine the remainder. This challenge does not change recurring budgets.
 - Log savings already set aside for 20 XP once per week, regardless of the amount or number of contributions. The entry updates the saved amount and can change the remaining savings plan. It does not send money, adjust account balances or create a transaction. Use the contribution log to undo a mistake. Pin a priority goal to put it first on Overview.
 
-Progress uses the same local plan and encrypted backups as the rest of Cove. Demo activity is fictional and does not carry over when a real plan is opened. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
+Progress uses the same local plan and encrypted backups as the rest of Cove. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
 
 ## Planning and reports
 
@@ -51,3 +51,11 @@ Progress uses the same local plan and encrypted backups as the rest of Cove. Dem
 ## Development
 
 Serve the repository root with `python -m http.server 8000 --bind 127.0.0.1`. Use a recent Node.js version to run `node --test tests/*.test.cjs`. The app uses no build system or third-party runtime libraries.
+
+## Check records
+
+Open **Transactions → Check records** or use #reconcile. Inspect the first and last transaction dates per account, separate purchases from credits and review identical entries. Excluding one duplicate is reversible. Equal purchases can be legitimate. Imports compare available statement references, account nicknames, purchase and posting dates, labels, amounts and occurrence counts. Review unchecked rows before importing. Use one nickname per account.
+
+**Compare file** previews category and source-label changes from a checked Cove JSON file. It skips unmatched records, conflicting groups, manually confirmed categories and groups with unequal counts. It never inserts new charges. Keep unencrypted plan files private. Use encrypted backups to move a saved plan.
+
+The overview shows the monthly limits including active rollovers, recorded net spending and the remaining budget. This is an estimate based on available entries. It does not track a live balance or reserve funds for outstanding bills.

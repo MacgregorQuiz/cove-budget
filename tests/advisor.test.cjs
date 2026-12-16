@@ -33,6 +33,13 @@ function app(){
  const ctx=vm.createContext({document:el,window:{scrollTo(){}},crypto:require('node:crypto').webcrypto,location:{hash:''},TextEncoder,TextDecoder});
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  for(const [,src] of html.matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(fs.readFileSync(require.resolve('../'+src),'utf8'),ctx);
+ vm.runInContext(`function sample(){
+  const s=blank();
+  s.goals=['A','B'].map(name=>({id:uid(),name,type:'savings',saved:15,target:100,monthly:5,deadline:'2035-01-01'}));
+  s.transactions=[{id:uid(),date:today,description:'Test',account:'X',category:'Social',amount:15}];
+  s.budgets.Social=100;
+  return s
+ }state=sample();demo=false`,ctx);
  return code=>vm.runInContext(code,ctx)
 }
 test('on-device questions provide traceable answers, respect category credits and ignore unrecognized prompts',()=>{

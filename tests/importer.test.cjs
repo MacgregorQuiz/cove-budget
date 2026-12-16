@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../importer.js');
-const { parse, flagDuplicates, categorize } = globalThis.Importer;
+const { parse, flagDuplicates, categorize, prepare, matchRows } = globalThis.Importer;
 
 test('Headerless TD exports recognize debit, credit, payments and e-transfers', () => {
   const input = [
@@ -121,4 +121,104 @@ test('Unknown or unsupported files return diagnostics', () => {
     assert.equal(rows.length, 0);
     assert.ok(warnings.length > 0);
   }
+});
+
+test('bank references remain local fingerprints and distinguish two identical purchases', async () => {
+  const file = [
+    'Date,Description,Amount,Reference,Account ending',
+    '2030-08-12,Cafe,3.50,private-one,0009',
+    '2030-08-12,Cafe,3.50,private-two,0009',
+    '2030-08-12,Cafe,3.50,private-two,0009',
+    '2030-08-12,Cafe,-3.50,private-two,0009'
+  ].join('\n');
+  const { rows } = parse(file, { format:'amex' });
+  assert.doesNotMatch(JSON.stringify(rows), /private-|0009/);
+  await prepare(rows);
+  assert.doesNotMatch(JSON.stringify(rows), /private-/);
+  assert.match(rows[0].statementRef, /^csv:[0-9a-f]{64}$/);
+  assert.notEqual(rows[0].statementRef, rows[1].statementRef);
+  assert.deepEqual(matchRows(rows).map(x=>x.kind), ['new','new','exact','new']);
+  assert.deepEqual(matchRows([rows[0],rows[1]], [rows[1]]).map(x=>x.kind), ['new','exact']);
+  assert.equal(matchRows([rows[3]], [rows[1]])[0].kind, 'new');
+  assert.equal(matchRows([{...rows[1],description:'Renamed'}], [rows[1]])[0].kind, 'review');
+});
+
+test('OFX references are scoped to the account and cross-format posting dates prompt review', async () => {
+  const file = '<OFX><CURDEF>CAD<STMTTRN><DTUSER>20300131<DTPOSTED>20300202<FITID>private-value<NAME>FOOD MARKET<TRNAMT>-25.35</STMTTRN></OFX>';
+  const first = await prepare(parse(file,{account:'Card A'}).rows);
+  const next = await prepare(parse(file,{account:'Card A'}).rows);
+  assert.doesNotMatch(JSON.stringify(first), /private-value/);
+  assert.equal(first[0].date, '2030-01-31');
+  assert.equal(first[0].postedDate, '2030-02-02');
+  assert.equal(matchRows(next, first)[0].kind, 'exact');
+  assert.equal(matchRows([{...next[0],account:'Card B'}], first)[0].kind, 'new');
+  const csv = await prepare(parse('Date,Description,Amount\n2030-02-02,Food Market,-25.35',{account:'Card A'}).rows);
+  assert.equal(matchRows(csv,first)[0].kind,'review');
+  assert.equal(matchRows(first,csv)[0].kind,'review');
+  assert.equal(matchRows([{...csv[0],date:'2030-02-03'}],first)[0].kind,'new');
+});
+
+test('overlap checks consume existing occurrences once and keep distinct merchants, accounts and credits', () => {
+  const row = {account:'Amex Cobalt',date:'2030-08-01',description:'Coffee stand',amount:4.75};
+  const alias = {...row,account:'American Express Cobalt Card'};
+  const batch = [alias,row,row,{...row,description:'Lunch counter'},{...row,account:'Amex Gold'},{...row,amount:-4.75}];
+  assert.equal(matchRows([alias],[row])[0].kind,'review');
+  assert.deepEqual(matchRows(batch,[row]).map(x=>x.kind), ['new','exact','new','new','new','new']);
+  assert.deepEqual(matchRows([row,row]).map(x=>x.kind), ['new','new']);
+});
+
+test('posting matches cannot steal an exact match from another row in the same file', async () => {
+  const source = 'Date,Date Processed,Description,Amount\n2030-02-28,2030-03-02,Cafe,6.50';
+  const existing = await prepare(parse(source).rows);
+  const fresh = {...existing[0],date:'2030-03-02'};
+  assert.equal(matchRows([fresh],existing)[0].kind,'review');
+  assert.deepEqual(matchRows([fresh,existing[0]],existing).map(x=>x.kind),['new','exact']);
+});
+
+test('a repeated line without references stays reviewable rather than silently dropping a purchase', () => {
+  const input = 'Date,Description,Amount\n2030-08-01,Cafe,7.99\n2030-08-01,Cafe,7.99';
+  const res = parse(input,{format:'card'});
+  assert.equal(res.rows.length,2);
+  assert.match(res.warnings.join(' '),/number of separate purchases/);
+  assert.deepEqual(matchRows(res.rows).map(x=>x.kind),['new','new']);
+  assert.deepEqual(matchRows(res.rows,res.rows.slice(0,1)).map(x=>x.kind),['exact','new']);
+});
+
+test('explicit calendar order wins over a guess and pending rows never inflate spending', () => {
+  const file = 'Date (DD/MM/YYYY),Description,Amount,Status,Account Number\n' +
+    '01/02/2030,Market,15,Pending,0001\n01/02/2030,Market,15,Posted,0001';
+  const res = parse(file,{format:'card'});
+  assert.equal(res.rows.length,1);
+  assert.equal(res.skipped,1);
+  assert.equal(res.rows[0].date,'2030-02-01');
+  assert.match(res.warnings.join(' '),/pending or unposted/);
+  assert.equal(parse(file.replace('Posted,0001','Posted,0002')).rows.length,0);
+});
+
+test('categorization uses explicit transfers and avoids broad guesses from the word bar', () => {
+  const file = 'Date,Description,Amount,Transaction Type\n2030-08-15,Online Cafe,-20,XFER';
+  assert.equal(parse(file).rows[0].category,'Transfers');
+  assert.equal(categorize('Coffee Bar',8),'Dining');
+  assert.equal(categorize('Costco Gas Bar',48),'Transport');
+  assert.equal(categorize('Social Media',59),'Other');
+  assert.equal(categorize('Brewery',14),'Social');
+  assert.equal(categorize('LCBO',17),'Social');
+});
+
+test('earlier plans can contain a shortened label, which needs review without merging distinct purchases',()=>{
+  const a={date:'2030-04-02',amount:42,description:'Old label',account:'One'};
+  const b={...a,description:'Revised merchant'};
+  assert.equal(matchRows([b],[a])[0].kind,'new');
+  assert.equal(matchRows([b],[a],true)[0].kind,'review');
+  assert.equal(matchRows([b],[{...a,priorCategory:'Other'}])[0].kind,'review');
+  assert.deepEqual(matchRows([b,a],[a],true).map(x=>x.kind),['new','exact']);
+  assert.equal(matchRows([b],[{...a,imported:true}],true)[0].kind,'new');
+  assert.equal(matchRows([b],[{...a,imported:true,sourceLabel:b.description}])[0].kind,'review');
+  assert.equal(matchRows([{...b,amount:-42}],[a],true)[0].kind,'new');
+  assert.equal(matchRows([{...b,account:'Two'}],[a],true)[0].kind,'new');
+});
+test('passes, memberships and interest are distinct from rides and retail purchases',()=>{
+  for(const label of ['Lime*Prime','Uber One','PC Express Pass','Amazon Prime','Retail interest'])
+    assert.equal(categorize(label,8),'Bills');
+  assert.equal(categorize('Town Snack Bar',5),'Dining');
 });
