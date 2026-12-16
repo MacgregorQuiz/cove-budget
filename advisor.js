@@ -1,5 +1,5 @@
 // Local nearest-neighbour regression and a separate, opt-in browser language model.
-// No network access, telemetry, model downloads, key handling or stored prompts.
+// No financial network requests, telemetry, key handling or stored prompts.
 (() => {
  'use strict';
  const flexible=['Social','Dining','Shopping','Entertainment'];
@@ -137,7 +137,7 @@
    <div class="advTabs">${tabs.map(([key,label])=>`<button type="button" aria-pressed="${active===key}" data-act="advisorTab" data-val="${key}">${label}</button>`).join('')}</div>
    <div class="advBody" aria-live="polite">${body()}</div>
    <div class="advBottom"><button type="button" data-act="advisorDevice" hidden>Write a review on this device</button>${btn('askAI','Cloud AI or ChatGPT','Insights','link')}<small>Review totals before sharing</small></div>
-   <div id="localAnswer" role="status" hidden></div></section>`
+   <div id="localAnswer"  role="status" hidden></div></section>`
  }
  function choose(key){
   if(!tabs.some(([k])=>k===key))return;
@@ -145,18 +145,52 @@
   document.querySelectorAll('#advisor .advTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===key)));
   $('.advBody').innerHTML=body()
  }
+ function setTarget(n){
+  if(Number.isFinite(n)&&n>0&&n<=1e6){amount=n;choose('save')}
+ }
  function target(){
   const input=$('#advAmount');
   if(!input.checkValidity()||!input.value||!(+input.value>0)){$('.advError').textContent='Enter a target between $0.01 and $1,000,000 with up to two decimals.';return}
   amount=+input.value;
   $('.advBody').innerHTML=body()
  }
- // Only surface Chrome's generative model when it is already on this device.
+ // Ask before initiating an optional browser-managed model download.
  const options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
  async function detect(){
   const button=$('[data-act="advisorDevice"]');
   if(!button||!globalThis.LanguageModel)return;
-  try{if(await LanguageModel.availability(options)==='available'&&button.isConnected)button.hidden=false}catch{}
+  try{
+   const status=await LanguageModel.availability(options);
+   if(!button.isConnected)return;
+   if(['downloadable','downloading'].includes(status)){
+    button.dataset.act='advisorSetup';
+    button.textContent=status==='downloading'?'Check model download':'Set up browser AI';
+    button.hidden=false
+   }else if(status==='available')button.hidden=false
+  }catch{}
+ }
+ function setup(){
+  modal('Set up browser AI',`<p>Your browser can run a language model on this device. The optional download may use several gigabytes. Use Wi-Fi and check your available disk space first.</p>
+   <p>After setup, choose <strong>Write a review on this device</strong> to generate a review of rounded flexible spending totals. This download contains no plan data.</p>
+   <p id="modelStatus" role="status"></p>${submit('Download browser model',btn('close','Cancel'))}`,async (_,form)=>{
+    const status=form.querySelector('#modelStatus');
+    const controller=new AbortController();
+    const stop=()=>controller.abort();
+    dialog.addEventListener('close',stop,{once:true});
+    let session;
+    try{
+     status.textContent='Preparing the on-device model…';
+     session=await LanguageModel.create({...options,signal:controller.signal,monitor(m){
+      m.addEventListener('downloadprogress',e=>{status.textContent='Downloading the model · '+Math.round(100*e.loaded)+'%'})
+     }});
+     if(!form.isConnected||controller.signal.aborted)return;
+     const button=$('[data-act="advisorSetup"]');
+     if(button){button.dataset.act='advisorDevice';button.textContent='Write a review on this device'}
+     dialog.close();toast('Browser AI is ready. Select Write a review on this device.')
+    }catch{
+     if(form.isConnected){status.textContent='';throw Error('The browser model could not be prepared. Check available disk space and your connection. Ask Cove still works.')}
+    }finally{dialog.removeEventListener('close',stop);session?.destroy()}
+   })
  }
  async function generate(){
   const button=$('[data-act="advisorDevice"]'),out=$('#localAnswer');
@@ -177,5 +211,5 @@
   }catch{out.textContent='The browser model is unavailable. The local savings and spending tools above are still ready.'}
   finally{session?.destroy();button.disabled=false}
  }
- globalThis.Advisor={predict,allocate,view,choose,target,detect,generate};
+ globalThis.Advisor={predict,allocate,view,choose,target,setTarget,detect,setup,generate};
 })();

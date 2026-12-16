@@ -58,7 +58,7 @@
  const aliases={Housing:/\b(rent|housing)\b/,Transport:/\b(transit|transport|transportation|rideshare|uber)\b/,Social:/\b(social|bars|nightlife)\b/,
   Dining:/\b(dining|restaurants?|eating out|takeout)\b/,Groceries:/\b(grocery|groceries)\b/};
  const format=x=>money(x,true);
- function answer(input){
+ function answer(input,onFocus=()=>{}){
   const q=input.toLowerCase().trim();
   if(!q)return 'Enter a spending question.';
   const cat=expenses.find(c=>aliases[c]?.test(q)||new RegExp('\\b'+c.toLowerCase()+'\\b').test(q));
@@ -89,11 +89,12 @@
   }
   if(period>current)return 'Choose the current month or an earlier month to review actual spending.';
   if(task==='next'||/\bnext (week|7 days|seven days)\b/.test(q)){
+   if(period===month)onFocus('week');
    const prediction=Advisor.predict(state.transactions,when);
    if(prediction.status!=='ready')return 'Cove needs more recent, consecutive spending records for a seven-day estimate.';
-   return `${dateLabel(prediction.start)} – ${dateLabel(prediction.end)} · Estimated flexible spending is ${money(prediction.estimate)} across Social, Dining, Shopping and Entertainment. ${prediction.tests?'Average error was '+format(prediction.error)+' over '+prediction.tests+' historical tests.':'Too little data to check accuracy.'} This is a prediction, not a spending allowance.`
+   return `${dateLabel(prediction.start)} – ${dateLabel(prediction.end)} · Estimated flexible spending is ${money(prediction.estimate)} across Social, Dining, Shopping and Entertainment. ${prediction.tests?'Average error was '+format(prediction.error)+' over '+prediction.tests+' historical tests.':'Too little data to check accuracy.'} Use the payday planner to check available cash.`
   }
-  const compareCategory=c=>Drivers.compare(state.transactions,period,c,{lookback,day:+when.slice(-2)});
+  const compareCategory=c=>Drivers.compare(state.transactions,period,c,{lookback,day:period===current?+when.slice(-2):31});
   const d=compareCategory(cat||'');
   const limit=Rolls.forMonth(state,period);
   if(!saving&&(task==='budget'||/\b(over budget|rolled over|rollover)\b/.test(q))){
@@ -108,10 +109,12 @@
     const v=compareCategory(category);return {category,average:v.average,spend:v.current,count:v.rows.filter(t=>t.amount>0).length}
    });
    const a=Advisor.allocate(categories,target);
+   if(period===month&&!cat)onFocus('save',target);
    return `Based on ${label}, try a ${format(target)} reduction in a similar period. ${a.ideas.map(x=>`Cut ${x.category} by ${format(x.cut)} to ${format(x.budget)}.`).join(' ')} ${a.remaining?format(a.remaining)+' is beyond the suggested cuts. ':''}This caps each cut at 20% and leaves your plan unchanged.`
   }
   if(!cat&&task!=='category')return 'Try “Why was Social up?”, “Where can I save $150?”, “How did I do last week?” or “How much can I spend until payday?”';
   if(!d.rows.length)return `${label} · No recorded expenses for ${cat||'this month'}. Check your statement coverage.`;
+  if(period===month)onFocus('change');
   const biggest=d.rows.filter(t=>t.amount>0).sort((a,b)=>b.amount-a.amount)[0];
   const lead=d.drivers[0],n=d.months.length;
   return `${label} · ${cat||'All expenses'} came to ${format(d.current)} after refunds. ${n?`That’s ${delta(d.delta,true)} versus the ${format(d.average)} average over ${n} prior recorded ${n===1?'month':'months'}. `:''}${n&&lead?.delta>0?esc(lead.name)+' contributed the largest increase at '+delta(lead.delta,true)+'. ':''}${biggest?'The largest purchase was '+format(biggest.amount)+' at '+esc(Drivers.merchant(biggest.description))+' on '+dateLabel(biggest.date)+'. ':''}${period===month?btn('detail','Review purchases','','link',cat||''):''}`
@@ -123,7 +126,9 @@
   form.onsubmit=e=>{
    e.preventDefault();
    const out=$('#askAnswer');
-   out.innerHTML=answer($('#askText').value);
+   const text=$('#askText').value;
+   const result=answer(text,(tab,target)=>tab==='save'?Advisor.setTarget(target):Advisor.choose(tab));
+   out.innerHTML=result;
    out.hidden=false
   }
  }

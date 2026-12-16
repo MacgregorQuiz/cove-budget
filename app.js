@@ -145,7 +145,7 @@ document.addEventListener('visibilitychange',refreshDay);
 globalThis.setInterval?.(refreshDay,60000);
 function render(){
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.map((n,i)=>btn('nav',n,n,(page===n||page==='Detail'&&n==='Budgets'?'active ':'')+'nav'+i,n)).join('')}${btn('menu',nav.indexOf(page)>3?page:'More','chev','moreNav')}</nav>
+ <nav aria-label="Cove">${nav.map((n,i)=>btn('nav',n,n,(page===n||page==='Detail'&&n==='Budgets'?'active ':'')+'nav'+i,n)).join('')}${btn('menu',nav.indexOf(page)>3||page==='Transactions'&&globalThis.innerWidth<=490?page:'More','chev','moreNav')}</nav>
  <div class="tools">${btn('plan',`<span>${demo?'Demo plan':handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
  const buttons={Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:(demo?btn('open','Open plan','Income'):'')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap">${page==='Detail'?btn('back',backPage,'back','link back'):''}<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>
@@ -480,6 +480,7 @@ document.addEventListener('click',async e=>{
  case 'advisorTab':Advisor.choose(v);break;
  case 'advisorApply':Advisor.target();break;
  case 'advisorDevice':await Advisor.generate();break;
+ case 'advisorSetup':Advisor.setup();break;
  case 'advisorDetail':dialog.close();drill(v);break;
  case 'back':navigate(backPage);break;
  case 'window':if(timeWindows.includes(+v)){lookback=+v;selectedMerchant='';render();main.querySelector('.periods [aria-pressed=true]')?.focus?.({preventScroll:true})}break;

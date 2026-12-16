@@ -62,6 +62,21 @@ test('upgrades accept older plans, preserve settings on reload and open all new 
  }
  assert.doesNotMatch(run("nav.map(n=>({Overview:overview,Insights:insightsView,Planning:()=>Payday.view()+BillWatch.view(),Weekly:Weekly.view,Wealth:Wealth.view,Budgets:budgets}[n]?.()||'')).join('')"),/NaN|undefined|Infinity/);
 });
+test('questions focus the matching tool and keep the savings target in sync',()=>{
+ const run=app();
+ run("let focused;const askNow=q=>{focused=null;Questions.answer(q,(tab,amount)=>{focused=[tab,amount]});return JSON.stringify(focused)}");
+ assert.equal(run("askNow('Where can I save $150?')"),'["save",150]');
+ assert.equal(run("askNow('What will I spend next week?')"),'["week",null]');
+ assert.equal(run("askNow('Why was Social higher?')"),'["change",null]');
+ assert.equal(run("askNow('Why was Social higher last month?')"),'null');
+});
+test('browser readiness check never initiates a download on its own',async()=>{
+ const run=app();
+ run("const element=$('button');element.dataset={};element.isConnected=true;let started=false;globalThis.LanguageModel={availability:async()=>'downloadable',create:()=>{started=true}}");
+ await run('Advisor.detect()');
+ assert.equal(run('started'),false);
+ assert.equal(run('element.dataset.act'),'advisorSetup');
+});
 test('browser model only receives flexible category totals and destroys its session',async()=>{
  const run=app();
  run(`let received='',closed=false;globalThis.AbortSignal={timeout:()=>({})};globalThis.LanguageModel={availability:async()=>'available',create:async()=>({prompt:async x=>{received=x;return 'Sample answer'},destroy(){closed=true}})};
