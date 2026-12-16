@@ -14,7 +14,9 @@ Start with **Open plan file**, **Import statements** or **Start an empty plan**.
 
 ## Daily inbox
 
-Open #inbox in the browser where you saved your plan and choose **Create upload key**. Add Cove as a Remote HTTPS connector in Grok Bot. Copy the server URL and the entire Authorization header value using the two buttons. Keep the key in the connector settings. Use **Copy instructions** to update the nightly routine. Confirm a test receipt in Cove before relying on the link. Grok may still require authorization or a fresh bank sign-in.
+Open #inbox in the browser where you saved your plan and choose **Create upload key**. **Open Grok Bot** opens a draft with your primary Bot when its message box is empty. Check the recipient before sending. If you use another Bot or the app does not open, use **Copy setup message**. Only the public server URL and setup instructions are in the draft. Give the complete Authorization header value to Grok only in a secure secret field. Keep it out of chat.
+
+If Grok cannot configure that header for you, expand **Set up manually** and add Cove as a Remote HTTPS connector with the copied server URL and Authorization value. Send the routine instructions with Cove selected. Confirm a test receipt in Cove before relying on the link. Grok may still require authorization or a fresh bank sign-in.
 
 The first report requires matching each account nickname to a Cove label. Choose an existing label where possible. Future reports sync on unlock, while Overview or Inbox is open and unlocked, or with **Check now**. Only new CAD postings from the connection date qualify. Balances appear separately with their dates. Exact repeat deliveries are skipped, pending items wait for a posted report and ambiguous charges go to review. An item in review affects the budget only if you choose to add it. Compare with official statements if data looks incomplete.
 

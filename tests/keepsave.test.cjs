@@ -99,6 +99,19 @@ test('a daily delivery is acknowledged only after the encrypted save succeeds an
   await initial.click('dailyConnect');
   assert.match(initial.main.innerHTML,/Copy header value/);
   const write=initial.run('state.daily.pair.write');
+  const screen=initial.main.innerHTML;
+  const draft=decodeURIComponent(screen.match(/href="grokbot:\/\/app\/v1\/prompt\?text=([^"]+)"/)[1]);
+  assert.ok(draft.length<=1000);
+  assert.match(draft,/https:\/\/cove-daily-mtkboo\.vercel\.app\/api\/mcp/);
+  assert.match(draft,/test_connection.*submit_daily_summary/);
+  assert.match(screen,/Copy setup message/);
+  assert.match(screen,/Set up manually/);
+  for (const value of [write,pair.box,pair.read,initial.run('state.daily.pair.privateKey'),'Original cafe',password]) {
+    assert.ok(!screen.includes(value)&&!draft.includes(value));
+  }
+  await initial.click('dailyCopy','setup');
+  assert.ok(initial.dialog.innerHTML.includes(draft));
+  initial.dialog.close();
   assert.equal(createHash('sha256').update('cove_'+write).digest('hex'),pair.box);
   const today=initial.run('today');
   const activity={asOf:today,currency:'CAD',accounts:[{name:'Amex Cobalt',balance:870.34,

@@ -12,6 +12,12 @@
 .dailySteps>div>b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#e1efe8;color:#165145;font-size:14px}
 .dailyCopies,.dailyEntry{display:flex;align-items:center;gap:8px}
 .dailyCopies{flex-wrap:wrap}
+.dailySteps .dailyOpen{display:inline-flex;align-items:center;gap:7px;border-radius:99px;min-height:40px;padding:10px 17px;background:#143f38;color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.dailySteps .dailyOpen:hover{background:#175d50;color:white}
+.dailySteps .dailyOpen:focus-visible{outline:3px solid #c1882c;outline-offset:3px}
+.dailySteps>div>div{min-width:0}
+.dailySteps details>p{overflow-wrap:anywhere}
+.dailySteps .pill{white-space:normal;min-height:40px}
 .dailySteps details{margin-top:12px;font-size:14px}
 .dailyColumn summary{cursor:pointer;font-weight:600}
 .dailyEntry{width:100%;border-top:1px solid #e6ebe5;text-align:left;padding:16px 0;border-radius:0;justify-content:space-between;min-height:0;white-space:normal;font-size:15px}
