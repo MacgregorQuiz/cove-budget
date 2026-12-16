@@ -67,6 +67,7 @@ function sample(){
  }
  return s;
 }
+let viewCount=100;
 let state=sample(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=12,horizon=12,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
 const storage='cove-budget-v1';
 function stored(){try{return localStorage.getItem(storage)}catch{return null}}
@@ -86,7 +87,7 @@ function save(msg='Changes saved'){
  }else toast(demo?'Sample changed for this session. Open a plan to use your data.':'Session only · Choose Save plan to keep your changes.');
  dialog.close();render();
 }
-function navigate(p){page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
+function navigate(p){viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m));
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,opts);
@@ -105,15 +106,39 @@ function render(){
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${demo?'Sample data':handle?'Encrypted on this browser':'Session only'}</span>${btn('plan',demo?'Open your plan':'Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();
 }
+function coveragePanel(){
+ if(demo||!state.transactions.length)return '';
+ const list=accounts(),missing=list.filter(a=>!state.transactions.some(r=>r.account===a&&r.date.startsWith(month)));
+ return `<div class="coverage"><span>${ic('Income',17)} ${list.length} accounts · ${state.transactions.length.toLocaleString('en-CA')} records</span>
+ ${btn('coverage',missing.length?'Partial month · Check coverage':'Account coverage', 'info','link')}</div>`
+}
+function coverageDialog(){
+ const names=accounts();
+ const marked=state.transactions.filter(t=>t.review||t.category==='Other');
+ modal('Account coverage',`<p>Dates show the first and last recorded transactions by account. Newer activity and pending charges may be missing. Select an account to review its records.</p>
+ ${names.map(name=>{
+ let rows=state.transactions.filter(t=>t.account===name),dates=rows.map(t=>t.date).sort(),end=dates.at(-1);
+ return btn('accountRows',`<span><strong>${esc(name)}</strong><small>${dateLabel(dates[0])} – ${dateLabel(end)}</small></span><span>${rows.length.toLocaleString('en-CA')} ${ic('right',14)}</span>`,'','plain row entry',name)
+ }).join('')}${marked.length?btn('reviewRows',`Review ${marked.length} items`,'edit','link'):''}
+ ${state.note?`<p>${esc(state.note)}</p>`:''}<div class="actions">${btn('import','Import activity','upload','primary')}</div>`)
+}
+function changesCard(){
+ if(demo||!monthRows(month).length)return '';
+ const data=expenses.map(k=>[k,compare(k)]).filter(([,d])=>d.months.length&&d.current>0&&d.delta>0).sort((a,b)=>b[1].delta-a[1].delta).slice(0,3);
+ if(!data.length)return '';
+ return `<section class="section"><div class="row"><h2>Above your usual spending</h2>${link('All categories','Budgets')}</div>
+ <p>Compared with the prior ${lookback} months where records exist. Select a category to check what changed.</p>
+ <div class="signals">${data.map(([k,d])=>{let top=d.drivers[0];return btn('detail',`${badge(k)}<span class="grow"><strong>${k}</strong><small>${esc(top.name)} · ${delta(top.delta,true)}</small></span><b>${delta(d.delta)}</b>${ic('right',15)}`,'','plain signal',k)}).join('')}</div></section>`
+}
 function overview(){
  let t=totals(month),x=t.available,plan=Object.values(state.budgets).reduce((a,b)=>a+b,0),remain=plan-t.spend;
- return `<div class="grid">
- <section class="hero"><div class="heroTop"><div class="inline">${month<current&&t.planned?'Recorded spending':x<0?'Monthly shortfall':'Left to spend'} ${iconBtn('math','info','How this is calculated')}</div>${iconBtn('hide',hidden?'hide':'eye','Toggle amounts in this card')}</div>
+ return `${coveragePanel()}<div class="grid">
+ <section class="hero"><div class="heroTop"><div class="inline">${month<current&&t.planned?'Recorded spending':x<0?'Monthly shortfall':month<current?'Recorded surplus':demo?'Left to spend':'Estimated remainder'} ${iconBtn('math','info','How this is calculated')}</div>${iconBtn('hide',hidden?'hide':'eye','Toggle amounts in this card')}</div>
  <div class="big">${hidden?'•••••':money(month<current&&t.planned?t.spend:Math.abs(x),true)}</div>
  <div class="subhero">${!t.rows.length?'No transactions recorded this month':!plan?'Add category budgets to track your spending':hidden?'Monthly budget':money(Math.abs(remain),true)+(remain>=0?' left in your spending budget':' above your spending budget')}</div>
  <div class="heroStats">${[[month<current&&t.planned?'Purchases':t.planned?'Planned income':'Income',month<current&&t.planned?sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount>0)):t.income,'down',month<current&&t.planned?'Transactions':'Income'],[month<current&&t.planned?'Credits':'Spending',month<current&&t.planned?-sum(t.rows.filter(r=>expenses.includes(r.category)&&r.amount<0)):t.spend,'up','Transactions'],[month<current?'Invested':'Goals & investing',t.saved,'Goals','Goals']].map(([l,v,i,p])=>btn('nav',`<small>${ic(i,16)}${l}</small><strong>${hidden?'••••':money(v,true)}</strong>`,'','plain',p)).join('')}</div></section>
  ${donut(t)}${chartPanel(range,true)}${goalPanel(true)}
- </div>${!demo&&state.note?`<div class="notice">${esc(state.note)}</div>`:''}
+ </div>${changesCard()}
  <section class="section"><div class="row"><h2>Recent transactions</h2>${link('View all','Transactions')}</div>${table(t.rows,5)}</section>`
 }
 function donut(t){
@@ -136,7 +161,7 @@ function chartPanel(n,compact=false){
  let hi=Math.max(...set,1),lo=Math.min(...set,0),unit=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),step=[1,1.5,2,2.5,3,4,5,6,8,10].map(i=>i*unit).find(i=>i>=(hi-lo)/4);
  const floor=Math.floor(lo/step)*step,ticks=Math.ceil((hi-floor)/step),y=v=>12+144*(1-(v-floor)/(ticks*step)),x=i=>i*560/(n-1);
  const line=p=>p.map((r,i)=>`${i?'L':'M'}${x(i)} ${y(r.cash)}`).join(' ');
- const label=v=>Math.abs(v)>=1000?'$'+Number((v/1000).toFixed(2))+'k':money(v,v!==Math.round(v));
+ const label=v=>Math.abs(v)>=1000?(v<0?'−':'')+'$'+Number((Math.abs(v)/1000).toFixed(2))+'k':money(v,v!==Math.round(v));
  const mainLine=line(plan);
  return `<section class="chart"><div class="row"><h2>Cash forecast</h2>${select(compact?'range':'horizon',ranges,n,'Forecast horizon')}</div>
  <div class="chartsum"><b class="amount" id="projected">${money(last.cash)}</b><span id="projectedDate">by ${mName(last.month,true)}</span></div>
@@ -179,14 +204,14 @@ function goals(){
 }
 function table(rows,n=Infinity){
  return rows.length?`<div class="txs">${[...rows].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).map(t=>`<div class="tx">
- <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong><small>${dateLabel(t.date)} · ${esc(t.account)}</small></span></button>
+ <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong><small>${dateLabel(t.date)} · ${esc(t.account)}${t.review?' · Review':''}</small></span></button>
  ${btn('detail',esc(t.category),'','chip',t.category)}<button class="plain value ${t.amount<0?'good':''}" data-act="edit" data-val="${esc(t.id)}">${t.amount<0?'+':''}${money(Math.abs(t.amount),true)} ${ic('right',14)}</button></div>`).join('')}</div>`:empty('No matching transactions.')
 }
 const accountFilter=()=>select('account',[['','All accounts'],...accounts()],account,'Account');
-function filtered(){return state.transactions.filter(t=>(period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
-function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>expenses.includes(t.category))),true)} spent</strong></div>${table(rows)}`}
+function filtered(){return state.transactions.filter(t=>(period==='review'?t.review||t.category==='Other':period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
+function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>expenses.includes(t.category))),true)} spent</strong></div>${table(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
 function transactions(){
- return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
+ return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['review','Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
 }
 const compare=(cat)=>Drivers.compare(state.transactions,month,cat,{lookback,account,day:month===current?+today.slice(-2):31});
 function budgets(){
@@ -253,7 +278,7 @@ function itemForm(kind,id){
  <p>Enter 0 per month to split the remaining target through the deadline month. For ongoing investments, set the target to 0 and leave the date blank.</p>`;
  if(kind==='event') body=`<label>Change${select('type',[['raise','Raise · percentage increase'],['promotion','Promotion · new annual salary'],['bonus','One-time gross bonus']],o.type,'Change type')}</label>
  ${field('month','Effective month',o.month||current,'month')}<div id="eventAmount">${num('amount',!o.type||o.type==='raise'?'Increase (%)':o.type==='bonus'?'Bonus (CAD)':'New salary (CAD)',o.amount??'','min="0.01" required')}</div>`;
- if(kind==='edit') body=`${field('description','Merchant or description',o.description,'text','required maxlength="300"')}
+ if(kind==='edit') body=`${o.review?`<div class="notice">${esc(o.review)}. Check this entry and save to mark reviewed.</div>`:''}${field('description','Merchant or description',o.description,'text','required maxlength="300"')}
  <div class="fields">${field('date','Transaction date',o.date||(month===current?today:month+'-01'),'date')}${num('amount','Amount (CAD)',Math.abs(o.amount)||'','min=".01" required')}
  <label>Direction${select('direction',[['1','Money out'],['-1','Money in / refund']],o.amount<0?-1:1,'Direction')}</label>
  <label>Category${select('category',cats,o.category||category||filter||'Other','Category')}</label></div>
@@ -273,7 +298,7 @@ function itemForm(kind,id){
  delete item.direction;delete item.rule;
  month=item.date.slice(0,7);if(page==='Transactions'){filter='';account='';q=''}
  }
- if(old)Object.assign(old,item);else list.push(item);save()
+ if(old){Object.assign(old,item);delete old.review}else list.push(item);save()
  });
  if(kind==='edit'){
  const cat=dialog.querySelector('#category'),dir=$('#direction');cat.onchange=()=>{if(cat.value==='Income')dir.value='-1'};
@@ -295,7 +320,11 @@ function importForm(){
  for(let file of f.elements.file.files){
  if(file.size>12000000||/\.pdf$/i.test(file.name))throw Error('Choose a transaction export under 12 MB.');
  let res=Importer.parse(await file.text(),{account:v.account.trim(),format:v.format,dateOrder:v.order});
- let flags=Importer.flagDuplicates(res.rows,[...existing,...rows]);
+ let prior=[...existing,...rows];
+ const stamp=r=>JSON.stringify([r.account.trim().toLowerCase(),r.date,Math.round(r.amount*100)]);
+ const possible=new Set(prior.map(stamp));
+ let flags=Importer.flagDuplicates(res.rows,prior);
+ for(let j=0;j<flags.length;j++)if(!flags[j]&&possible.has(stamp(res.rows[j]))){flags[j]=true;warnings.add('Some records match a date, amount and account with a different description. Check those matches for separate purchases.')}
  for(let [i,r] of res.rows.entries()){r.id=uid();r.dup=flags[i];r.category=(!demo&&state.rules.find(rule=>rule.name===Drivers.merchant(r.description))?.category)||autoCat(r);rows.push(r)}
  res.warnings.forEach(x=>warnings.add(x));skipped+=res.skipped;
  }
@@ -313,6 +342,7 @@ function review(warnings,skipped){
  const rows=batch.filter((r,i)=>{r.category=v['c'+i];delete r.dup;return v['r'+i]});
  if(!rows.length)throw Error('Choose at least one row.');
  if(demo){state=blank();demo=false}
+ delete state.landing;
  state.transactions.push(...rows);month=rows.map(t=>t.date.slice(0,7)).sort().at(-1);navigate('Transactions');save('Imported '+rows.length+' rows')
  },true)
 }
@@ -336,6 +366,7 @@ function validate(data){
  s[k].push({...v,id:uid()})
  }}
  if(str(data.note))s.note=data.note;
+ if(typeof data.landing==='string'&&isMonth(data.landing))s.landing=data.landing;
  return s
 }
 function planMenu(){
@@ -366,7 +397,7 @@ function resetLock(){
 }
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing){
- state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;spending='budget';lookback=3;dialog.close();navigate('Overview')
+ state=data;demo=false;handle=h;resetLock();month=landing||data.landing||current;scenario=true;spending='budget';lookback=3;dialog.close();navigate('Overview')
 }
 function unlock(env=JSON.parse(stored()),restore=false){
  modal(restore?'Open encrypted backup':'Unlock your plan',`${field('password','Passphrase','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
@@ -383,7 +414,7 @@ function openPlan(){
  if(obj.cove===1)return unlock(obj,true);
  let data=validate(obj);
  const latest=data.transactions.map(r=>r.date.slice(0,7)).sort().at(-1);
- loadPlan(data,null,latest);toast('Opened on this device · Save with a passphrase to keep it')
+ loadPlan(data,null,data.landing||latest);toast('Opened on this device · Save with a passphrase to keep it')
  })
 }
 function chooseMonth(){
@@ -391,7 +422,7 @@ function chooseMonth(){
  modal('Choose month',`${field('month','Month',month,'month','min="1900-01" max="2199-12" required')}${submit('View month',btn('goto','This month','','link',current))}
  <p>Months with transactions</p><div class="choices dates">${months.map(m=>btn('goto',mName(m,true),'','',''+m)).join('')}</div>`,v=>goMonth(v.month))
 }
-function goMonth(m){dialog.close();month=m;period='month';selectedMerchant='';render()}
+function goMonth(m){viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render()}
 function drill(c){
  if(c==='All others'){navigate('Budgets');return}
  if(c&&!expenses.includes(c)){navigate('Transactions');filter=c;render();return}
@@ -418,6 +449,9 @@ document.addEventListener('click',async e=>{
  case 'close':dialog.close();break;
  case 'import':importForm();break;
  case 'plan':planMenu();break;
+ case 'coverage':coverageDialog();break;
+ case 'accountRows':case 'reviewRows':dialog.close();navigate('Transactions');account=v;period=a==='reviewRows'?'review':'all';render();break;
+ case 'more':viewCount+=150;$('#result').innerHTML=result();break;
  case 'fresh':loadPlan(blank(),null);navigate('Income');incomeForm();break;
  case 'open':openPlan();break;
  case 'protect':protect();break;
