@@ -130,6 +130,6 @@ async function coachPreview(){
   msg.textContent='AI service unavailable. Copy a prompt to review in ChatGPT, or keep using local suggestions. The site owner can configure a server key on Vercel.';
   send.hidden=true;return
  }
- msg.textContent='Send selected totals to '+(provider==='gateway'?'Vercel AI Gateway and its model provider':'OpenAI via Cove on Vercel')+' for one review. The provider may retain request logs. Usage may consume credits or incur API charges. Copying instead only writes to your clipboard.';
+ msg.textContent='Send selected totals to '+(provider==='gateway'?'Vercel AI Gateway and its model provider':'OpenAI via Cove on Vercel')+' for one review. The provider may retain request logs. Usage may consume credits or incur API charges. '+(provider==='gateway'?'Vercel may require card verification even for free credits. ':'')+'Copying only writes to your clipboard.';
  send.disabled=false
 }

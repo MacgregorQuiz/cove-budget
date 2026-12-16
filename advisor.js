@@ -136,8 +136,8 @@
    ${Questions.box()}
    <div class="advTabs">${tabs.map(([key,label])=>`<button type="button" aria-pressed="${active===key}" data-act="advisorTab" data-val="${key}">${label}</button>`).join('')}</div>
    <div class="advBody" aria-live="polite">${body()}</div>
-   <div class="advBottom"><button type="button" data-act="advisorDevice" hidden>Write a review on this device</button>${btn('askAI','Cloud AI or ChatGPT','Insights','link')}<small>Review totals before sharing</small></div>
-   <div id="localAnswer"  role="status" hidden></div></section>`
+   <div class="coachChoices"><button type="button" data-act="advisorDevice" hidden>Write a review on this device</button>${btn('askAI','Cloud AI or ChatGPT','Insights','link')}<small>Review totals before sharing</small></div>
+   <div id="localAnswer" role="status" hidden></div></section>`
  }
  function choose(key){
   if(!tabs.some(([k])=>k===key))return;
