@@ -1,6 +1,18 @@
 # Cove
 
-A Canadian-dollar spending and savings planner that runs in the browser. The hosted app uses Vercel Authentication. Save the production link as a bookmark, or install Cove from a supported browser. The encrypted plan locks after 15 minutes of inactivity.
+A Canadian-dollar spending and savings planner that runs in the browser. The hosted app uses Vercel Authentication. Save the production link as a bookmark, or install Cove from a supported browser. On devices without quick access, the encrypted plan locks after 15 minutes of inactivity.
+
+## Sync your phone and computer
+
+1. On the computer with the latest daily reports, open [Device sync](https://cove-budget.vercel.app/#sync), unlock the saved plan and choose **Start sync**. Wait for **Synced**.
+2. On your phone, open the same link or choose **Open synced plan** in the installed app. Enter the computer’s Cove password once. If there is already a saved phone plan, Cove asks before switching. The previous local plan remains available under **My plan**. It does not merge older standalone files.
+3. Select **Remember this private device** on each device for automatic reopening in that browser. Anyone who can use that browser can then open the budget. **Lock now** removes that browser’s remembered key. Closing the browser alone leaves it in place. Vercel can separately require sign-in.
+
+The app uses a non-extractable Web Crypto key in IndexedDB for remembered devices. Keep your password for new browsers, recovery and backups. Blocking or clearing browser storage can remove quick access or unsynced edits. Download an encrypted backup periodically.
+
+Cove saves locally, then uploads an encrypted copy. It checks for changes on launch, on return, when the connection recovers and once a minute while the app is visible. Pending edits retry on the next open. Look for **Synced** before switching devices. Compatible edits merge automatically. If versions conflict, choose a version in **Review two versions**. The other becomes the previous encrypted plan on that device.
+
+This installation supports one private plan. Keep Vercel Authentication on for all deployments of the main app, including API routes. The protected /api/plan proxy talks to the private storage service through the same service credential as the inbox. The cloud object stores the sealed vault and a hash for authorizing updates. It has no automatic expiry. Updates use a matching Blob ETag. Migrate the plan object if rotating COVE_INBOX_SERVICE because the storage path is derived from that secret. Do not expose either secret or storage credentials in client code.
 
 ## Getting started
 
@@ -10,7 +22,7 @@ Start with **Open plan file**, **Import statements** or **Start an empty plan**.
 - Open a category to compare merchants over 3, 6, 12, 24, 36 or 60 prior months. The average counts prior calendar months with recorded expenses, including months with zero purchases in that category. Current-month comparisons stop on the latest recorded expense or credit in the account selection. An account without charges may simply be missing records. Missing dates or accounts affect these figures. Merchant names are normalized heuristically. Select any transaction to edit its category or set a merchant rule.
 - Projections start with unallocated cash at the beginning of the current month. Net pay is smoothed over 12 months. The baseline includes the recurring bonus. New raises, promotions and one-time bonuses apply in the month entered. Expense forecasts use either monthly limits or up to three recent months of history. Historical budgets use today's limits.
 - Goal contributions are reserved through the deadline month. Record the saved balance manually as it changes. Plan amounts are estimates. This app does not calculate taxes, returns, interest on debt, or initiate payments.
-- No live bank connection or server-side plan store. Spending analysis runs locally unless you explicitly send a selected summary for AI review. Browser storage and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
+- Cove does not sign in to banks. Spending analysis runs locally unless you explicitly send a selected summary for AI review. Browser storage, cloud sync and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
 
 ## Daily inbox
 
@@ -20,7 +32,7 @@ If Grok cannot configure that header for you, expand **Set up manually** and add
 
 The first report requires matching each account nickname to a Cove label. Choose an existing label where possible. Future reports sync on unlock, while Overview or Inbox is open and unlocked, or with **Check now**. Only new CAD postings from the connection date qualify. Balances appear separately with their dates. Exact repeat deliveries are skipped, pending items wait for a posted report and ambiguous charges go to review. An item in review affects the budget only if you choose to add it. Compare with official statements if data looks incomplete.
 
-The separate receiver accepts a test or a structured summary over HTTPS. It sees the submitted fields during processing, encrypts each report to the plan’s public key before private storage, and returns a receipt. No Gmail access or bank passwords are needed in Cove. The receiver cannot recover the saved plan. On successful encrypted save Cove acknowledges and removes the queued reports. Open this browser at least every two weeks to avoid missing expired deliveries. Keep an encrypted backup after pairing. **Disconnect Grok** revokes the key and removes queued reports. Also disable the routine in Grok to stop collection there.
+The separate receiver accepts a test or a structured summary over HTTPS. It sees the submitted fields during processing, encrypts each report to the plan’s public key before private storage, and returns a receipt. No Gmail access or bank passwords are needed in Cove. The receiver cannot recover the saved plan. Once the encrypted save succeeds on this device and any linked cloud plan, Cove acknowledges and removes the queued reports. Open this browser at least every two weeks to avoid missing expired deliveries. Keep an encrypted backup after pairing. **Disconnect Grok** revokes the key and removes queued reports. Also disable the routine in Grok to stop collection there.
 
 The standalone receiver under connector runs as a separate Vercel project. Copy inbox.js from the app root into the receiver root for deployment. Use private Blob storage on the receiver and a shared production-only COVE_INBOX_SERVICE secret in both projects. The hosted app remains behind Vercel Authentication. The browser calls /api/daily on the protected production origin. Never share its deployment credentials or the service secret with a sender.
 

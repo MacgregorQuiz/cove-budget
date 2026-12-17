@@ -48,8 +48,8 @@
   main.innerHTML=`<div class="welcomeWrap"><section class="welcome">
    <div class="welcomeIcon">${ic(locked?'lock':'Income',30)}</div>
    <h1>${locked?'Your plan is locked':'Open your budget'}</h1>
-   <p>${locked?'Unlock the encrypted plan saved in this browser to see your own transactions and budgets.':'Select your Cove plan or encrypted backup on this device. If you saved your plan in another browser, open Cove there or use an exported backup.'}</p>
-   <div class="welcomeOptions">${locked?btn('unlock','Unlock my plan','lock','primary'):''}${btn('open',locked?'Open another plan file':'Open plan file','upload',locked?'':'primary')}${locked&&previous()?btn('previous','Open previous encrypted plan','back','link'):''}${!locked?btn('import','Import statements','Transactions')+btn('fresh','Start an empty plan','plus','link'):''}</div>
+   <p>${locked?'Unlock the encrypted plan saved in this browser to see your own transactions and budgets.':'Open your synced plan to see the same budget on your phone and computer. You can also start with a file.'}</p>
+   <div class="welcomeOptions">${DeviceSync.hosted()?btn('cloudJoin','Open synced plan','refresh',locked?'':'primary'):''}${locked?btn('unlock','Unlock my plan','lock','primary'):''}${btn('open',locked?'Open another plan file':'Open plan file','upload',locked||DeviceSync.hosted()?'':'primary')}${locked&&previous()?btn('previous','Open previous encrypted plan','back','link'):''}${!locked?btn('import','Import statements','Transactions')+btn('fresh','Start an empty plan','plus','link'):''}</div>
    <small>${ic('info',15)} After saving a plan, you can connect a daily TD and Amex report under My plan → Daily inbox.</small>
    </section></div>`;
   $('footer').innerHTML=''

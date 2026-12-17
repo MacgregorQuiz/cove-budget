@@ -95,6 +95,9 @@
  async function sync(manual=false){
   const s=state,h=handle,p=s.daily.pair,u=ui;
   if(!activePlan(s,h)||!p||u.busy||failedSave||dialog.open)return;
+  if(!DeviceSync.ready()){
+   if(!await DeviceSync.flush()||!DeviceSync.ready()||!activePlan(s,h)||u.busy||dialog.open)return;
+  }
   u.busy=true;u.attempt=Date.now();u.error='';u.names=[];repaint();
   let changed=false;
   try{
@@ -134,6 +137,8 @@
      s.transactions=next.transactions;s.inbox=next.inbox;s.daily=info;
      changed=true;persist('Daily inbox updated');await queued;
      if(!activePlan(s,h)||failedSave||stored()!==activeRaw)return;
+     // Both devices must see this receipt before the inbox can discard it.
+     if(!await DeviceSync.confirmDelivery()||!activePlan(s,h)||stored()!==activeRaw)return;
      await request(p,'ack',{ids});
     }
     if(u.names.length||!more)break;
@@ -149,11 +154,11 @@
  }
  function start(){
   ui=session();
-  if(handle&&state.daily.pair)void sync();
+  if(handle&&state.daily.pair)return sync();
  }
  function automatic(){
   if(!demo&&handle&&state.daily.pair&&!document.hidden&&!dialog.open&&!ui.names.length&&
-   !pendingSaves&&['Overview','Inbox'].includes(page)&&Date.now()-ui.attempt>=300000)void sync();
+   !pendingSaves&&DeviceSync.ready()&&['Overview','Inbox'].includes(page)&&Date.now()-ui.attempt>=300000)void sync();
  }
  globalThis.addEventListener?.('focus',automatic);
  globalThis.setInterval?.(automatic,60000);
@@ -264,5 +269,5 @@
    ${p&&handle&&!checking?btn('dailyDisconnect','Disconnect Grok','','link bad'):''}</section>
    </div></div>`;
  }
- globalThis.Daily={blank,validate,view,act,sync,start,status,generate,openPacket};
+ globalThis.Daily={blank,validate,view,act,sync,start,status,generate,openPacket,busy:()=>ui.busy,reset:()=>{ui=session()}};
 })();

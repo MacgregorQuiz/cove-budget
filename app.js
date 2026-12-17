@@ -88,6 +88,12 @@ function openPendingUpdates(){
  importUpdates();
 }
 globalThis.addEventListener?.('hashchange',()=>{
+ if(location.hash==='#sync'&&DeviceSync.hosted()&&!dialog.open){
+  if(demo)void DeviceSync.boot();
+  else if(handle)DeviceSync.menu();
+  else DeviceSync.join();
+  return;
+ }
  updateRequested=location.hash==='#updates';
  if(!demo&&!dialog.open){if(updateRequested)openPendingUpdates();else reportShortcut()}
 });
@@ -112,12 +118,13 @@ dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.innerHTML='';b
 const submit=(title='Save changes',left='')=>`<div class="actions">${left}<button class="primary" type="submit">${title}</button></div>`;
 function save(msg='Changes saved',background=false){
  if(handle){
- const data=structuredClone(state),h=handle;
+ const data=DeviceSync.wrap(structuredClone(state)),h=handle;
  pendingSaves++;
  queued=queued.then(async()=>{
   const env=await Vault.seal(h,data);
   if(h!==handle)throw Error('Plan changed. Save the active plan before continuing.');
-  activeRaw=await PlanStore.run(()=>PlanStore.write(env,activeRaw));
+  activeRaw=await PlanStore.run(()=>PlanStore.write(env,activeRaw,DeviceSync.writing()));
+  DeviceSync.saved();
   failedSave=false;toast(msg)
  }).catch(err=>showFailure(err.message)).finally(()=>{pendingSaves--});
  }else toast('Session only · Choose Save plan to keep your changes.');
@@ -153,7 +160,7 @@ function render(){
  <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=6?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':''))}</nav>
  <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
  const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap page-${page}">${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
+ main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
  ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
@@ -380,7 +387,7 @@ function review(warnings,skipped){
 }
 
 
-function validate(data){
+function validate(data,preserveIDs=false){
  const s=blank(),valid=(x)=>Number.isFinite(x)&&Math.abs(x)<1e12;
  const check=b=>{if(!b)throw Error('Invalid Cove plan. Check your file.')};
  const isMonth=x=>/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(x),date=x=>typeof x==='string'&&x.length===10&&isMonth(x.slice(0,7))&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x));
@@ -391,6 +398,7 @@ function validate(data){
  for(let k of ['events','goals','transactions','rules','excluded']){
  if(k==='excluded'&&data[k]===undefined)continue;
  check(Array.isArray(data[k]));
+ const used=new Set();
  for(let v of data[k]){
  if(k==='transactions'||k==='excluded'){
   check(date(v.date)&&valid(v.amount)&&str(v.description)&&str(v.account)&&cats.includes(v.category));
@@ -402,7 +410,9 @@ function validate(data){
  if(k==='goals')check(str(v.name)&&['travel','investment','savings'].includes(v.type)&&[v.saved,v.monthly,v.target].every(valid)&&(!v.deadline||date(v.deadline)));
  if(k==='events')checkEvent(v);
  if(k==='rules')check(str(v.name)&&cats.includes(v.category));
- s[k].push({...v,id:k==='goals'&&Progress.validId(v.id)&&!s.goals.some(g=>g.id===v.id)?v.id:uid()})
+ const stable=(k==='goals'&&Progress.validId(v.id))||(preserveIDs&&typeof v.id==='string'&&/^(?:[0-9a-f]{64}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/.test(v.id));
+ const id=stable&&!used.has(v.id)?v.id:uid();
+ used.add(id);s[k].push({...v,id})
  }}
  for(const [k,mod] of Object.entries(modules))s[k]=mod.validate(data[k]);
  if(!s.goals.some(g=>g.id===s.progress.pin))s.progress.pin='';
@@ -411,8 +421,11 @@ function validate(data){
  return s
 }
 function planMenu(){
- modal('Your plan',`<p>${handle?'Your plan is encrypted in this browser and locks after 15 minutes of inactivity. Export a backup before changing devices or clearing site data.':'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
+ modal('Your plan',`<p>${handle?(DeviceSync.trusted()?'Quick access is on for this browser. Lock now clears the remembered key.':'This browser locks after 15 minutes of inactivity.'):'This plan only lasts until you close or refresh the page. Set a passphrase to keep it.'}</p>
  <div class="choices">
+ ${handle&&DeviceSync.hosted()?btn('cloudMenu',DeviceSync.linked()?'Device sync':'Sync devices','refresh','primary'):''}
+ ${handle&&!DeviceSync.linked()?btn(DeviceSync.trusted()?'cloudForget':'cloudTrust',DeviceSync.trusted()?'Stop remembering this device':'Remember this device','lock'):''}
+ ${!DeviceSync.linked()&&DeviceSync.hosted()?btn('cloudJoin','Open synced plan','refresh'):''}
  ${!demo&&!handle?btn('protect','Save with a passphrase','lock','primary'):''}
  ${handle?btn('export','Export encrypted backup','down')+btn('lock','Lock now','lock'):''}
  ${!handle&&stored()?btn('unlock','Unlock saved plan','lock','primary'):''}
@@ -427,9 +440,9 @@ function protect(newPassword=false){
  try{existing=PlanStore.read()}catch(err){modal('Unable to save',`<p>${esc(err.message)}</p>${btn('close','Return to plan')}`);return}
  const reuse=existing&&!newPassword;
  const old=existing?'<p>Cove will keep the previously saved plan as an encrypted backup. You can open it from My plan. Only the most recent previous version is kept.</p>':'';
- modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Cove in this browser profile, enter your password to unlock this plan. Changes save automatically. Your plan locks after 15 minutes of inactivity.</p>${old}
+ modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Cove in this browser profile, enter your password to unlock this plan. Changes save automatically. You can choose to remember this browser on a private device.</p>${old}
  ${reuse?field('password','Current Cove password','','password','autocomplete="current-password" required')+btn('newPassword','Use a new password instead','','link'):'<p>Choose a unique password and keep it separate from your bank login. Cove cannot recover it.</p>'+passwordFields()}
- ${submit('Save & encrypt',btn('close','Cancel'))}`,async v=>{
+ ${DeviceSync.trustChoice(false)}${submit('Save & encrypt',btn('close','Cancel'))}`,async v=>{
   const form=dialog.querySelector('form');
   if(!reuse&&v.password!==v.confirm)throw Error('Passwords must match.');
   if(reuse){
@@ -444,13 +457,14 @@ function protect(newPassword=false){
    return PlanStore.replace(env,existing)
   });
   if(!raw)return;
-  activeRaw=raw;handle=key;failedSave=false;resetLock();
+  activeRaw=raw;handle=key;failedSave=false;DeviceSync.start(null,false);resetLock();
   if(setupPlan){
    setupPlan=false;
    if(globalThis.history?.replaceState)history.replaceState(null,'',location.pathname+location.search+'#rewards');
    navigate('Rewards')
   }
   dialog.close();render();toast('Encrypted on this device · Changes save automatically');
+  if(v.trust)await DeviceSync.remember(key);
   try{await globalThis.navigator?.storage?.persist?.()}catch{}
  })
 }
@@ -458,21 +472,28 @@ function passwordFields(){return field('password','New passphrase · at least 12
 let lockTimer;
 function resetLock(){
  clearTimeout(lockTimer);
- if(handle)lockTimer=setTimeout(lockPlan,15*60*1000);
+ if(handle&&!DeviceSync.trusted())lockTimer=setTimeout(lockPlan,15*60*1000);
 }
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
-function loadPlan(data,h,landing,raw=null){
+function loadPlan(data,h,landing,raw=null,source=null,remembered=false){
  activeRaw=h?raw:null;failedSave=false;
- state=data;demo=false;handle=h;resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview');Daily.start()
+ state=data;demo=false;handle=h;DeviceSync.start(source,remembered);resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview');return DeviceSync.openSession()
 }
-function unlock(env=null,restore=false){
+function unlock(env=null,restore=false,special=false){
  const raw=restore?null:stored();
  if(!restore&&!raw)return;
  if(!restore)env=JSON.parse(raw);
- modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Cove password','','password','autocomplete="current-password" required')}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
- let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
+ modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Cove password','','password','autocomplete="current-password" required')}${restore?'':DeviceSync.trustChoice(special)}${special&&!PlanStore.revision()?'<p>Next, confirm that this is the plan you want on both devices.</p>':''}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
+ const unlockForm=dialog.querySelector('form');
+  let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
  if(!restore&&stored()!==raw)throw Error('Plan changed in another window. Close and unlock again.');
- loadPlan(validate(obj.data),restore?null:obj.handle,undefined,raw)
+ if(!dialog.open||dialog.querySelector('form')!==unlockForm)return;
+  const opening=loadPlan(validate(obj.data,!restore),restore?null:obj.handle,undefined,raw,restore?null:obj.data);
+  if(!restore&&v.trust)await DeviceSync.remember(obj.handle);
+  if(special&&!restore&&!DeviceSync.linked()){
+   await opening;
+   if(handle===obj.handle&&!dialog.open)DeviceSync.setup()
+  }
  })
 }
 async function lockPlan(){
@@ -481,7 +502,10 @@ async function lockPlan(){
   modal('Changes could not be saved',`<p>Export your encrypted backup before locking. Closing this window will lose unsaved edits.</p>${btn('export','Export encrypted backup','down','primary')}${btn('close','Back to plan')}`);
   return
  }
- location.reload()
+ if(DeviceSync.trusted()){
+  try{await DeviceSync.forget()}catch{modal('Could not lock', '<p>Close other Cove tabs and try again. The saved key could not be removed.</p>');return}
+ }
+ location.reload();
 }
 function openPlan(){
  modal('Open plan file',`<p>Choose a Cove starter file or encrypted backup. Bank exports go under Import statement.</p><label>Plan file<input type="file" name="file" accept=".json,.cove" required></label>
@@ -509,6 +533,7 @@ function drill(c){
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  let {act:a,val:v=''}=el.dataset;
+ if(a.startsWith('cloud'))return DeviceSync.act(a);
  if(!demo&&a.startsWith('daily'))return Daily.act(a,v);if(a.startsWith('rewards')&&!demo)return RewardView.act(a,v);
  if(a.startsWith('audit')&&!demo)return Audit.act(a,v);
  if(a.startsWith('deal')&&!demo)return DealView.act(a,v);
@@ -598,7 +623,7 @@ if(setupPlan){
  if(globalThis.history?.replaceState)history.replaceState(null,'',location.pathname+location.search);
  openPlan()
 }
-else if(stored())unlock();
+else if(stored()||globalThis.location?.hash==='#sync')void DeviceSync.boot();
 else if('localStorage' in globalThis){
  try{PlanStore.read()}catch(err){modal('Check browser storage',`<p>${esc(err.message)}</p>${btn('open','Open plan file','upload')}`)}
 }

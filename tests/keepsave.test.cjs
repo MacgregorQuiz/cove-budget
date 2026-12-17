@@ -25,7 +25,7 @@ function launch(store, hash = '', fetch) {
     });
     return elements.get(q);
   }
-  const location = { hash, pathname: '/', search: '', reload() { this.reloaded = true; } };
+  const location = { origin:fetch?.origin, hash, pathname: '/', search: '', reload() { this.reloaded = true; } };
   const context = vm.createContext({
     crypto, TextEncoder, TextDecoder, structuredClone, atob, btoa, fetch, AbortSignal,
     clearTimeout() {}, setTimeout() {}, window: { scrollTo() {} },
@@ -314,4 +314,166 @@ test('the spending check-in opens from an encrypted plan without writing trial p
   await click('nav','Overview');
   await click('hide');
   assert.doesNotMatch(main.innerHTML,/ciStrip/);
+});
+
+// Two isolated devices against a single conditional-write service.
+function cloudService(){
+ let env,rev='',secret,seq=0;
+ const service=async(url,req)=>{
+  assert.equal(url,'/api/plan');
+  assert.equal(req.headers['X-Cove-Sync'],'1');
+  assert.equal(req.redirect,'error');
+  assert(!req.body.includes('Sample card purchase')&&!req.body.includes(password));
+  if(service.offline)throw Error('Offline');
+  const body=JSON.parse(req.body);
+  const ok=data=>({ok:true,json:async()=>structuredClone({ok:true,...data})});
+  if(body.action==='read'){
+   if(!rev)return ok({rev:''});
+   return body.rev===rev?ok({rev,unchanged:true}):ok({rev,envelope:env});
+  }
+  if(body.rev!==rev)return {ok:false,status:409};
+  if(secret)assert.equal(body.secret,secret);
+  secret=body.secret;
+  env=body.envelope;
+  rev='r'+(++seq);
+  if(service.drop){service.drop=false;throw Error('Lost reply')}
+  if(service.hold)await service.hold;
+  return ok({rev});
+ };
+ service.read=async()=> (await Vault.open(env,password)).data;
+ service.count=()=>seq;
+ service.origin='https://cove-budget.vercel.app';
+ return service;
+}
+async function devices(){
+ const service=cloudService();
+ const original=JSON.stringify(await Vault.seal(await Vault.create(password),plan('Sample card purchase')));
+ const desktopStore=new Map([['cove-budget-v1',original]]);
+ const phoneStore=new Map();
+ const desktop=launch(desktopStore,'',service);
+ await desktop.submit({password});
+ await desktop.click('cloudMenu');
+ assert.match(desktop.dialog.innerHTML,/Start sync/);
+ await desktop.submit({});
+ assert.equal(desktop.run('DeviceSync.linked() && DeviceSync.ready()'),true);
+ const phone=launch(phoneStore,'#sync',service);
+ assert.match(phone.dialog.innerHTML,/Open synced plan/);
+ await phone.submit({password:'Wrong unlock phrase'},/password/);
+ assert.equal(phoneStore.size,0);
+ await phone.submit({password});
+ assert.equal(await phone.run('DeviceSync.flush()'),true);
+ assert.equal(phone.run('state.transactions.length'),1);
+ return {service,phone,desktop,desktopStore,phoneStore};
+}
+async function edit(browser,cat,n){
+ browser.run('state.budgets['+JSON.stringify(cat)+']='+n+';save()');
+ await browser.run('queued');
+}
+test('two devices sync edits, resolve lost responses and retry offline saves after restart',async()=>{
+ const {desktop,phone,service,phoneStore}=await devices();
+ await edit(phone,'Dining',122);
+ service.drop=true;
+ assert.equal(await phone.run('DeviceSync.flush()'),false);
+ assert.equal(await phone.run('DeviceSync.flush()'),true);
+ assert.equal(service.count(),2);
+ assert.equal(await desktop.run('DeviceSync.flush()'),true);
+ assert.equal(desktop.run('state.budgets.Dining'),122);
+ service.offline=true;
+ await edit(phone,'Social',495);
+ assert.equal(await phone.run('DeviceSync.confirmDelivery()'),false);
+ assert.equal(phone.run('PlanStore.revision().dirty'),true);
+ for(const raw of phoneStore.values())assert.doesNotMatch(raw,/Sample card purchase|_syncKey|Social|password fixture/);
+ service.offline=false;
+ const reloaded=launch(phoneStore,'',service);
+ await reloaded.submit({password});
+ assert.equal(await reloaded.run('DeviceSync.flush()'),true);
+ assert.equal((await service.read()).budgets.Social,495);
+ assert.equal(reloaded.run('PlanStore.revision().dirty'),false);
+});
+test('different budget edits merge automatically and a same-category conflict preserves the rejected local version',async()=>{
+ const {desktop,phone,service}=await devices();
+ await edit(desktop,'Dining',130);
+ await edit(phone,'Social',250);
+ await desktop.run('DeviceSync.flush()');
+ assert.equal(await phone.run('DeviceSync.flush()'),true);
+ assert.equal((await service.read()).budgets.Dining,130);
+ assert.equal((await service.read()).budgets.Social,250);
+ await desktop.run('DeviceSync.flush()');
+ await edit(desktop,'Dining',193);
+ await edit(phone,'Dining',112);
+ await desktop.run('DeviceSync.flush()');
+ assert.equal(await phone.run('DeviceSync.flush()'),false);
+ assert.equal(await phone.run('DeviceSync.confirmDelivery()'),false);
+ await phone.click('cloudMenu');
+ assert.match(phone.dialog.innerHTML,/Two devices changed/);
+ await phone.click('cloudOther');
+ assert.equal(phone.run('state.budgets.Dining'),193);
+ assert.equal((await Vault.open(JSON.parse(phone.run('PlanStore.previous()')),password)).data.budgets.Dining,112);
+ assert.equal(await phone.run('DeviceSync.confirmDelivery()'),true);
+});
+test('edits arriving during upload survive and remote updates wait for open forms',async()=>{
+ const {desktop,phone,service}=await devices();
+ let release;
+ service.hold=new Promise(resolve=>{release=resolve});
+ await edit(phone,'Dining',222);
+ const sent=phone.run('DeviceSync.flush()');
+ await new Promise(r=>setImmediate(r));
+ await edit(phone,'Social',101);
+ service.hold=null;release();
+ assert.equal(await sent,true);
+ assert.equal((await service.read()).budgets.Social,101);
+ await desktop.click('budgets');
+ assert.equal(await desktop.run('DeviceSync.flush()'),false);
+ assert.equal(desktop.run('state.budgets.Dining'),100);
+ await desktop.click('close');
+ assert.equal(await desktop.run('DeviceSync.flush()'),true);
+ assert.equal(desktop.run('state.budgets.Dining'),222);
+});
+test('linking a phone with a local plan requires confirmation and preserves the old encrypted copy',async()=>{
+ const {service}=await devices();
+ const old=JSON.stringify(await Vault.seal(await Vault.create(password),plan('Personal phone record')));
+ const store=new Map([['cove-budget-v1',old]]);
+ const phone=launch(store,'',service);
+ await phone.click('close');await phone.click('cloudJoin');
+ await phone.submit({password},/Confirm/);
+ assert.equal(phone.run('PlanStore.read()'),old);
+ await phone.submit({password,replace:'on'});
+ assert.equal(phone.run('PlanStore.previous()'),old);
+ assert.equal(phone.run('state.transactions[0].description'),'Sample card purchase');
+});
+test('quick access resumes an encrypted synced plan and lock forgets the key',async()=>{
+ const {service,phoneStore}=await devices();
+ const phone=launch(phoneStore,'',service);
+ phone.run('globalThis.indexedDB={};globalThis.fakeKey=null;globalThis.Trusted={read:async()=>fakeKey,remember:async h=>{fakeKey=structuredClone(h)},forget:async()=>{fakeKey=null}}');
+ await phone.submit({password,trust:'on'});
+ assert.equal(phone.run('DeviceSync.trusted() && !fakeKey.key.extractable'),true);
+ phone.run('handle=null;demo=true;activeRaw=null;state=blank();DeviceSync.start(null,false);render()');
+ await phone.run('DeviceSync.boot()');
+ assert.equal(phone.run('state.transactions.length'),1);
+ assert.equal(phone.run('DeviceSync.trusted()'),true);
+ assert.equal(phone.dialog.open,false);
+ await phone.click('lock');
+ assert.equal(phone.run('fakeKey'),null);
+ assert.equal(phone.location.reloaded,true);
+});
+
+test('the setup shortcut initializes from the desktop and joins from the second device',async()=>{
+ const service=cloudService();
+ const env=await Vault.seal(await Vault.create(password),plan('Sample card purchase'));
+ const desktop=launch(new Map([['cove-budget-v1',JSON.stringify(env)]]),'#sync',service);
+ await new Promise(done=>setImmediate(done));
+ assert.match(desktop.dialog.innerHTML,/Unlock your plan/);
+ assert.match(desktop.dialog.innerHTML,/name="trust" checked/);
+ await desktop.submit({password});
+ assert.match(desktop.dialog.innerHTML,/Start sync/);
+ assert.equal(service.count(),0);
+ await desktop.submit({});
+ assert.equal(service.count(),1);
+ assert.equal(desktop.run('DeviceSync.ready()'),true);
+ const phone=launch(new Map(),'#sync',service);
+ assert.match(phone.dialog.innerHTML,/Open synced plan/);
+ await phone.submit({password});
+ assert.equal(phone.run('state.transactions[0].description'),'Sample card purchase');
+ assert.equal(await phone.run('DeviceSync.flush()'),true);
+ assert.equal(service.count(),1);
 });

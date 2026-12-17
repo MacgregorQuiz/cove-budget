@@ -60,13 +60,17 @@
   async function open(envelope, password) {
     if (!envelope || envelope.cove !== 1) throw new Error('Unsupported Cove file.');
     const salt = read64(envelope.salt, 16);
+    return resume(envelope, await derive(password, salt));
+  }
+
+  async function resume(envelope, handle) {
+    if (envelope?.cove !== 1 || !handle || envelope.salt !== handle.salt) throw new Error('Different plan key.');
     const iv = read64(envelope.iv, 12);
     const ciphertext = read64(envelope.ciphertext);
     if (ciphertext.length <= 16) throw new Error('Invalid Cove file.');
-    const handle = await derive(password, salt);
     const json = await crypto.subtle.decrypt(parameters(iv, handle.salt), handle.key, ciphertext);
     return { handle, data: JSON.parse(decode.decode(json)) };
   }
 
-  globalThis.Vault = Object.freeze({ create, open, seal });
+  globalThis.Vault = Object.freeze({ create, open, resume, seal });
 })();

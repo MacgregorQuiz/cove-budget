@@ -40,7 +40,7 @@
     if (encoded === null) return { encoded, active: get(legacy), backup: null };
     const pair = parse(encoded);
     if (!pair || typeof pair !== 'object') throw damaged();
-    return { encoded, active: pair.active, backup: pair.backup };
+    return { encoded, active: pair.active, backup: pair.backup, sync: pair.sync };
   }
 
   function read() {
@@ -61,7 +61,14 @@
     return backup;
   }
 
-  function commit(env, expectedRaw, replacing) {
+  function revision() {
+    const meta = snapshot().sync;
+    if (meta == null) return null;
+    if (typeof meta.rev !== 'string' || meta.rev.length > 256 || typeof meta.dirty !== 'boolean') throw damaged();
+    return {rev:meta.rev, dirty:meta.dirty};
+  }
+
+  function commit(env, expectedRaw, replacing, sync, preserve) {
     const before = snapshot();
     if (before.active !== expectedRaw || expectedRaw === undefined) throw changed();
     if (before.encoded !== null && before.active === null) throw damaged();
@@ -71,10 +78,11 @@
       throw Error('Unlock the current saved plan before saving changes.');
     }
     const active = JSON.stringify(next);
-    const backup = replacing || before.encoded === null
+    const backup = preserve ? envelope(preserve) : replacing || before.encoded === null
       ? prior
       : before.backup === null ? null : envelope(parse(before.backup));
-    const encoded = JSON.stringify({ active, backup: backup && JSON.stringify(backup) });
+    const encoded = JSON.stringify({ active, backup: backup && JSON.stringify(backup),
+      sync:sync ? {rev:sync.rev, dirty:sync.dirty} : undefined });
 
     // Check again after serialization. The caller can also wrap this small
     // synchronous commit in run() to serialize participating tabs.
@@ -99,8 +107,8 @@
   }
 
   globalThis.PlanStore = Object.freeze({
-    read, previous, run,
-    replace: (env, expectedRaw) => commit(env, expectedRaw, true),
-    write: (env, expectedRaw) => commit(env, expectedRaw, false)
+    read, previous, run, revision,
+    replace: (env, expectedRaw, sync) => commit(env, expectedRaw, true, sync),
+    write: (env, expectedRaw, sync, preserve) => commit(env, expectedRaw, false, sync, preserve)
   });
 })();
