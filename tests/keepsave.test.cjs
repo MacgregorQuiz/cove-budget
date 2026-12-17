@@ -477,3 +477,69 @@ test('the setup shortcut initializes from the desktop and joins from the second 
  assert.equal(await phone.run('DeviceSync.flush()'),true);
  assert.equal(service.count(),1);
 });
+
+test('a failed cloud save leaves the nightly report queued and both devices receive one copy on recovery',async()=>{
+  const shared=cloudService();
+  const {publicEncrypt, constants, createCipheriv, randomBytes, createHash} = require('node:crypto');
+  const encrypted = JSON.stringify(await Vault.seal(await Vault.create(password), plan('Original cafe')));
+  const store = new Map([['cove-budget-v1', encrypted]]);
+  let pair, pending=[], acks=0, pulls=0;
+  const messages=[];
+  async function fetch(url,options){
+    if (url==='/api/plan')return shared(url,options);
+    assert.equal(url,'/api/daily');
+    assert.equal(options.method,'POST');
+    const b=JSON.parse(options.body);
+    messages.push(b);
+    if (b.action==='register') pair=b;
+    else {
+      assert.equal(b.box,pair.box);
+      assert.equal(b.read,pair.read);
+      if(b.action==='ack'){pending=pending.filter(x=>!b.ids.includes(x.id));acks++}
+      if(b.action==='pull')pulls++;
+    }
+    return {ok:true,json:async()=>({ok:true,packets:pending,more:false})};
+  }
+  function packet(summary){
+    const id=Date.now()+'-'+randomBytes(12).toString('hex');
+    const key=randomBytes(32), iv=randomBytes(12);
+    const cipher=createCipheriv('aes-256-gcm',key,iv);
+    cipher.setAAD(Buffer.from('cove:daily:1:'+pair.box+':'+id));
+    const raw=JSON.stringify({sent:new Date().toISOString(),summary});
+    const data=Buffer.concat([cipher.update(raw),cipher.final(),cipher.getAuthTag()]);
+    const wrapped=publicEncrypt({key:Buffer.from(pair.publicKey,'base64'),format:'der',type:'spki',
+      oaepHash:'sha256',padding:constants.RSA_PKCS1_OAEP_PADDING},key);
+    return {id,data:data.toString('base64'),key:wrapped.toString('base64'),iv:iv.toString('base64')};
+  }
+
+  fetch.origin=shared.origin;
+  const computer=launch(store,'#inbox',fetch);
+  await computer.submit({password});
+  await computer.click('cloudMenu');
+  await computer.submit({});
+  await computer.click('dailyConnect');
+  await computer.run('queued');
+  assert.equal(await computer.run('DeviceSync.flush()'),true);
+  const today=computer.run('today');
+  computer.run("state.inbox.aliases=[{name:'TD Chequing',account:'Card A'}];save()");
+  await computer.run('queued');
+  assert.equal(await computer.run('DeviceSync.flush()'),true);
+  pending=[packet({asOf:today,currency:'CAD',accounts:[{name:'TD Chequing',balance:400,
+    transactions:[{date:today,type:'purchase',status:'posted',description:'No Frills',amount:22.50}]}]})];
+  shared.offline=true;
+  await computer.click('dailyCheck');
+  assert.equal(acks,0);
+  assert.equal(pending.length,1);
+  assert.equal(computer.run('state.transactions.length'),2);
+  shared.offline=false;
+  assert.equal(await computer.run('DeviceSync.flush()'),true);
+  await computer.click('dailyCheck');
+  assert.equal(acks,1);
+  assert.equal(pending.length,0);
+  const mobile=launch(new Map(),'#sync',fetch);
+  await mobile.submit({password});
+  assert.equal(await mobile.run('DeviceSync.flush()'),true);
+  assert.equal(mobile.run('state.transactions.length'),2);
+  assert.equal(mobile.run('state.inbox.balances[0].balance'),400);
+  assert.equal((await shared.read()).transactions.length,2);
+});
