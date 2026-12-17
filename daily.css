@@ -8,8 +8,17 @@
 .dailyHero p,.dailyHero small{max-width:420px;color:#f2f5ef}
 .dailyHero button{background:white;color:#163e37;border:none;margin:4px 10px 0 0}
 .dailyHero button:hover{background:#dff4e9;color:#163e37}
-.dailySteps>div{display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;padding:15px 0 4px}
+.dailySteps>div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;padding:15px 0 4px}
+.dailySteps>div+div{margin-top:12px;border-top:1px solid #e6ebe5;padding-top:20px}
 .dailySteps>div>b{display:grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#e1efe8;color:#165145;font-size:14px}
+.dailyField{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-radius:14px;background:#f4f7f3;padding:13px 14px}
+.dailyField+.dailyField{margin-top:6px}
+.dailyField>div{min-width:0;flex:1 1 145px}
+.dailyField small,.dailyField code{display:block}
+.dailyField small{font-weight:600;color:#57665e;margin-bottom:3px}
+.dailyField code{font:500 13px/1.55 ui-monospace,Consolas,monospace;color:#173f38;overflow-wrap:anywhere;user-select:all}
+.dailyField .pill{background:white;color:#143f38;border-color:#d8e3da}
+.dailyField .pill:hover{background:#e1efe8}
 .dailyCopies,.dailyEntry{display:flex;align-items:center;gap:8px}
 .dailyCopies{flex-wrap:wrap}
 .dailySteps .dailyOpen{display:inline-flex;align-items:center;gap:7px;border-radius:99px;min-height:40px;padding:10px 17px;background:#143f38;color:#fff;font-size:14px;font-weight:600;text-decoration:none}

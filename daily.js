@@ -47,8 +47,7 @@
   if(!result.ok)throw Error('Unavailable');
   return result;
  }
- const instructions=`Use the Cove connector for my existing nightly 9 PM Toronto routine. Call test_connection once now without bank data. After it succeeds, use submit_daily_summary every night to send just that day's TD and American Express balances and new CAD activity. Use the read-only views you already have. No backfill. Include new postings since the prior run, even if previously pending. Use the posting date. Use stable, unique product nicknames such as TD Chequing or Amex Cobalt. No account numbers, personal details, logins, codes or statement files. Use positive amounts with the correct type. A payment is a credit to the card and an outgoing card payment is a transfer. Use positive balances for card debt or cash on deposit. Include an account with no charges if its balance is available. Flag suspected duplicates or unusual charges on the original row, never repeat a flagged row. Never guess missing values or currencies. Tell me if an account or delivery fails. Do not change my accounts or make transfers.`;
- const setupMessage=`Use my existing 9 PM Toronto routine for direct delivery to Cove. Add or reuse the Cove Remote HTTPS MCP connector at ${endpoint}. Request the complete Authorization header value (Bearer included) via a secure secret card, never chat. If you cannot set it securely, stop and show me the connector settings. Call test_connection without account data. Only after success, add submit_daily_summary to that same routine. Use my existing read-only TD and Amex sessions, no email search. Each night send CAD balances and new activity since the previous run, including newly posted items. Use posting dates and stable product nicknames. Report positive amounts and set the transaction type. Flag duplicates and unusual charges on the original row. No backfill, account numbers, credentials or personal details. Never change accounts or move money. Keep email delivery unchanged. Tell me if setup or a delivery fails.`;
+ const setupMessage=`Use my installed Cove connector at ${endpoint}. Run test_connection once now without account data. If it fails or Cove is unavailable, stop and report the error. Never request a key in chat. Only after success, add submit_daily_summary to my existing 9 PM Toronto routine. Keep email delivery unchanged. Use my existing read-only TD and Amex sessions, no email search. Each night send current CAD balances and new CAD postings since the last run, including newly settled items. Use posting dates, stable product nicknames, positive amounts and the correct transaction type. A card payment credits the card and is a transfer from chequing. Flag duplicates and unusual charges on the original row. No backfill, account numbers, credentials, statements or personal details. Never guess, change accounts or move money. Confirm the test and routine update separately. Tell me if an account or delivery fails.`;
  // Only a public endpoint and a static task description go in this link.
  const grokLink='grokbot://app/v1/prompt?text='+encodeURIComponent(setupMessage);
  const session=()=>({busy:false,names:[],checked:'',error:'',attempt:0});
@@ -206,9 +205,12 @@
  async function copy(kind){
   const p=state.daily.pair;
   if(!p||failedSave)return;
-  const value=kind==='key'?'Bearer cove_'+p.write:kind==='url'?endpoint:kind==='setup'?setupMessage:instructions;
-  try{await navigator.clipboard.writeText(value);toast(kind==='key'?'Paste only into Grok’s secure field':'Copied')}
-  catch{modal('Copy to Grok',`<p>${kind==='key'?'Keep private. Use only Grok’s secure Authorization field.':'Copy this into Grok.'}</p><textarea readonly rows="6">${esc(value)}</textarea>`)}
+  const value=kind==='key'?'Bearer cove_'+p.write:kind==='url'?endpoint:kind==='header'?'Authorization':setupMessage;
+  try{await navigator.clipboard.writeText(value);toast(kind==='key'?'Copied. Paste only in the Authorization value field.':'Copied')}
+  catch{
+   if(kind==='key')return toast('Copy failed. Allow clipboard access for Cove and try again.');
+   modal('Copy to Grok',`<p>Copy this into Grok.</p><textarea readonly rows="6">${esc(value)}</textarea>`);
+  }
  }
  async function act(a,v){
   if(a==='dailyConnect')return connect();
@@ -224,20 +226,26 @@
   const checking=ui.busy;
   const clip=(title,id)=>btn('dailyCopy',title,'','pill',id);
   const setup=`<div class="dailySteps">
-   <div><b>1</b><div><strong>Send the setup message</strong><p>Open your primary Grok Bot with an empty message box. Check that it’s the bot with your bank sessions, then send the draft.</p>
+   <div><b>1</b><div><strong>Set up manually in Grok Bot</strong>
+    <p>In the desktop app, open <b>Connect apps</b> and scroll to the bottom of the app list. Choose <b>Add a custom connector</b>, name it <b>Cove</b> and select <b>Remote HTTPS</b>.</p>
+    <div class="dailyField"><div><small>Server URL</small><code>${esc(endpoint)}</code></div>${clip('Copy server URL','url')}</div>
+   </div></div>
+   <div><b>2</b><div><strong>Add one HTTP header</strong>
+    <p>Under <b>HTTP headers</b>, use the first row. Paste the private value only in the <b>Value</b> box beside Authorization. It already includes <b>Bearer</b>. Never paste it in chat.</p>
+    <div class="dailyField"><div><small>Key</small><code>Authorization</code></div>${clip('Copy header name','header')}</div>
+    <div class="dailyField"><div><small>Value</small><code aria-label="Hidden upload key">Bearer ••••••••</code></div>${clip('Copy header value','key')}</div>
+    <p>Leave <b>Client ID</b> blank and choose <b>Add plugin</b>. If Cove is already installed, skip to the test.</p>
+   </div></div>
+   <div><b>3</b><div><strong>Test the connection</strong>
+    <p>Send this draft to the bot that runs your 9 PM Toronto summary. If another bot opens, use <b>Copy setup message</b> in the correct conversation. The draft asks Grok to test delivery before updating the routine.</p>
     <div class="dailyCopies"><a class="dailyOpen" href="${esc(grokLink)}" rel="noreferrer noopener">Open Grok Bot ${ic('arrow',15)}</a>${clip('Copy setup message','setup')}</div>
     <details><summary>Preview message</summary><p>${esc(setupMessage)}</p></details>
-    <p>If the app doesn’t open or you use a different bot, copy the message into that chat.</p></div></div>
-   <div><b>2</b><div><strong>Provide the key privately</strong><p>When Grok requests the full Authorization value, paste it only into its secure secret card or the connector’s Authorization field. Never paste the key into chat.</p>
-    ${clip('Copy header value','key')}
-    <details><summary>Set up manually</summary><p>In Grok Bot on desktop, open Connect apps → Add a custom connector. Name it Cove and choose Remote HTTPS.</p>
-    ${clip('Copy server URL','url')}<p>Add a header named <strong>Authorization</strong>. Copy the header value above, paste it with Bearer included, and save. Then send the routine instructions with Cove selected.</p>
-    ${clip('Copy routine instructions','prompt')}</details></div></div>
-   <div><b>3</b><div><strong>Confirm the connection</strong><p>After Grok sends a test, choose Check now. Look for “Test received” and match each account once when the first daily report arrives.</p></div></div></div>`;
+    <p>After the test, select <b>Check now</b> above. Look for <b>Test received</b>. Match your accounts when the first daily report arrives.</p>
+   </div></div></div>`;
   return `<div class="dailyGrid"><div class="dailyColumn">
    <section class="dailyHero"><small>${p?'TD + Amex · '+(report?'Report received':tested?'Test received':'Awaiting Grok'):'TD + Amex · Nightly updates'}</small>
     <h2>${!p?'Connect Grok Bot':ui.names.length?'Match your accounts':report?'Activity for '+dateLabel(report):tested?'Connection verified':'Ready to pair'}</h2>
-    <p>${!p?'Send new activity directly from your Grok routine. Unlock your saved plan to sync it. No email search or bank login in Cove.':ui.names.length?'Choose which Cove account goes with each incoming nickname.':report?esc(last):tested?'No account data came with the test. Waiting for your first daily summary.':'Add the connector in Grok Bot and send a test to verify the link.'}</p>
+    <p>${!p?'Send new activity directly from your Grok routine. Unlock your saved plan to sync it. No email search or bank login in Cove.':ui.names.length?'Choose which Cove account goes with each incoming nickname.':report?esc(last):tested?'Your test arrived without account data. Confirm the routine in Grok while Cove waits for the first daily report.':'Your upload key is ready. Add Cove in Grok Bot’s desktop settings, then send the test message below.'}</p>
     ${!handle?btn('protect','Save this plan first','lock'):failedSave?'<p>Save failed. Export an encrypted backup before continuing.</p>':checking?'<span role="status">Working…</span>':p?`${ui.names.length?btn('dailyMap','Match accounts','user'):btn('dailyCheck','Check now','refresh')}${ui.checked?' <small>Checked at '+esc(ui.checked)+' ET</small>':''}`:btn('dailyConnect','Create upload key','lock')}
    </section>
    ${ui.error?`<div class="notice" role="alert">${esc(ui.error)}</div>`:''}
