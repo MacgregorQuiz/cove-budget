@@ -50,7 +50,7 @@ paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
 const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
-paths.Inbox=paths.refresh;const modules={inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
+paths.Inbox=paths.refresh;const modules={receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -69,6 +69,7 @@ let setupPlan=globalThis.location?.hash==='#keep';
 let updateRequested=globalThis.location?.hash==='#updates';
 function reportShortcut(){
  const hash=globalThis.location?.hash||'';
+ if(hash==='#receipts'){Receipts.act('receiptsOpen','');return true}
  if(hash==='#checkin'){navigate('Overview');return true}
  if(hash==='#purchase'){month=current;navigate('Overview');CheckView.act('ciTry');return true}
  if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
@@ -155,14 +156,14 @@ document.addEventListener('visibilitychange',refreshDay);
 globalThis.setInterval?.(refreshDay,60000);
 function render(){
  if(demo){Audit.welcome(!!stored());return}
- const active=page==='Detail'?'Budgets':page;
+ const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=6?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':''))}</nav>
  <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Transactions:btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
@@ -244,8 +245,9 @@ function goals(){
  <p>Amounts are set aside through the deadline month, including that month. For an early departure, use the date you need the money ready.</p><p>Update saved amounts as you contribute. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your progress','Progress')}</div></section></div>${Progress.history()}`
 }
 function table(rows,n=Infinity){
+ const linked=state.receipts?.length?Receipts.link(state.transactions,state.receipts):null;
  return rows.length?`<div class="txs">${[...rows].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).map(t=>`<div class="tx">
- <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong><small>${dateLabel(t.date)} · ${esc(t.account)}${Audit.needsReview(t)?' · Review':''}${t.date>today?' · Future':''}</small></span></button>
+ <button class="plain" data-act="edit" data-val="${esc(t.id)}">${badge(t.category)}<span><strong>${esc(t.description)}</strong>${linked?.has(t)?Receipts.hint(linked.get(t)):''}<small>${dateLabel(t.date)} · ${esc(t.account)}${Audit.needsReview(t)?' · Review':''}${t.date>today?' · Future':''}</small></span></button>
  ${btn('detail',esc(t.category),'','chip',t.category)}<button class="plain value ${t.amount<0?'good':''}" data-act="edit" data-val="${esc(t.id)}">${t.amount<0?'+':''}${money(Math.abs(t.amount),true)} ${ic('right',14)}</button></div>`).join('')}</div>`:empty('No matching transactions.')
 }
 const accountFilter=()=>select('account',[['','All accounts'],...accounts()],account,'Account');
@@ -309,6 +311,7 @@ function itemForm(kind,id){
  <label class="check"><input type="checkbox" name="rule">Use this category for this merchant, including future purchases</label>
  <p>Mark card payments as Transfers. Refunds should use the original spending category.</p>`;
  if(kind==='edit'&&(o.sourceLabel||o.postedDate||o.sourceDate))body=`<div class="auditSource"><small>${o.imported?'Imported description':'Source label'}${o.sourceDate?' · Statement ending '+dateLabel(o.sourceDate):''}${o.postedDate?' · Posted '+dateLabel(o.postedDate):''}</small><strong>${esc(o.sourceLabel||o.description)}</strong>${o.priorCategory&&o.category!==o.priorCategory?`<small>Earlier category · ${esc(o.priorCategory)}</small>`:''}</div>`+body;
+ if(kind==='edit'&&old)body=Receipts.forCharge(old)+body;
  modal((old?'Edit ':'Add ')+header,body+submit(old?'Save changes':'Add '+header,old?btn('delete','Delete','','link bad'):''),
  v=>{
  let item={id:o.id||uid(),...v};
@@ -595,6 +598,7 @@ document.addEventListener('click',async e=>{
 main.onchange=e=>{
  let v=e.target.value;
  switch(e.target.id){
+ case 'rcMonth':Receipts.setMonth(v);return;
  case 'period':period=v;break;
  case 'filter':filter=v;break;
  case 'category':category=v;break;

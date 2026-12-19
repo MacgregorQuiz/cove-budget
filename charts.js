@@ -123,7 +123,8 @@ function trendDetail(){
  ${d.drivers.map(x=>btn('merchant',`<span><strong>${esc(x.name)}</strong><small>${freq(x)}</small></span><span>${observed?money(x.current,true):'—'}</span><span>${n?money(x.average,true):'—'}</span><b class="${observed?changeClass(x.delta):''}">${n&&observed?delta(x.delta,true):'—'}${ic('right',14)}</b>`,'','driver plain '+(selected===x?'picked':''),x.name)).join('')||empty('No activity in this period.')}</section>
  <section class="section" id="purchases"><div class="row"><h2>${esc(selected?.name||'All purchases')}</h2>${selected?btn('merchant','All merchants','back','link'):''}</div>
  <p>${freq(selected||d)} · ${money(sum(rows),true)} net of credits</p>
- ${table(rows)}<details><summary>Previous transactions (${(selected||d).priorCount})</summary>${table((selected||d).priorRows)}</details></section>`
+ ${selected?.name==='Amazon'?btn('receiptsOpen','Match receipts','Bills','link',month):''}
+  ${table(rows)}<details><summary>Previous transactions (${(selected||d).priorCount})</summary>${table((selected||d).priorRows)}</details></section>`
 }
 function chartRows(kind,value){
  const series=Trends.series(state.transactions,month,category,trendOptions());
