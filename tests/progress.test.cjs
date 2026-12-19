@@ -94,12 +94,12 @@ test('legacy plan migration, stable goal IDs and progress survive an encrypted b
  assert.equal(run("location.hash='#progress';reportShortcut();page"),'Progress');
  assert.doesNotMatch(run("overview()+goals()+Progress.view()"),/undefined|Infinity|NaN/);
 });
-test('monthly chart skips gaps, matches the day cutoff and excludes future purchases and transfers',()=>{
+test('monthly bars show earlier months in full while the average matches the current cutoff',()=>{
  const run=app();
  const rows=[['2031-01-01',80],['2031-01-19',20],['2031-03-01',90],['2031-03-02',-5],['2031-03-10',160],['2031-03-02',120,'Investments'],['2031-03-01',55,'Transfers']]
   .map(([date,amount,category='Dining'])=>({date,amount,category}));
  const chart=n=>JSON.parse(run("JSON.stringify(Home.series("+JSON.stringify(rows)+",'2031-03','2031-03-05',"+n+"))"));
- assert.deepEqual(chart(3).map(p=>p.amount),[80,null,85]);
+ assert.deepEqual(chart(3).map(p=>p.amount),[100,null,85]);
  assert.equal(chart(3).at(-1).average,80);
  assert.equal(chart(1).at(-1).average,80);
  assert.equal(chart(1).at(-1).count,1);
@@ -116,7 +116,7 @@ test('editing another goal or removing the pinned goal leaves unrelated records 
 });
 test('Overview stacks net expense categories to the cent and keeps gaps distinct from zero',()=>{
  const run=app();
- const rows=[['2031-01-01',2.99],['2031-01-02',-2.99],['2031-01-26',49],
+ const rows=[['2031-01-01',2.99],['2031-01-26',-2.99],
   ['2031-03-01',12.12],['2031-03-01',5.56,'Social'],['2031-03-02',-0.22],
   ['2031-03-03',-6.57,'Social'],['2031-03-02',540,'Income'],['2031-03-04',12,'Transfers'],
   ['2031-03-04',5,'Investments'],['2031-03-10',7]]
@@ -150,4 +150,53 @@ test('Overview stacks net expense categories to the cent and keeps gaps distinct
  const masked=run("hidden=true;Home.view()");
  assert.match(masked,/Chart hidden/);
  assert.doesNotMatch(masked,/stackHit|stackTip|stackKey/);
+});
+
+test('full months include late rent, and the planned comparison replaces housing exactly once without writing',()=>{
+ const run=app();
+ const rows=[['2031-08-02',7,'Social'],['2031-08-18',41,'Dining'],
+  ['2031-09-01',30,'Social'],['2031-09-17',1250,'Housing'],
+  ['2031-10-01',-450,'Housing'],['2031-10-16',1250,'Housing'],['2031-10-21',-18,'Shopping'],
+  ['2031-11-01',150,'Housing'],['2031-11-08',-150,'Housing'],['2031-11-12',400,'Dining'],
+  ['2031-12-16',99,'Social'],['2031-12-17',1250,'Housing'],['2031-12-01',600,'Transfers']]
+  .map(([date,amount,category],i)=>({id:String(i),date,amount,category,description:category,account:'Example'}));
+ run("today='2031-12-16';month=current='2031-12';state.budgets.Housing=800;state.transactions="+JSON.stringify(rows));
+ const original=run('JSON.stringify(state)');
+ const actual=JSON.parse(run('const points=Home.series(state.transactions,month,today,6);JSON.stringify(points)'));
+ assert.deepEqual(actual.map(p=>p.amount),[null,48,1280,782,400,99]);
+ assert.equal(actual.at(-1).average,(7+30+800+400)/4);
+ assert.deepEqual(actual.map(p=>p.housing),[null,null,125000,80000,0,null]);
+ const plan=JSON.parse(run('JSON.stringify(Home.comparison(points,80000,false))'));
+ assert.deepEqual(plan.points.map(p=>p.total),[null,848,830,782,1200,899]);
+ assert.deepEqual(plan.categories,['Housing','Dining','Social','Shopping']);
+ for(const p of plan.points.slice(1)){
+  assert.deepEqual(p.parts[0],{name:'Housing',cents:80000});
+  assert.equal(p.parts.filter(v=>v.name==='Housing').length,1);
+  assert.equal(p.parts.reduce((a,v)=>a+v.cents,0),p.total*100);
+ }
+ assert.equal(plan.points[0].planned,false);
+ assert.deepEqual(plan.points[0].parts,[]);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(points)')),actual);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(Home.comparison(points,0,false).points.map(p=>p.total))')),actual.map(p=>p.amount));
+ assert.equal(run("Home.comparison(Home.series(state.transactions,'2031-09',today,1),80000,true).points[16].total"),30);
+ assert.equal(run("Home.comparison(Home.series(state.transactions,'2031-09',today,1),80000,true).points[17].total"),1280);
+ const html=run("Home.act('homeRange','6');Home.view()");
+ assert.match(html,/Housing · plan/);
+ assert.match(html,/Recorded housing <b>\$1,250\.00/);
+ assert.match(html,/Recorded housing <b>\$0\.00/);
+ assert.match(html,/Recorded housing <b>No entry/);
+ assert.match(html,/tipLeft/);assert.match(html,/tipRight/);
+ assert.match(html,/Recorded total \$1,280\.00/);
+ assert.match(html,/data-slice="Housing"/);
+ const detail=run("let panel='';modal=(title,body)=>{panel=body};Home.act('homePoint','2031-09');panel");
+ assert.match(detail,/With planned housing/);
+ assert.match(detail,/\$830\.00/);
+ assert.match(detail,/Recorded total <b>\$1,280\.00/);
+ assert.match(detail,/View daily chart/);
+ const raw=run("Home.act('homeHousing','recorded');Home.view()");
+ assert.doesNotMatch(raw,/Housing · plan|With planned housing/);
+ assert.match(raw,/September 2031 · \$1,280\.00 · Housing \$1,250\.00/);
+ assert.equal(run('JSON.stringify(state)'),original);
+ const hidden=run("Home.act('homeHousing','plan');hidden=true;Home.view()");
+ assert.doesNotMatch(hidden,/housingChoice|stackHit|monthPreview|stackTip|stackKey/);
 });
