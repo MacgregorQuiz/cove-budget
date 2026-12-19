@@ -154,10 +154,18 @@
  async function openSession(){
   const c=current;
   if(c&&!await flush())return;
-  if(!preparing&&(!c||active(c)))return Daily.start();
+  if(!preparing&&(!c||active(c))){await Daily.start();if(c&&active(c))void ReceiptMail.check();}
+ }
+ async function receiptBatch(){
+  const c=current;
+  if(!c||!clean(c)||!hosted())throw Error('Plan unavailable');
+  const res=await fetch('/api/receipts',{method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000),
+    headers:{'Content-Type':'application/json','X-Cove-Receipts':'1'},body:JSON.stringify({secret:c.secret})});
+  if(!res.ok||!active(c))throw Error('No batch');
+  return res.json();
  }
  function tick(){
-  if(active(current)&&!dialog.open&&!document.hidden&&!pendingSaves&&!Daily.busy()&&!current.conflict)void flush();
+  if(active(current)&&!dialog.open&&!document.hidden&&!pendingSaves&&!Daily.busy()&&!current.conflict)void flush().then(ok=>{if(ok)void ReceiptMail.check()});
  }
  for(const name of ['focus','online','pageshow'])globalThis.addEventListener?.(name,tick);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(current?.dirty)void flush()}else tick()});
@@ -310,7 +318,7 @@
   }
   if(raw&&stored()===raw)unlock(null,false,special);
  }
- globalThis.DeviceSync=Object.freeze({start,openSession,saved,wrap,writing,flush,confirmDelivery,
+ globalThis.DeviceSync=Object.freeze({start,openSession,receiptBatch,saved,wrap,writing,flush,confirmDelivery,
   remember,forget,trustChoice,trusted:()=>trusted,linked:()=>!!current,
   ready:()=>!preparing&&(!current||clean(current)),hosted,badge,boot,setup,join,menu,act,paint});
 })();

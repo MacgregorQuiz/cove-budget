@@ -132,15 +132,15 @@
       select('rcMonth',[['','All dates'],...months.map(m=>[m,mName(m,true)])],period,'Receipt month')+'</div>'+
       '<div class="rc-balance"><small>Matched purchases · CAD</small><strong>'+money(sum(matched),true)+'</strong><span>'+
       matched.length+' of '+shown.length+' charges matched · '+money(sum(shown),true)+' in purchases</span></div>'+
-      '<div class="rc-actions">'+btn('receiptsImport','Match receipts','upload','primary')+btn('receiptsPaste','Paste confirmation','plus')+'</div>'+
-      '<p>'+(orders.length?'Cove checks saved receipts when your transactions change.':'Choose a Cove receipt file or paste an Amazon.ca confirmation from Gmail.')+
+      ReceiptMail.panel()+'<div class="rc-actions">'+btn('receiptsImport','Match receipts','upload','primary')+btn('receiptsPaste','Paste confirmation','plus')+'</div>'+
+      '<p>'+(orders.length?'Cove checks saved receipts when your transactions change.':'You can also import a file or paste a confirmation.')+
       ' Matches require one unique total within three days. Prime and refunds are excluded.</p>'+
       (matched.length?'<h3>Matched charges</h3>'+matched.slice(0,limit).map(t=>row(t,pairs.get(t),orders.indexOf(pairs.get(t)))).join(''):'')+
       (pending.length?'<h3>Orders without a matching charge</h3><p>These orders do not add to spending.</p>'+pending.slice(0,limit).map(r=>row(null,r,orders.indexOf(r))).join(''):'')+
       (other.length?'<details class="rc-other" '+(!matched.length?'open':'')+'><summary>Unmatched charges ('+other.length+')</summary>'+other.slice(0,limit).map(t=>row(t,null)).join('')+'</details>':'')+
       (Math.max(other.length,pending.length,matched.length)>limit?btn('receiptsMore','Show more','','link'):'')+
       (!shown.length&&!pending.length?'<p>No Amazon purchases for this period. Check your plan or select another month.</p>':'')+
-      '<p>Gmail links open in your browser. Cove only sees receipts you add here.</p></section>';
+      '<p>Gmail links open in your browser. Receipt matching never adds charges.</p></section>';
   }
   function review(rows) {
     const base=state.receipts, next=merge(base,rows);
@@ -179,7 +179,7 @@
       const r=state.receipts[Number(v)];
       if (!r) return;
       modal('Remove receipt?', '<p>'+title(r)+' · '+price(r[2])+'</p><p>Your charge and the original email will stay intact.</p>'+submit('Remove receipt',btn('close','Cancel')),()=>{
-        state.receipts=state.receipts.filter(x=>x!==r);save('Receipt removed');
+        ReceiptMail.remember(r);state.receipts=state.receipts.filter(x=>x!==r);save('Receipt removed');
       });
     }
   }

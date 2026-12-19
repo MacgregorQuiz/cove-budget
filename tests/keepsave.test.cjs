@@ -543,3 +543,48 @@ test('a failed cloud save leaves the nightly report queued and both devices rece
   assert.equal(mobile.run('state.inbox.balances[0].balance'),400);
   assert.equal((await shared.read()).transactions.length,2);
 });
+
+test('Gmail batch syncs once between devices, survives a retry and respects removal',async()=>{
+ const service=cloudService();
+ const delivery={ok:true,checked:'2026-02-01T00:00:00.000Z',orders:[
+   ['2026-01-03','1111111111111111',3000,[['Table lamp',1,3000]]],
+   ['2026-01-03','1111111111111111',1000,[['Cable',1,1000]]]
+ ]};
+ const fetch=Object.assign(async(url,req)=>{
+  if(url!=='/api/receipts')return service(url,req);
+  assert.equal(req.headers['X-Cove-Receipts'],'1');
+  assert.equal(Object.keys(JSON.parse(req.body)).join(),'secret');
+  assert.equal(req.redirect,'error');
+  return {ok:true,json:async()=>structuredClone(delivery)};
+ },{origin:service.origin});
+ const legacy=plan('Amazon');legacy.transactions[0].amount=30;legacy.transactions[0].date='2026-01-03';
+ const data=JSON.stringify(await Vault.seal(await Vault.create(password),legacy));
+ const local=new Map([['cove-budget-v1',data]]);
+ const d=launch(local,'#receipts',fetch);
+ await d.submit({password});
+ await d.click('cloudMenu');await d.submit({});
+ await d.click('receiptMailCheck');
+ assert.equal(d.run('state.receipts.length'),2);
+ assert.equal((await service.read()).receipts.length,2);
+ assert.equal((await service.read()).transactions.length,1);
+ assert.equal(d.run('Receipts.link(state.transactions,state.receipts).size'),1);
+ const phone=launch(new Map(),'#sync',fetch);
+ await phone.submit({password});
+ await phone.run('DeviceSync.flush()');
+ assert.equal(phone.run('state.receipts.length'),2);
+ await d.click('receiptsRemove','1');await d.submit({});await d.run('queued');await d.run('DeviceSync.flush()');
+ delivery.checked='2026-02-02T00:00:00.000Z';await d.click('receiptMailCheck');
+ assert.equal(d.run('state.receipts.length'),1);
+ assert.equal((await service.read()).receipts.length,1);
+ await phone.run('DeviceSync.flush()');
+ assert.equal(phone.run('state.receipts.length'),1);
+ assert.doesNotMatch(local.get('cove-budget-v1'),/Table lamp|Cable/);
+ const reload=launch(local,'#receipts',fetch);
+ delivery.orders.push(['2026-02-09','2222222222222222',2000,[['New item',1,2000]]]);
+ delivery.checked='2026-02-09T00:00:00.000Z';
+ await reload.submit({password});
+ for(let i=0;i<60&&reload.run('state.receipts.length')<2;i++)await new Promise(r=>setTimeout(r,20));
+ await reload.run('queued');await reload.run('DeviceSync.flush()');
+ assert.equal((await service.read()).receipts.length,2);
+ assert.equal((await service.read()).transactions.length,1);
+});
