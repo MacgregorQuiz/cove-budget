@@ -114,3 +114,40 @@ test('editing another goal or removing the pinned goal leaves unrelated records 
  assert.equal(run("state.progress.entries.length"),1);
  assert.equal(run("state.progress.entries[0].goal===second.id"),true);
 });
+test('Overview stacks net expense categories to the cent and keeps gaps distinct from zero',()=>{
+ const run=app();
+ const rows=[['2031-01-01',2.99],['2031-01-02',-2.99],['2031-01-26',49],
+  ['2031-03-01',12.12],['2031-03-01',5.56,'Social'],['2031-03-02',-0.22],
+  ['2031-03-03',-6.57,'Social'],['2031-03-02',540,'Income'],['2031-03-04',12,'Transfers'],
+  ['2031-03-04',5,'Investments'],['2031-03-10',7]]
+  .map(([date,amount,category='Dining'],id)=>({id:String(id),date,amount,category,description:category,account:'Sample'}));
+ run("today='2031-03-05';month=current='2031-03';state.transactions="+JSON.stringify(rows));
+ const series=n=>JSON.parse(run('JSON.stringify(Home.series(state.transactions,month,today,'+n+'))'));
+ const daily=series(1);
+ assert.deepEqual(daily.map(p=>p.amount),[0,17.68,17.46,10.89]);
+ for(const n of [1,3,6,12,36]){
+  const points=series(n),last=points.at(-1);
+  assert.deepEqual(Object.fromEntries(last.parts.map(p=>[p.name,p.cents])),{Social:-101,Dining:1190});
+  for(const p of points)if(p.amount!==null){
+   assert.equal(p.parts.reduce((a,v)=>a+v.cents,0),Math.round(p.amount*100));
+  }
+  if(n!==1)assert.deepEqual(points.slice(-3).map(p=>p.amount),[0,null,10.89]);
+  run("Home.act('homeRange','"+n+"')");
+  const html=run("Home.view()");
+  assert.equal((html.match(/class="plain stackHit"/g)||[]).length,n===1?3:n);
+  if(n===6){
+   const axis=html.split('class="stackDates"')[1].split('</div>')[0];
+   assert.equal((axis.match(/<small /g)||[]).length,6);
+  }
+  assert.match(html,/stackSide stackDown/);
+  assert.match(html,/stackSide stackUp/);
+  assert.match(html,/class="stackKey"/);
+  assert.ok(html.includes('background:'+run('color.Dining')));
+  assert.ok(html.includes('background:'+run('color.Social')));
+  assert.doesNotMatch(html,/NaN|Infinity|homeWash/);
+  if(n!==1)assert.match(html,/class="stackGap"/);
+ }
+ const masked=run("hidden=true;Home.view()");
+ assert.match(masked,/Chart hidden/);
+ assert.doesNotMatch(masked,/stackHit|stackTip|stackKey/);
+});

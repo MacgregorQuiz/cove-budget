@@ -242,3 +242,46 @@ button.billNotice:hover{background:#fffdfa}
  .homeNumber{font-size:36px}
  .dealTabs button{padding:8px 9px;font-size:12px}
 }
+/* Overview spending. Share the same category colours with budgets and details. */
+.stackDesc,.stackKey,.stackAmount,.stackTip>div{display:flex;align-items:center}
+.stackDesc{gap:6px 12px;flex-wrap:wrap;margin-top:15px;font-size:12px;color:var(--muted)}
+.stackDesc span:first-child{font-weight:600;color:var(--ink);margin-right:auto}
+.stackDesc .icon{height:23px;width:23px}
+.stackPlot.homePlot{min-height:184px;margin:18px 14px 0 53px;z-index:1}
+.stackGrid{position:absolute;left:0;right:0;border-top:1px solid #ecece6;pointer-events:none}
+.stackGrid.stackZero{border-color:#c9cbc5}
+.stackGrid small{position:absolute;top:0;right:calc(100% + 9px);transform:translateY(-50%);font-size:11px;color:#746f66;letter-spacing:-.02em;white-space:nowrap}
+.stackDates{position:relative;margin:10px 14px 0 53px;height:15px}
+.stackDates small{position:absolute;transform:translateX(-50%);font-size:11.5px;white-space:nowrap;color:var(--muted)}
+.stackHit.plain{position:absolute;top:0;height:100%;border:0;padding:0;min-width:0;border-radius:4px;display:block;cursor:pointer}
+.stackHit.plain:hover,.stackHit.plain:focus-visible{background:rgba(35,77,61,.045)}
+.stackHit:focus-visible{outline-offset:1px}
+.stackSide{position:absolute;left:50%;width:76%;max-width:74px;transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden}
+.stackUp{border-radius:4px 4px 0 0;flex-direction:column-reverse}
+.stackDown{border-radius:0 0 4px 4px}
+.stackSide i{flex:none;width:100%}
+.stackGap{position:absolute;left:50%;transform:translate(-50%,50%);width:52%;max-width:16px;height:3px;border-radius:2px;background:#c2c2b9}
+.stackTip{display:none;pointer-events:none;position:absolute;z-index:3;top:-8px;left:var(--at);transform:translateX(calc(-1 * var(--at)));padding:12px 14px;background:#242521;color:white;width:min(222px,100%);box-shadow:0 5px 20px #14161120;border-radius:13px;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.55}
+.stackTip>div{justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px;font-weight:550}
+.stackTip>div b{font-size:14px}
+.stackTip small{display:block;color:#deded9;margin-top:6px;border-top:1px solid #ffffff38;padding-top:6px;font-size:11.5px}
+.stackHit:focus-visible+.stackTip{display:block}
+@media(hover:hover){.stackHit:hover+.stackTip{display:block}.stackPlot:has(.stackHit:hover) .stackHit:not(:hover)+.stackTip{display:none}.stackPlot:has(.stackHit:hover) .stackHit:not(:hover) .stackSide{opacity:.68}}
+.stackAmount{gap:7px}
+.stackAmount b{margin-left:auto;font-weight:550}
+.stackKey{gap:2px 15px;flex-wrap:wrap;margin:12px 0 15px}
+.stackKey .plain{font-size:12px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;gap:6px;color:#55564e;min-height:24px;padding:0;border-radius:3px}
+.stackKey .plain:hover{color:var(--cove);text-decoration:underline;text-underline-offset:3px}
+.stackKey i,.stackAmount i{display:block;width:9px;height:9px;border-radius:3px;flex:none}
+.stackSummary{display:grid;gap:5px;font-size:14px;padding:14px 16px;background:var(--shade);border-radius:14px}
+.stackSummary strong{margin-bottom:4px}
+@media(max-width:620px){
+ .stackPlot.homePlot{min-height:165px;margin-left:42px;margin-right:12px}
+ .stackDates{margin-left:42px;margin-right:12px}
+ .stackGrid small,.stackDates small{font-size:10px}
+ .stackGrid small{right:calc(100% + 6px)}
+ .stackDesc{gap:3px 7px;margin-top:11px;font-size:11.5px}
+ .stackDesc span:nth-child(2){order:3;flex-basis:100%}
+ .stackKey{column-gap:12px;margin:10px 0}
+ .stackKey .plain{font-size:11.5px;min-height:26px}
+}
