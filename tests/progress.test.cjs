@@ -65,9 +65,10 @@ test('progress validation checks dates, identifiers, monetary fields and duplica
   assert.throws(()=>Progress.validate({...Progress.blank(),weeks}));
  assert.throws(()=>Progress.validate({...Progress.blank(),entries:[{id:'<',date:'2031-01-06',goal:'a',amount:5}]}));
 });
-function app(){
- const e={addEventListener(){},querySelector(){return e},querySelectorAll(){return []},close(){},scrollIntoView(){}};
+function app(storage){
+ const e={addEventListener(){},querySelector(){return e},querySelectorAll(){return []},showModal(){},close(){},scrollIntoView(){}};
  const c=vm.createContext({document:e,window:{scrollTo(){}},crypto:require('node:crypto').webcrypto,location:{hash:''},TextEncoder,TextDecoder});
+ if(storage)c.localStorage=storage;
  const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
  for(const [,src] of html.matchAll(/<script defer src="([^"]+)"/g))vm.runInContext(fs.readFileSync(require.resolve('../'+src),'utf8'),c);
  vm.runInContext(`function sample(){
@@ -199,4 +200,68 @@ test('full months include late rent, and the planned comparison replaces housing
  assert.equal(run('JSON.stringify(state)'),original);
  const hidden=run("Home.act('homeHousing','plan');hidden=true;Home.view()");
  assert.doesNotMatch(hidden,/housingChoice|stackHit|monthPreview|stackTip|stackKey/);
+});
+
+test('Overview switches between cumulative and daily net bars without changing the month or the plan',()=>{
+ const run=app();
+ const rows=[['02-01',120],['03-01',20.12],['03-01',4.98,'Social'],['03-01',-2.11],
+  ['03-02',300,'Income'],['03-02',150,'Transfers'],['03-02',75,'Investments'],
+  ['03-03',-18.01],['03-03',1,'Social'],['03-04',8.36],['03-04',-8.36],
+  ['03-05',7.73,'Housing'],['03-07',500]]
+  .map(([d,amount,category='Dining'],id)=>({id:String(id),date:'2031-'+d,amount,category,description:category,account:'Sample'}));
+ run("today='2031-03-06';month=current='2031-03';state.budgets.Housing=800;state.transactions="+JSON.stringify(rows));
+ const before=run('JSON.stringify(state)');
+ const chart=()=>run("Home.view()").split('class="homeRanges"')[0];
+ const bars=html=>Array.from(html.matchAll(/class="plain stackHit"[^>]*aria-label="([^"]+)"/g),m=>m[1]);
+ const running=chart();
+ assert.match(running,/data-val="running" aria-pressed="true"/);
+ assert.deepEqual(bars(running).map(s=>s.split(' · ')[1]),['$22.99','$22.99','$5.98','$5.98','$13.71']);
+ run("Home.act('homeMode','daily')");
+ const daily=chart();
+ assert.match(daily,/data-val="daily" aria-pressed="true"/);
+ assert.equal(daily.split('class="stackDesc"')[0],running.split('class="stackDesc"')[0]);
+ assert.deepEqual(bars(daily),['Mar 1 · $22.99 · Dining $18.01 · Social $4.98','Mar 2 · $0.00',
+  'Mar 3 · -$17.01 · Dining -$18.01 · Social $1.00','Mar 4 · $0.00','Mar 5 · $7.73 · Housing $7.73']);
+ assert.match(daily,/stackSide stackDown/);
+ assert.doesNotMatch(daily,/stackGap|Housing · plan|NaN|Infinity/);
+ const detail=run("let body='';modal=(t,b)=>{body=b};Home.act('homePoint','2031-03-03');body");
+ assert.match(detail,/Daily net spend · -\$17\.01/);
+ assert.match(detail,/Month to date · \$5\.98/);
+ assert.match(detail,/2 entries/);
+ assert.doesNotMatch(detail,/\$4\.98/);
+ const zero=run("Home.act('homePoint','2031-03-02');body");
+ assert.match(zero,/Daily net spend · \$0\.00/);
+ assert.match(zero,/0 entries/);
+ assert.doesNotMatch(zero,/Income|Transfers|Investments/);
+ const monthly=run("Home.act('homeRange','3');Home.view()");
+ assert.doesNotMatch(monthly,/homeMode/);
+ assert.match(monthly,/Housing · plan/);
+ run("Home.act('homeRange','1')");
+ assert.equal(chart(),daily);
+ run("Home.act('homeMode','running')");
+ assert.equal(chart(),running);
+ assert.equal(run('JSON.stringify(state)'),before);
+ assert.doesNotMatch(run('hidden=true;Home.view()'),/homeMode|stackHit|stackTip/);
+});
+
+test('the 1M view remembers the choice locally and still switches when storage is blocked',()=>{
+ const saved=new Map(),storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
+ app(storage)("Home.act('homeMode','daily')");
+ assert.match(app(storage)('Home.view()'),/data-val="daily" aria-pressed="true"/);
+ const blocked=()=>{throw Error('Storage unavailable')};
+ const run=app({getItem:blocked,setItem:blocked});
+ assert.match(run("Home.act('homeMode','daily');Home.view()"),/data-val="daily" aria-pressed="true"/);
+});
+
+test('a refund that clears the balance still shows on its day, including leap day',()=>{
+ const run=app();
+ run(`today='2032-03-01';current='2032-03';month='2032-02';
+  state.transactions=[12.34,-12.34].map((amount,i)=>({date:'2032-02-'+(28+i),amount,category:'Dining',description:'Sample',id:String(i),account:'X'}));
+  Home.act('homeMode','daily')`);
+ const html=run('Home.view()');
+ assert.equal((html.match(/class="plain stackHit"/g)||[]).length,29);
+ assert.match(html,/Feb 29 · -\$12\.34 · Dining -\$12\.34/);
+ assert.match(html,/class="homeNumber">\$0\.00/);
+ assert.match(run("Home.act('homeMode','running');Home.view()"),/Feb 29 · \$0\.00"/);
+ assert.doesNotMatch(run("month='2032-01';Home.view()"),/homeMode|stackHit|stackTip/);
 });

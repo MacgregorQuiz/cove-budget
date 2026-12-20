@@ -243,7 +243,7 @@ button.billNotice:hover{background:#fffdfa}
  .dealTabs button{padding:8px 9px;font-size:12px}
 }
 /* Overview spending. Share the same category colours with budgets and details. */
-.stackDesc,.stackKey,.stackAmount,.stackPeriod,.housingChoice,.housingChoice>div{display:flex;align-items:center}
+.stackDesc,.stackKey,.stackAmount,.stackPeriod,.housingChoice,.chartChoice{display:flex;align-items:center}
 .stackDesc{gap:6px 12px;flex-wrap:wrap;margin-top:15px;font-size:12px;color:var(--muted)}
 .stackDesc>span:first-child{font-weight:600;color:var(--ink);margin-right:auto}
 .stackDesc .icon{height:23px;width:23px}
@@ -263,10 +263,15 @@ button.billNotice:hover{background:#fffdfa}
 .stackSide i:hover{filter:brightness(1.08);box-shadow:inset 0 0 0 1px #ffffffb5}
 .stackGap{position:absolute;left:50%;transform:translate(-50%,50%);width:52%;max-width:16px;height:3px;border-radius:2px;background:#c2c2b9}
 .housingChoice{gap:9px;color:#4d5a55;font-weight:550}
-.housingChoice>div{padding:3px;background:#eff3f1;border-radius:24px;box-shadow:inset 0 1px 2px #16392e0b}
-.housingChoice button{font-size:12px;line-height:1.15;min-height:27px;color:#52635c;background:transparent;border:0;border-radius:20px;padding:5px 11px}
-.housingChoice button[aria-pressed=true]{background:white;color:#124d40;box-shadow:0 1px 4px #16392e20,0 0 0 1px #23463708}
-.housingChoice button:focus-visible{outline-offset:1px}
+.chartChoice{padding:3px;background:#eff3f1;border-radius:24px;box-shadow:inset 0 1px 2px #16392e0b}
+.chartChoice button{font-size:12px;line-height:1.15;min-height:27px;color:#52635c;background:transparent;border:0;border-radius:20px;padding:5px 11px}
+.chartChoice button[aria-pressed=true]{background:white;color:#124d40;box-shadow:0 1px 4px #16392e20,0 0 0 1px #23463708}
+.chartChoice button:focus-visible{outline-offset:1px}
+.dayChoice{margin-right:auto}
+.dayChoice button{min-height:34px;font-size:13px;padding-inline:15px;font-weight:550}
+@container (max-width:360px){
+ .dayChoice button{font-size:12px;padding-inline:9px}
+}
 .stackTip,dialog:has(.monthPreview),dialog:has(.stackSummary){
  background:linear-gradient(145deg,#fff 0%,#f4faf8 78%,#fbfcfb);
  border:1px solid #fffe;box-shadow:0 10px 28px #102e2721,0 2px 7px #153e3012,0 0 0 1px #1a423813,inset 0 1px 1px #fff;

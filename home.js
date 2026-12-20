@@ -1,7 +1,10 @@
 // Home chart. The selected month is always the headline, regardless of chart zoom.
 (() => {
  'use strict';
- let zoom=1, usePlan=true;
+ const modeKey='cove-overview-day-mode';
+ let zoom=1, usePlan=true, dayMode='running';
+ try{if(globalThis.localStorage?.getItem(modeKey)==='daily')dayMode='daily'}catch{}
+ const dailyNet=()=>zoom===1&&dayMode==='daily';
  // Accumulate cents for both the headline and the category stacks. A missing
  // month is distinct from one with records but no net spend before the cutoff.
  const series=(transactions,m,date,span)=>{
@@ -23,8 +26,19 @@
   const mean=d=>prior.length?Math.round(prior.reduce((sum,k)=>sum+net(k,d),0)/prior.length)/100:null;
   function point(key,k,d,average){
    const values=buckets.get(k);
-   const parts=expenses.map(name=>({name,cents:values?.get(name)?.[d]||0})).filter(p=>p.cents);
-   return {key,amount:values?net(k,d)/100:null,parts,average,count:prior.length,
+   // Keep both views in cents. A credit can completely cancel a category,
+   // so take differences before dropping categories with a zero balance.
+   const parts=[],dayParts=[];
+   for(const name of expenses){
+    const days=values?.get(name);
+    if(!days)continue;
+    if(days[d])parts.push({name,cents:days[d]});
+    if(span===1&&d){
+     const cents=days[d]-days[d-1];
+     if(cents)dayParts.push({name,cents});
+    }
+   }
+   return {key,amount:values?net(k,d)/100:null,parts,dayParts,average,count:prior.length,
     housing:values?.get('Housing')?.[d]??null};
   }
   if(span!==1){
@@ -43,15 +57,16 @@
  };
  // A plan comparison is a view only. Replace the entire Housing component
  // once, preserving the recorded total and even a recorded zero for inspection.
- function comparison(points,housingCents,daily){
+ function comparison(points,housingCents,daily,mode='running'){
   const weights=new Map();
   const bars=points.map(p=>{
    const planned=!daily&&housingCents>0&&p.amount!==null;
-   const parts=planned?[{name:'Housing',cents:housingCents},...p.parts.filter(v=>v.name!=='Housing')]:p.parts.slice();
+   const recorded=daily&&mode==='daily'?p.dayParts:p.parts;
+   const parts=planned?[{name:'Housing',cents:housingCents},...p.parts.filter(v=>v.name!=='Housing')]:recorded.slice();
    const total=p.amount===null?null:parts.reduce((n,v)=>n+v.cents,0)/100;
-   for(const {name,cents} of parts){
-    // Daily samples are cumulative. Use the peak to avoid counting a
-    // purchase repeatedly just because it happened early in the month.
+   // Use the same peak balances for both daily views so the stack order
+   // stays fixed when switching. Monthly comparisons use the displayed bars.
+   for(const {name,cents} of daily?p.parts:parts){
     const prev=weights.get(name)||0;
     weights.set(name,daily?Math.max(prev,cents):prev+cents);
    }
@@ -65,7 +80,7 @@
  }
  const housingPlan=()=>Math.round((state.budgets.Housing||0)*100);
  const chartData=()=>comparison(series(state.transactions,month,today,zoom).filter(p=>p.key),
-   usePlan?housingPlan():0,zoom===1);
+   usePlan?housingPlan():0,zoom===1,dayMode);
  const caption=(key,long=false)=>key.length===7?mName(key,!long):new Date(key+'T12:00').toLocaleString('en-US',{month:'short',day:'numeric'});
  const dot=name=>'<i aria-hidden="true" style="background:'+color[name]+'"></i>';
  const label=(name,planned)=>name==='Housing'&&planned?'Housing · plan':name;
@@ -130,7 +145,8 @@
    const title=zoom===1?caption(key):caption(key).slice(0,3)+(showYear?' ’'+key.slice(2,4):'');
    return `<small style="left:${index(i)}%">${title}</small>`
   }).join('');
-  return `<div class="homePlot stackPlot" role="group" aria-label="${zoom===1?'Running daily':'Monthly'} spending by category">
+  const description=zoom!==1?'Monthly spending':dailyNet()?'Daily net spend':'Running total by day';
+  return `<div class="homePlot stackPlot" role="group" aria-label="${description} by category">
    ${ticks.join('')}${columns}
   </div>
   <div class="stackDates" aria-hidden="true">${labels}</div>
@@ -148,12 +164,19 @@
    row.classList.toggle('inspect',row.dataset.name===slice.dataset.slice);
   }
  });
+ function chartControls(){
+  if(zoom===1)return `<div class="chartChoice dayChoice" role="group" aria-label="Spending by day">
+   <button type="button" data-act="homeMode" data-val="running" aria-pressed="${dayMode==='running'}">Running total</button>
+   <button type="button" data-act="homeMode" data-val="daily" aria-pressed="${dayMode==='daily'}">Daily net spend</button>
+  </div>`;
+  return '<span>Monthly comparison</span>'+housingSwitch();
+ }
  function housingSwitch(){
   const cents=housingPlan();
-  if(zoom===1||!cents)return '';
+  if(!cents)return '';
   const value=money(cents/100,cents%100!==0);
   return `<div class="housingChoice" role="group" aria-label="Housing in monthly bars">
-   <span>Housing</span><div>
+   <span>Housing</span><div class="chartChoice">
     <button type="button" data-act="homeHousing" data-val="plan" aria-pressed="${usePlan}">Plan ${value}</button>
     <button type="button" data-act="homeHousing" data-val="recorded" aria-pressed="${!usePlan}">Recorded</button>
    </div>
@@ -169,7 +192,7 @@
    <div class="row plotTop"><div class="inline"><h2>${zoom>1?'Recorded spending':'Spending'}</h2>${iconBtn('hide',hidden?'hide':'eye','Toggle chart amounts')}</div>${btn('detail','Explore'+ic('arrow',15),'','link')}</div>
    <div class="homeNumber">${hidden?'••••••':last.amount===null?'—':money(last.amount,true)}</div>
    <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':month>current?'No expenses recorded yet':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0&&!cov.partial?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. ${money(last.average,true)} avg. · ${subtitle}`}</div>
-   ${known&&!hidden?`<div class="stackDesc"><span>${zoom===1?'Running total by day':'Monthly comparison'}</span>${housingSwitch()}${iconBtn('homeExplain','info','How the chart works')}</div>${bars(data)}`:`<div class="homeBlank">${hidden?'Chart hidden':btn('import','Import a statement to begin','upload')}</div>`}
+   ${known&&!hidden?`<div class="stackDesc">${chartControls()}${iconBtn('homeExplain','info','How the chart works')}</div>${bars(data)}`:`<div class="homeBlank">${hidden?'Chart hidden':btn('import','Import a statement to begin','upload')}</div>`}
    <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${zoom===n}">${l}</button>`).join('')}</div>${!hidden&&month===current&&cov.previous?btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous):''}</div>
   </section>`
  }
@@ -199,13 +222,21 @@
   </div>`);
  }
  function act(a,v){
-  if((a==='homeRange'&&[1,3,6,12,36].includes(+v))||(a==='homeHousing'&&['plan','recorded'].includes(v))){
+  if((a==='homeRange'&&[1,3,6,12,36].includes(+v))||
+     (a==='homeHousing'&&['plan','recorded'].includes(v))||
+     (a==='homeMode'&&zoom===1&&['running','daily'].includes(v))){
    if(a==='homeRange')zoom=+v;
-   else usePlan=v==='plan';
+   else if(a==='homeHousing')usePlan=v==='plan';
+   else{
+    dayMode=v;
+    try{globalThis.localStorage?.setItem(modeKey,v)}catch{} // Still works in memory when storage is blocked.
+   }
    $('.spendColumn').innerHTML=stackedChart();
    $(`[data-act="${a}"][aria-pressed=true]`)?.focus?.({preventScroll:true})
+   return;
   }
-  if(a==='homeExplain')modal('Reading the chart',`<p>The headline shows recorded spending. For an open month, its average compares earlier months through the same day as the most recent expense. In 1M, the bars show the running total through each day.</p>
+  if(a==='homeExplain')modal('Reading the chart',`<p>The headline shows the selected month’s recorded spending. For an open month, the average compares earlier months through the same day as the most recent expense.</p>
+   <p>In 1M, <b>Running total</b> adds up spending from the first of the month through each day. <b>Daily net spend</b> shows that day’s purchases less refunds. Both exclude income, transfers and investments.</p>
    <p>Monthly bars include all recorded days in earlier months. Housing sits at the base. The other colours keep the same order across the range, with larger categories first. Credits extend below zero. A dash marks a month without expense records.</p>
    ${housingPlan()?`<p><b>Plan</b> uses your current Housing budget once in each month with expenses. It replaces recorded housing for comparison only. <b>Recorded</b> uses the actual charges and credits. Neither changes your transactions, averages or budget.</p>`:''}
    <p>Select a bar for the full breakdown. Select a category to explore its recorded transactions.</p>`);
@@ -220,8 +251,10 @@
    if(!item)return;
    if(v.length===7){monthDetails(item);return}
    const rows=state.transactions.filter(t=>t.date===v&&expenses.includes(t.category));
-   const summary=item.parts.length?`<div class="stackSummary"><strong>Month to date · ${money(item.amount,true)}</strong>${breakdown(ranked(item.parts))}</div>`:'';
-   modal(dateLabel(v),`${summary}<p>${money(sum(rows),true)} recorded that day · ${rows.length} ${rows.length===1?'entry':'entries'}</p>${table(rows)}`,null,true)
+   const heading=dailyNet()?'Daily net spend':'Month to date';
+   const summary=`<div class="stackSummary"><strong>${heading} · ${money(item.total,true)}</strong>${breakdown(ranked(item.parts))}</div>`;
+   const context=dailyNet()?'Month to date · '+money(item.amount,true):money(sum(rows),true)+' recorded that day';
+   modal(dateLabel(v),`${summary}<p>${context} · ${rows.length} ${rows.length===1?'entry':'entries'}</p>${table(rows)}`,null,true)
   }
  }
  globalThis.Home={view,act,series,comparison};

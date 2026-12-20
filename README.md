@@ -40,6 +40,8 @@ The standalone receiver under connector runs as a separate Vercel project. Copy 
 
 **Overview** shows spending over time, the remaining monthly budget and category limits. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity.
 
+In **1M**, choose **Running total** to see spending from the start of the month through each day, or **Daily net spend** to see each day’s purchases less refunds. Both exclude income, transfers and investments. The headline and comparison stay monthly. Select a bar to see that day’s entries and both totals. Cove remembers the choice in this browser when local storage is available.
+
 **Deals** (or #deals) matches an offer list to merchants, categories and card labels on this device using the previous three calendar months. Open a suggestion to review the matching records and eligibility rules. **Bills worth checking** can flag increased charges or multiple gym providers. Review the records before assuming a price increase or duplicate subscription.
 
 **PRESTO Perks** requests a public list of featured offers from /api/perks, cached for up to an hour. No transactions, account names or search terms are sent for matching. Other listings are curated with a review date and links to check current terms. Store dates, card eligibility and enrolment requirements can vary.
