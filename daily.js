@@ -63,6 +63,8 @@
  function status(){
   const d=state.daily;
   const held=state.inbox.held.length;
+  if(Passcode.enabled()&&DeviceSync.linked()&&!ui.error&&!ui.names.length&&!held)
+   return btn('nav',esc(BankFeed.status()),'refresh','link','Inbox');
   const name=ui.error?'Check sync':ui.names.length?'Match accounts':held?`${held} to review`:
    ui.busy?'Checking…':!d.pair?'Connect Grok':d.report?'Daily inbox · '+dateLabel(d.report):d.tested?'Test received':'Awaiting Grok';
   return btn('nav',esc(name),'refresh','link','Inbox');
@@ -210,7 +212,7 @@
  async function copy(kind){
   const p=state.daily.pair;
   if(!p||failedSave)return;
-  const value=kind==='key'?'Bearer cove_'+p.write:kind==='url'?endpoint:kind==='header'?'Authorization':setupMessage;
+  const value=kind==='webhook'?endpoint.replace('/mcp','/purchases'):kind==='key'?'Bearer cove_'+p.write:kind==='url'?endpoint:kind==='header'?'Authorization':setupMessage;
   try{await navigator.clipboard.writeText(value);toast(kind==='key'?'Copied. Paste only in the Authorization value field.':'Copied')}
   catch{
    if(kind==='key')return toast('Copy failed. Allow clipboard access for Cove and try again.');
@@ -228,6 +230,8 @@
  function view(){
   const {pair:p,tested,report,last}=state.daily;
   const {held,balances,aliases}=state.inbox;
+  const direct=Passcode.enabled()&&DeviceSync.linked();
+  const optional=direct&&!ui.error&&!ui.names.length;
   const checking=ui.busy;
   const clip=(title,id)=>btn('dailyCopy',title,'','pill',id);
   const setup=`<div class="dailySteps">
@@ -248,26 +252,33 @@
     <p>After the test, select <b>Check now</b> above. Look for <b>Test received</b>. Match your accounts when the first daily report arrives.</p>
    </div></div></div>`;
   return `<div class="dailyGrid"><div class="dailyColumn">
+   ${BankFeed.panel()}
+   ${optional?'<details class="optionalInbox"><summary>Optional Grok connector</summary><p>MoneyBOT delivers directly. You can skip this separate setup.</p>':''}
    <section class="dailyHero"><small>${p?'TD + Amex · '+(report?'Report received':tested?'Test received':'Awaiting Grok'):'TD + Amex · Nightly updates'}</small>
     <h2>${!p?'Connect Grok Bot':ui.names.length?'Match your accounts':report?'Activity for '+dateLabel(report):tested?'Connection verified':'Ready to pair'}</h2>
     <p>${!p?'Send new activity directly from your Grok routine. Unlock your saved plan to sync it. No email search or bank login in Cove.':ui.names.length?'Choose which Cove account goes with each incoming nickname.':report?esc(last):tested?'Your test arrived without account data. Confirm the routine in Grok while Cove waits for the first daily report.':'Your upload key is ready. Add Cove in Grok Bot’s desktop settings, then send the test message below.'}</p>
     ${!handle?btn('protect','Save this plan first','lock'):failedSave?'<p>Save failed. Export an encrypted backup before continuing.</p>':checking?'<span role="status">Working…</span>':p?`${ui.names.length?btn('dailyMap','Match accounts','user'):btn('dailyCheck','Check now','refresh')}${ui.checked?' <small>Checked at '+esc(ui.checked)+' ET</small>':''}`:btn('dailyConnect','Create upload key','lock')}
    </section>
+   ${optional?'</details>':''}
    ${ui.error?`<div class="notice" role="alert">${esc(ui.error)}</div>`:''}
    ${held.length?`<section><h2>Review · ${held.length}</h2><p>These entries stay out of your budget until you confirm them.</p>${held.slice(0,30).map(({id,reason,row:r})=>btn('dailyReview',`<span class="grow"><strong>${esc(r.description)}</strong><small>${esc(reason)}</small><small>${esc(r.account)} · ${dateLabel(r.date)}</small></span><b>${hidden?'••••':money(r.amount,true)}</b>${ic('right')}`,'','plain dailyEntry',id)).join('')}</section>`:''}
    ${balances.length?`<section><h2>Reported balances</h2><p>Positive credit card balances show amounts owed. These snapshots stay separate from spending and net worth.</p>
      ${balances.map(b=>`<div class="row dailyEntry"><span class="grow"><b>${esc(b.account)}</b><small>${dateLabel(b.date)}</small></span><b>${hidden?'••••':money(b.balance,true)}</b></div>`).join('')}</section>`:''}
-   ${p&&handle&&!failedSave?`<section>${report||tested?`<details><summary>Connector setup</summary>${setup}</details>`:`<h2>One-time setup</h2>${setup}`}</section>`:''}
+   ${p&&handle&&!failedSave?`<section><details><summary>Optional direct delivery</summary>
+    <p>For a bot that supports HTTPS POST, use your upload authorization header and the same CAD report fields as the Cove connector. Send a test with <code>{"test":true}</code>.</p>
+    <div class="dailyField"><div><small>Webhook URL</small><code>https://cove-daily-mtkboo.vercel.app/api/purchases</code></div>${clip('Copy webhook','webhook')}</div>
+    ${setup}</details></section>`:''}
   </div><div class="dailyColumn">
    <section><h2>What gets added</h2>
    <p>Recognized posted purchases and refunds in CAD sync when you unlock Cove. Pending items wait until Grok reports them as posted.</p>
    <p>Unusual charges, possible overlaps, payments, transfers, deposits and amounts over $100 go to review. Exact repeats are skipped.</p>
    ${p?`<small>Accepting new postings from ${dateLabel(p.since)}</small>`:''}</section>
    ${aliases.length?`<section><h2>Account matches</h2>${aliases.map(a=>`<p>${esc(a.name)} → ${esc(a.account)}</p>`).join('')}</section>`:''}
-   <section><h2>Private delivery</h2><p>The connector can send reports only. The receiving service processes them over HTTPS and encrypts them before storage. Your decryption key stays in your saved plan.</p>
-   <p>Cove removes queued reports after saving. Uncollected reports expire after about 14 days. Open this browser regularly and keep an encrypted backup.</p>
-   ${p&&handle&&!checking?btn('dailyDisconnect','Disconnect Grok','','link bad'):''}</section>
+   <section><h2>Private delivery</h2><p>The sender can upload reports only. Cove encrypts them before storage.</p>
+   ${direct?'<p>Direct reports stay in private storage for up to 30 days. Pausing imports leaves the nightly sender running.</p>':''}
+   ${!direct||p?'<p>The optional connector removes queued reports after saving. Its uncollected reports expire after about 14 days.</p>':''}
+   ${p&&handle&&!checking?btn('dailyDisconnect',direct?'Disconnect optional connector':'Disconnect Grok','','link bad'):''}</section>
    </div></div>`;
  }
- globalThis.Daily={blank,validate,view,act,sync,start,status,generate,openPacket,busy:()=>ui.busy,reset:()=>{ui=session()}};
+ globalThis.Daily={blank,validate,view,act,sync,start,status,generate,openPacket,busy:()=>ui.busy,reset:()=>{ui=session();BankFeed.reset()}};
 })();

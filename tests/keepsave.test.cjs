@@ -28,6 +28,7 @@ function launch(store, hash = '', fetch) {
   const location = { origin:fetch?.origin, hash, pathname: '/', search: '', reload() { this.reloaded = true; } };
   const context = vm.createContext({
     crypto, TextEncoder, TextDecoder, structuredClone, atob, btoa, fetch, AbortSignal,
+    isSecureContext:!!fetch?.secure,
     clearTimeout() {}, setTimeout() {}, window: { scrollTo() {} },
     location, history: { replaceState(_, title, url) { location.hash = url.slice(url.indexOf('#')); } },
     document: { querySelector: get, addEventListener(name, callback) { events.set(name, callback); } },
@@ -369,6 +370,54 @@ async function edit(browser,cat,n){
  browser.run('state.budgets['+JSON.stringify(cat)+']='+n+';save()');
  await browser.run('queued');
 }
+test('a fresh mobile browser discovers the private plan, sets a PIN once and reopens using six digits',async()=>{
+ const {service}=await devices();
+ const pin='036915',store=new Map();
+ let registration;
+ const fetch=async(url,options)=>{
+  if(url==='/api/plan')return service(url,options);
+  if(url!=='/api/bridge')return {ok:false,status:404};
+  assert.equal(options.headers['X-Cove-Bridge'],'1');
+  assert.equal(options.redirect,'error');
+  const b=JSON.parse(options.body);
+  assert.ok(!('pin' in b||'password' in b));
+  const ok=v=>({ok:true,json:async()=>({ok:true,...v})});
+  if(b.action==='status')return ok({exists:true,pin:!!registration});
+  if(b.action==='enroll'){registration=b;return ok({})}
+  if(b.action==='reports')return ok({checked:'',reports:[]});
+  if(b.action==='unlock'&&registration?.proof===b.proof)return ok({wrapped:registration.wrapped});
+  return {ok:false,status:401,json:async()=>({ok:false})};
+ };
+ fetch.origin=service.origin;fetch.secure=true;
+ const boot=async(map,hash='')=>{
+  const client=launch(map,hash,fetch);
+  await new Promise(resolve=>setImmediate(resolve));
+  return client;
+ };
+ const first=await boot(store);
+ assert.match(first.dialog.innerHTML,/Set your passcode/);
+ await first.submit({password,pin,confirm:'1234'},/don’t match/);
+ assert.equal(store.size,0);
+ await first.submit({password,pin,confirm:pin});
+ assert.equal(first.run('state.transactions.length'),1);
+ assert.equal(first.run('DeviceSync.ready() && DeviceSync.linked()'),true);
+ const other=new Map();
+ const phone=await boot(other,'#sync');
+ assert.match(phone.dialog.innerHTML,/Unlock Cove/);
+ assert.match(phone.dialog.innerHTML,/inputmode="numeric"/);
+ assert.doesNotMatch(phone.dialog.innerHTML,/name="password"/);
+ await phone.submit({pin:'000001'},/Incorrect passcode/);
+ assert.equal(other.size,0);
+ await phone.submit({pin});
+ assert.equal(phone.run('state.transactions[0].description'),'Sample card purchase');
+ assert.equal(phone.run('DeviceSync.ready()'),true);
+ await edit(phone,'Dining',71);
+ await phone.run('DeviceSync.flush()');
+ const restart=await boot(store);
+ await restart.submit({pin});
+ assert.equal(restart.run('state.budgets.Dining'),71);
+ assert.equal(restart.run('DeviceSync.trusted()'),false);
+});
 test('two devices sync edits, resolve lost responses and retry offline saves after restart',async()=>{
  const {desktop,phone,service,phoneStore}=await devices();
  await edit(phone,'Dining',122);

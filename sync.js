@@ -13,14 +13,24 @@
   const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Cove-Sync':'1'},
    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000),body:JSON.stringify(body)});
   if(!r.ok)throw Object.assign(Error('Sync unavailable'),{status:r.status});
-  const out=await r.json();
+  const out=await r.json().catch(()=>{throw Object.assign(Error('Expected an authenticated response'),{status:401})});
   if(out?.ok!==true||typeof out.rev!=='string'||out.rev.length>256||
     (body.action==='write'&&!out.rev)||(out.unchanged&&(!out.rev||body.rev!==out.rev)))throw Error('Invalid response');
   return out;
  };
  const read=rev=>request({action:'read',rev});
  const failure=e=>e?.status===413?'Plan too large for sync. Export a backup.':
-  e?.status===403?'Check your Vercel sign-in and reopen Cove.':'Sync paused. Check your connection or reopen Cove to sign in.';
+  e?.status===400?'Cove could not validate the saved revision. Keep your copy and retry.':
+  e?.status===409?'Another copy changed. Checking for edits before retrying.':
+  e?.name==='OperationError'||e?.message==='Different plan key.'?'The cloud plan uses another password. Keep this device’s backup and open the correct synced plan.':
+  e?.status===403||e?.status===401?'Session expired or plan access changed. Reopen Cove and check your Vercel sign-in.':
+  e?.status===503?'Cloud storage is unavailable. Your encrypted copy stays here and Cove will retry.':
+  e?.name==='TimeoutError'?'Sync timed out. Changes are saved here and will retry automatically.':
+  e?.status?'Sync service returned '+e.status+'. Your local edits are safe. Cove will retry.':
+  'Cove could not reach your private plan. Reopen the site to refresh your Vercel sign-in. Saved edits will retry.';
+ async function readCloud(){
+  try{return await read('')}catch(e){throw Error(failure(e))}
+ }
  function status(){
   const c=current;
   if(failedSave)return 'Local save failed';
@@ -154,7 +164,10 @@
  async function openSession(){
   const c=current;
   if(c&&!await flush())return;
-  if(!preparing&&(!c||active(c))){await Daily.start();if(c&&active(c))void ReceiptMail.check();}
+  if(!preparing&&(!c||active(c))){
+   await Daily.start();
+   if(c&&active(c)){await BankFeed.check();if(active(c))void ReceiptMail.check()}
+  }
  }
  async function receiptBatch(){
   const c=current;
@@ -165,7 +178,9 @@
   return res.json();
  }
  function tick(){
-  if(active(current)&&!dialog.open&&!document.hidden&&!pendingSaves&&!Daily.busy()&&!current.conflict)void flush().then(ok=>{if(ok)void ReceiptMail.check()});
+  if(active(current)&&!dialog.open&&!document.hidden&&!pendingSaves&&!Daily.busy()&&!current.conflict)void flush().then(async ok=>{
+   if(ok){await BankFeed.check();void ReceiptMail.check()}
+  });
  }
  for(const name of ['focus','online','pageshow'])globalThis.addEventListener?.(name,tick);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(current?.dirty)void flush()}else tick()});
@@ -182,6 +197,7 @@
   trusted=false;trustError=false;resetLock();
  }
  function trustChoice(checked=true){
+  if(Passcode.enabled())return '';
   return '<label class="syncChoice"><input type="checkbox" name="trust" '+(checked?'checked':'')+'><span><b>Remember this private device</b><small>Anyone with access to this browser can open your budget. Lock now removes quick access.</small></span></label>';
  }
  function promoteTrust(){
@@ -270,13 +286,13 @@
   if(!current){setup();return}
   const c=current;
   const info=c.conflict?'Two devices changed the same part of the plan. Choose the version to use. Cove saves the other version under My plan → Open previous encrypted plan.':
-   c.error|| (c.dirty?'Your changes are saved here. Sync will retry automatically.':'Changes save automatically. On your other device, choose Open synced plan and use your Cove password once.');
+   c.error|| (c.dirty?'Your changes are saved here. Sync will retry automatically.':Passcode.enabled()?'Changes save automatically. Your passcode unlocks this plan on your other devices.':'Changes save automatically. On your other device, choose Open synced plan and use your Cove password once.');
   modal('Device sync',intro(esc(info))+
    (trustError?'<p class="error">This browser could not keep the key. Use a regular browser window with site storage enabled.</p>':'')+
    (c.conflict?'<div class="choices">'+btn('cloudOther','Use synced version','refresh')+btn('cloudMine','Use this device’s version','lock')+btn('export','Export local backup','down')+'</div>':
     '<p>'+esc(status())+(c.checked?' · Last checked '+new Date(c.checked).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}):'')+'</p>'+
-    '<div class="choices">'+btn('cloudNow','Sync now','refresh')+(trusted?btn('cloudForget','Stop remembering this device','lock'):btn('cloudTrust','Remember this device','lock'))+'</div>')+
-   '<p>Keep your Cove password for new devices. Devices sync while Cove is open and when you return.</p>');
+    '<div class="choices">'+btn('cloudNow','Sync now','refresh')+(Passcode.enabled()?btn('pinSettings','Set or change passcode','lock'):trusted?btn('cloudForget','Stop remembering this device','lock'):btn('cloudTrust','Remember this device','lock'))+'</div>')+
+   '<p>Open cove-budget.vercel.app on your other device. Keep your original password for recovery.</p>');
  }
  async function act(a){
   if(a==='cloudMenu')return menu();
@@ -320,5 +336,6 @@
  }
  globalThis.DeviceSync=Object.freeze({start,openSession,receiptBatch,saved,wrap,writing,flush,confirmDelivery,
   remember,forget,trustChoice,trusted:()=>trusted,linked:()=>!!current,
+  readCloud,bankReports:()=>clean(current)?Passcode.api('reports',{secret:current.secret}):Promise.reject(Error('Sync first')),
   ready:()=>!preparing&&(!current||clean(current)),hosted,badge,boot,setup,join,menu,act,paint});
 })();

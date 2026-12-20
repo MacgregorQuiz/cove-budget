@@ -50,7 +50,7 @@
    <h1>${locked?'Your plan is locked':'Open your budget'}</h1>
    <p>${locked?'Unlock the encrypted plan saved in this browser to see your own transactions and budgets.':'Open your synced plan to see the same budget on your phone and computer. You can also start with a file.'}</p>
    <div class="welcomeOptions">${DeviceSync.hosted()?btn('cloudJoin','Open synced plan','refresh',locked?'':'primary'):''}${locked?btn('unlock','Unlock my plan','lock','primary'):''}${btn('open',locked?'Open another plan file':'Open plan file','upload',locked||DeviceSync.hosted()?'':'primary')}${locked&&previous()?btn('previous','Open previous encrypted plan','back','link'):''}${!locked?btn('import','Import statements','Transactions')+btn('fresh','Start an empty plan','plus','link'):''}</div>
-   <small>${ic('info',15)} After saving a plan, you can connect a daily TD and Amex report under My plan → Daily inbox.</small>
+   <small id="startState">${ic('info',15)} Open your existing plan to keep your phone and computer in sync.</small>
    </section></div>`;
   $('footer').innerHTML=''
  }

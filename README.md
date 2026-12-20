@@ -5,10 +5,10 @@ A Canadian-dollar spending and savings planner that runs in the browser. The hos
 ## Sync your phone and computer
 
 1. On the computer with the latest daily reports, open [Device sync](https://cove-budget.vercel.app/#sync), unlock the saved plan and choose **Start sync**. Wait for **Synced**.
-2. On your phone, open the same link or choose **Open synced plan** in the installed app. Enter the computer’s Cove password once. If there is already a saved phone plan, Cove asks before switching. The previous local plan remains available under **My plan**. It does not merge older standalone files.
-3. Select **Remember this private device** on each device for automatic reopening in that browser. Anyone who can use that browser can then open the budget. **Lock now** removes that browser’s remembered key. Closing the browser alone leaves it in place. Vercel can separately require sign-in.
+2. In **Device sync → Set or change passcode**, verify your current Cove password and choose six digits. Your original password still opens encrypted backups and lets you reset a forgotten passcode. Keep it in a safe place.
+3. On your phone open [Cove](https://cove-budget.vercel.app/#sync). Sign in to Vercel if asked. The app finds the synced plan automatically. Enter your six digits. You can also finish first-time passcode setup here using the original password. If the browser already has a separate plan, confirm the switch to retain it as the previous encrypted copy under **My plan**.
 
-The app uses a non-extractable Web Crypto key in IndexedDB for remembered devices. Keep your password for new browsers, recovery and backups. Blocking or clearing browser storage can remove quick access or unsynced edits. Download an encrypted backup periodically.
+Passcodes require connectivity. The browser derives separate wrapping and verification material and sends the verifier proof to the protected service. The service keeps a sealed key packet and enforces a five-attempt limit across devices. Use the original password for recovery or offline access to a saved copy. Enrolling or unlocking clears the old remembered key on that browser. The hosted app checks for enrolment before allowing legacy quick access. Lock or close any sessions left open on other devices. Download an encrypted backup periodically.
 
 Cove saves locally, then uploads an encrypted copy. It checks for changes on launch, on return, when the connection recovers and once a minute while the app is visible. Pending edits retry on the next open. Look for **Synced** before switching devices. Compatible edits merge automatically. If versions conflict, choose a version in **Review two versions**. The other becomes the previous encrypted plan on that device.
 
@@ -25,6 +25,14 @@ Start with **Open plan file**, **Import statements** or **Start an empty plan**.
 - Cove does not sign in to banks. Spending analysis runs locally unless you explicitly send a selected summary for AI review. Browser storage, cloud sync and exported backups use AES-GCM with a passphrase-derived key. Unencrypted starter files and bank exports remain sensitive. Use a trusted device, lock the app when finished and keep backups. Losing a passphrase or clearing browser data can permanently lose a plan. Storage is shared by origin with other Pages projects under the same host. For additional isolation run a reviewed local copy on a separate origin.
 
 ## Daily inbox
+
+### MoneyBOT direct delivery
+
+The separate production receiver accepts HTTPS POSTs at `/api/purchases`. The sender keeps a random upload-only bearer token in private storage. Configure only its SHA-256 fingerprint as `COVE_BANK_SENDER_SHA256` on the receiver. Never include this credential in a query, client file, commit or chat. Test with `{"test":true}` and verify that the receiver returns HTTP 202 with `ok`, `queued` and `test` all true.
+
+The direct sender submits the last seven days of posted CAD purchases and refunds from linked accounts nightly. Use product nicknames without numbers and null balances. Omit unavailable accounts. The service encrypts reports before storing them in a private queue with 30-day expiry. The protected app fetches the reports after device sync and needs the unlocked plan’s write credential to read them. Overlapping reports are deduplicated. Possible matches, uncertain categories and amounts over $100 are held for review. Each bank has its own last report date in Inbox. Pausing imports leaves the sender running. No access to a bank or email account is required by Cove.
+
+### Optional Grok connector
 
 Open #inbox in the browser where you saved your plan and choose **Create upload key**. **Open Grok Bot** opens a draft with your primary Bot when its message box is empty. Check the recipient before sending. If you use another Bot or the app does not open, use **Copy setup message**. Only the public server URL and setup instructions are in the draft. Give the complete Authorization header value to Grok only in a secure secret field. Keep it out of chat.
 
