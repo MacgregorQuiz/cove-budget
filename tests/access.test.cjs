@@ -67,6 +67,9 @@ test('PIN enrolment requires the current plan and password, releases a non-expor
  assert.equal(unlocked.handle.key.extractable,false);
  assert.deepEqual(unlocked.data.rows,[1,2,3]);
  const miss=()=>call('unlock',{salt:envelope.salt,proof:random()});
+ const race=await Promise.allSettled([miss(),miss(),miss()]);
+ assert.deepEqual(race.map(x=>x.reason.status).sort(),[401,409,409]);
+ assert.equal((await open()).data._syncKey,secret);
  for(let n=1;n<=5;n++)await assert.rejects(miss(),{status:n===5?429:401});
  assert.equal((await call('status')).blocked,true);
  await assert.rejects(open(),{status:429});
@@ -115,4 +118,58 @@ test('overlapping reports match product names, keep refunds negative and never i
  assert.equal(b.added,1);
  assert.equal(b.pref.amex,today);
  assert.equal(b.transactions.at(-1).amount,-tx.amount);
+});
+
+function route(name,extra){
+ const fs=require('node:fs'),vm=require('node:vm');
+ const sandbox={module:{},Buffer,AbortSignal,process:{env:{COVE_INBOX_SERVICE:key,VERCEL_ENV:'production'}},...extra};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../'+name),'utf8'),sandbox);
+ return async function send(body,headers={},patch={}){
+  const out={headers:{}};
+  const res={setHeader(k,v){out.headers[k]=v},status(s){out.status=s;return this},json(v){out.data=JSON.parse(JSON.stringify(v))}};
+  const req={body,method:'POST',url:'/api/test',headers:{'content-type':'application/json',...headers},...patch};
+  await sandbox.module.exports(req,res);
+  assert.equal(out.headers['Cache-Control'],'private, no-store');
+  assert.ok(!JSON.stringify(out).includes(key)&&!JSON.stringify(out).includes(token));
+  return out;
+ };
+}
+test('the protected bridge checks the production host and same origin, and never echoes service metadata',async()=>{
+ const headers={host:'cove-budget.vercel.app',origin:'https://cove-budget.vercel.app','x-cove-bridge':'1'};
+ const input={action:'status'};
+ let calls=0;
+ const send=route('api/bridge.js',{fetch:async(url,req)=>{
+  calls++;
+  assert.equal(url,'https://cove-daily-mtkboo.vercel.app/api/bridge');
+  assert.equal(req.redirect,'error');
+  assert.equal(req.headers['X-Cove-Service'],key);
+  return {ok:true,json:async()=>({ok:true,pin:true,exists:true,private:key})};
+ }});
+ for(const h of [{host:'wrong.invalid'},{origin:'https://wrong.invalid'},{'sec-fetch-site':'cross-site'},{'x-cove-bridge':'0'}]){
+  assert.equal((await send(input,{...headers,...h})).status,403);
+ }
+ assert.equal((await send(input,headers,{url:'/api/bridge?x=1'})).status,403);
+ assert.equal((await send({action:'other'},headers)).status,400);
+ assert.equal(calls,0);
+ assert.deepEqual((await send(input,headers)).data,{ok:true,exists:true,pin:true,blocked:false});
+ assert.equal(calls,1);
+});
+test('the upload-only route requires a sender credential and rejects browser posts, URLs with queries and oversized bodies',async()=>{
+ let delivered=0;
+ const send=route('connector/api/purchases.js',{require:name=>name==='../mailbox.js'?
+  {authorize:async()=>null}:{authorized:s=>s===token,deliver:async(s,value,k)=>{
+   assert.equal(s,token);assert.equal(k,key);assert.equal(value,null);delivered++;
+  }}});
+ const auth={authorization:'Bearer '+token};
+ const input={test:true};
+ assert.equal((await send(input,{})).status,401);
+ assert.equal((await send(input,auth,{method:'GET'})).status,405);
+ assert.equal((await send(input,{...auth,origin:'https://wrong.invalid'})).status,403);
+ assert.equal((await send(input,auth,{url:'/api/purchases?hello=1'})).status,403);
+ assert.equal((await send(input,{...auth,'content-length':'200000'})).status,413);
+ assert.equal(delivered,0);
+ const result=await send(input,auth);
+ assert.equal(result.status,202);
+ assert.deepEqual(result.data,{ok:true,queued:true,test:true});
+ assert.equal(delivered,1);
 });

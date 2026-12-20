@@ -44,6 +44,18 @@ function validate(input) {
 
 // Opaque to the client. Only a single, strongly quoted ETag may become a conditional header.
 const validTag = tag => typeof tag === 'string' && /^"[a-zA-Z0-9._:+/=~-]{1,190}"$/.test(tag);
+// Some HTTP responses contain a weak delivery validator, e.g. after
+// compression. Only storage metadata can supply the actual write validator.
+// A changed object must never be assigned to the downloaded bytes.
+async function storageTag(blob, path, tag) {
+  if (validTag(tag)) return tag;
+  if (typeof tag !== 'string' || !tag.startsWith('W/')) fail(503);
+  const candidate = tag.slice(2);
+  if (!validTag(candidate) || typeof blob.head !== 'function') fail(503);
+  const info = await blob.head(path);
+  if (info.pathname !== path || !validTag(info.etag) || info.etag !== candidate) fail(503);
+  return info.etag;
+}
 function revision(tag) {
   if (!validTag(tag)) fail(503);
   return Buffer.from(tag).toString('base64url');
@@ -62,10 +74,11 @@ async function current(blob, path, rev) {
   if (result === null) return {rev:''};
   if (tag && result?.statusCode === 304) return {rev};
   if (result?.statusCode !== 200 || !result.stream || result.blob?.size > maxRequestBytes) fail(503);
-  const etag = result.blob?.etag;
+  const observed = result.blob?.etag;
   const record = await new Response(result.stream).json();
   if (!exact(record, ['id','secretHash','envelope']) || !hex(record.id) ||
       !hex(record.secretHash) || envelopeError(record.envelope)) fail(503);
+  const etag = await storageTag(blob, path, observed);
   return {rev:revision(etag), etag, record};
 }
 
@@ -107,4 +120,4 @@ async function sync(input, serviceKey, load = () => import('@vercel/blob')) {
   return {ok:true, rev:revision(saved?.etag)};
 }
 
-module.exports = {sync, equal, maxRequestBytes, PlanError};
+module.exports = {sync, equal, maxRequestBytes, PlanError, storageTag};

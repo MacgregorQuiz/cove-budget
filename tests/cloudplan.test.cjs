@@ -175,6 +175,22 @@ test('only one concurrent creator or editor wins, stale or unauthorized writes n
   assert.notEqual(resend.body.rev, latest);
 });
 
+test('a weak delivery tag requires the matching strong storage tag before a conditional update', async () => {
+  const {run,blob} = relay();
+  const created = await run(write);
+  const rev = created.body.rev;
+  const tag = Buffer.from(rev,'base64url').toString();
+  blob.invalidMetadata = 'W/' + tag;
+  assert.equal((await run(read)).status,503);
+  blob.head = async pathname => ({pathname,etag:'"another-version"'});
+  assert.equal((await run({...write,rev})).status,503);
+  assert.equal(blob.writes.length,1);
+  blob.head = async pathname => ({pathname,etag:tag});
+  assert.equal((await run(read)).body.rev,rev);
+  assert.equal((await run({...write,rev})).status,200);
+  assert.equal(blob.writes.at(-1).options.ifMatch,tag);
+});
+
 test('malformed storage and outages fail closed, a lost reply is confirmed without retrying', async () => {
   const {run, blob} = relay();
   blob.getError = true;

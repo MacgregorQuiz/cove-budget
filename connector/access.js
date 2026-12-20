@@ -3,18 +3,18 @@
 // enrol a PIN. A successful PIN check releases a client-wrapped vault key.
 const {createHash,createHmac,createCipheriv,createDecipheriv,randomBytes}=require('node:crypto');
 const {feed}=require('./direct.js');
-const {equal,PlanError}=require('./cloudplan.js');
+const {equal,PlanError,storageTag}=require('./cloudplan.js');
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const fail=code=>{throw new PlanError(code)};
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const b64=(s,n)=>typeof s==='string'&&Buffer.from(s,'base64').length===n&&Buffer.from(s,'base64').toString('base64')===s;
 const exact=(b,fields)=>!!b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===fields.length&&fields.every(k=>Object.hasOwn(b,k));
 const limit=5;
-async function read(blob,path){
+async function read(blob,path,checkTag=true){
  const value=await blob.get(path,{access:'private',useCache:false});
  if(value===null)return null;
  if(value.statusCode!==200||!value.stream||!value.blob?.etag)fail(503);
- return {data:await new Response(value.stream).json(),etag:value.blob.etag};
+ return {data:await new Response(value.stream).json(),etag:checkTag?await storageTag(blob,path,value.blob.etag):value.blob.etag};
 }
 async function put(blob,path,data,old){
  const opts={access:'private',contentType:'application/json',addRandomSuffix:false,cacheControlMaxAge:60,
@@ -48,7 +48,7 @@ async function bridge(input,key,load=()=>import('@vercel/blob')){
  if(!hex(key))fail(403);
  if(!['status','enroll','unlock','reports','health'].includes(input?.action))fail(400);
  const blob=await load(),root=hash('cove:plan:v1:'+key);
- const plan=(await read(blob,'plans/'+root+'.json'))?.data;
+ const plan=(await read(blob,'plans/'+root+'.json',false))?.data;
  if(!plan)return input.action==='status'||input.action==='health'?{ok:true,exists:false}:fail(404);
  const salt=plan.envelope?.salt;
  if(!b64(salt,16)||!hex(plan.secretHash)||!plan.envelope?.ciphertext)fail(503);
