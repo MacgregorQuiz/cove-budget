@@ -26,7 +26,7 @@ test('old plans, settings and savings history validate without retaining unknown
   const event={id:'abc-123',name:'Market',date:'2028-02-29',cents:591};
   const v={...blank(),pins:['go','go'],first:'recent',hidden:['checks','checks'],history:[{...event,other:'ignored'}]};
   const clean=validate(v);
-  assert.deepEqual(clean,{pins:['go'],first:'recent',hidden:['checks'],history:[event]});
+  assert.deepEqual(clean,{pins:['go'],first:'recent',focus:true,hidden:['checks'],history:[event]});
   assert.deepEqual(validate(JSON.parse(JSON.stringify(clean))),clean);
   assert.notEqual(clean.history[0],v.history[0]);
   for(const patch of [{pins:['<bad>']},{first:'constructor'},{hidden:['unknown']},{history:null},{history:[event,event]},

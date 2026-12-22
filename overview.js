@@ -31,7 +31,7 @@
     <div class="deskBalance"><span>${!b.set?'Recorded spending':b.left<0?'Over budget':'Budget left'}</span>
     <strong>${fmt(b.set?Math.abs(b.left):b.spend)}</strong></div>
     ${b.set?`${hidden?'':bar(pct,b.left<0?'#ffb48d':'#f9dea5')}<div class="row"><span>${fmt(b.spend)} spent</span><span>${fmt(b.limit)} budget</span></div>${perDay(b)}`:
-       btn('budgets','Set a budget','plus','pill')}
+       btn('builderOpen','Build me a budget','plus','pill')}
    </div>
    <div class="deskTopCats">
     <div class="row"><h2>Top categories</h2>${link('All budgets','Budgets')}</div>
@@ -47,6 +47,7 @@
  function layout(t,chart,monthly){
   const s=state.deals;
   const sections={
+   focus:()=>`<div class="focusPair">${Habits.teaser()}${Path.teaser()}</div>`,
    offers:()=>DealView.teaser(),
    progress:()=>`<div class="deskPair">${Progress.goalList(true)}${Progress.panel()}</div>`,
    rewards:()=>RewardView.teaser(),
@@ -69,7 +70,7 @@
     <div class="deskPrefs">${Object.entries(Deals.blocks).map(([id,name])=>`<label class="check"><input type="checkbox" name="${id}" ${s.hidden.includes(id)?'':'checked'}>${name}</label>`).join('')}</div>
     ${submit('Apply',btn('deskDefault','Restore defaults','','link'))}`,v=>{
       const hidden=Object.keys(Deals.blocks).filter(k=>v[k]!=='on');
-      const first=hidden.includes(v.first)?Object.keys(Deals.blocks).find(k=>!hidden.includes(k))||'offers':v.first;
+      const first=hidden.includes(v.first)?Object.keys(Deals.blocks).find(k=>!hidden.includes(k))||'focus':v.first;
       state.deals=Deals.validate({...s,first,hidden});save('Overview updated')
     });
   const first=dialog.querySelector('#first');
@@ -78,7 +79,7 @@
  function act(a){
   if(a==='deskEdit')customize();
   if(a==='deskDefault'){
-   state.deals.hidden=[];state.deals.first='offers';save('Overview reset')
+   state.deals.hidden=[];state.deals.first='focus';save('Overview reset')
   }
  }
  globalThis.Desk={head,budget,layout,act};

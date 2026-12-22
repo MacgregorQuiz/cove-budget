@@ -2,8 +2,8 @@
 (() => {
  'use strict';
  const reviewed='2026-12-16';
- const blocks={offers:'Deals for you',progress:'Progress and goals',rewards:'Card rewards',recent:'Recent transactions',cash:'Monthly cash flow',planning:'Planning shortcuts',changes:'Spending changes',checks:'Other spending checks'};
- const blank=()=>({pins:[],hidden:[],first:'offers',history:[]});
+ const blocks={focus:'Debt plan and habits',offers:'Deals for you',progress:'Progress and goals',rewards:'Card rewards',recent:'Recent transactions',cash:'Monthly cash flow',planning:'Planning shortcuts',changes:'Spending changes',checks:'Other spending checks'};
+ const blank=()=>({pins:[],hidden:[],first:'focus',focus:true,history:[]});
  const validId=id=>typeof id==='string'&&/^[a-z0-9-]{1,64}$/.test(id);
  function validate(v){
   if(v===undefined)return blank();
@@ -15,7 +15,9 @@
   if(!v||!ok(v.pins,200,validId)||!ok(v.hidden,20,block)||!block(v.first)||!ok(v.history,1500,event))
    throw Error('Check your saved deals and dashboard settings.');
   if(new Set(v.history.map(r=>r.id)).size!==v.history.length)throw Error('Each savings entry must be unique.');
-  return {pins:[...new Set(v.pins)],hidden:[...new Set(v.hidden)],first:v.first,
+  return {pins:[...new Set(v.pins)],hidden:[...new Set(v.hidden)],
+   // Plans saved before this section existed had deals first by default.
+   first:v.focus!==true&&v.first==='offers'?'focus':v.first,focus:true,
    history:v.history.map(({id,name,date,cents})=>({id,name,date,cents}))};
  }
  const grouped=[

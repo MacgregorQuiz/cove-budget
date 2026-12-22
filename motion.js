@@ -42,6 +42,21 @@
       side.animate([{clipPath: from}, {clipPath: 'inset(0)'}], {duration: 520, delay: i * gap, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
     }));
   }
+  // Panels below the fold rise as they are reached. Anything a re-render draws is simply there.
+  let watcher = null;
+  function reveal() {
+    watcher?.disconnect();
+    if (!globalThis.IntersectionObserver) return;
+    watcher = new IntersectionObserver(list => {
+      for (const {target, isIntersecting} of list) if (isIntersecting) {
+        watcher.unobserve(target);
+        target.classList.add('seen');
+        setTimeout(() => target.classList.remove('unseen', 'seen'), 1000);
+      }
+    }, {rootMargin: '0px 0px -7% 0px'});
+    for (const el of main.querySelectorAll('.wrap > :is(section, div):not(.deskPrimary, .deskSections), .deskSections > *, .habitCard'))
+      if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('unseen'); watcher.observe(el); }
+  }
   function enter() {
     if (!main.classList || calm()) return;
     clearTimeout(clear);
@@ -51,7 +66,8 @@
     main.classList.add('enter');
     clear = setTimeout(() => main.classList.remove('enter'), 1400);
     chart();
-    main.querySelectorAll('.homeNumber, .deskBalance strong, .monthSum strong, .stats .stat b, .rqTop strong').forEach(count);
+    reveal();
+    main.querySelectorAll('.habitScore strong, .homeNumber, .deskBalance strong, .monthSum strong, .stats .stat b, .rqTop strong').forEach(count);
   }
   globalThis.Motion = {tabs, enter, chart, calm};
 })();

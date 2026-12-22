@@ -112,7 +112,8 @@
   const totals=points.map(p=>p.parts.reduce((s,v)=>{
    s[v.cents>0?'up':'down']+=Math.abs(v.cents);return s;
   },{up:0,down:0}));
-  const up=Math.max(...totals.map(t=>t.up)),down=Math.max(...totals.map(t=>t.down));
+  const pace=zoom===1&&!previewMonth&&!dailyNet()&&points.length>1&&points.every(p=>p.average!==null)?points.map(p=>Math.round(p.average*100)):null;
+  const up=Math.max(...totals.map(t=>t.up),...pace||[]),down=Math.max(...totals.map(t=>t.down));
   const rough=Math.max(1,(up+down||100)/4);
   const unit=10**Math.floor(Math.log10(rough));
   const step=[1,1.25,1.5,2,2.5,3,4,5,6,7.5,8,10].map(x=>Math.ceil(x*unit)).find(x=>x>=rough);
@@ -158,10 +159,10 @@
   }).join('');
   const description=previewMonth||zoom!==1?'Monthly spending':dailyNet()?'Daily net spend':'Running total by day';
   return `<div class="homePlot stackPlot" role="group" aria-label="${description} by category">
-   ${ticks.join('')}${columns}
+   ${ticks.join('')}${columns}${pace?`<svg class="paceLine" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${`<path pathLength="1" d="${pace.map((v,i)=>`${i?'L':'M'}${index(i).toFixed(2)} ${(100-pct(v+low)).toFixed(2)}`).join('')}"/>`.repeat(2)}</svg>`:''}
   </div>
   <div class="stackDates" aria-hidden="true">${labels}</div>
-  <div class="stackKey" role="group" aria-label="Explore categories">
+  <div class="stackKey" role="group" aria-label="Explore categories">${pace?'<span class="paceKey"><i></i>Your usual pace</span>':''}
    ${categories.map(name=>btn('detail',dot(name)+label(name,!previewMonth&&zoom!==1&&usePlan&&housingPlan()>0),'','plain',name)).join('')}
   </div>`;
  }
@@ -250,7 +251,7 @@
    return;
   }
   if(a==='homeExplain')modal('Reading the chart',`<p>The headline shows the selected month’s recorded spending. For an open month, the average compares earlier months through the same day as the most recent expense.</p>
-   <p>In 1M, <b>Running total</b> adds up spending from the first of the month through each day. <b>Daily net spend</b> shows that day’s purchases less refunds. Both exclude income, transfers and investments.</p>
+   <p>In 1M, <b>Running total</b> adds up spending from the first of the month through each day. The gold line is your average for the same day in the last three months. <b>Daily net spend</b> shows that day’s purchases less refunds. Both exclude income, transfers and investments.</p>
    <p>Monthly bars include all recorded days in earlier months. Housing sits at the base. The other colours keep the same order across the range, with larger categories first. Credits extend below zero. A dash marks a month without expense records.</p>
    ${housingPlan()?`<p><b>Plan</b> uses your current Housing budget once in each month with expenses. It replaces recorded housing for comparison only. <b>Recorded</b> uses the actual charges and credits. Neither changes your transactions, averages or budget.</p>`:''}
    <p>Select a bar for the full breakdown. Select a category to explore its recorded transactions.</p>`);

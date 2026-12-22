@@ -87,6 +87,14 @@ Use **Check the math** to compare a qualifying purchase with your planned spend 
 - For a one-time bonus, enter a low amount and optionally a higher amount. Compare the low, midpoint, high and excluded scenarios in Forecast. The midpoint is the initial planning assumption. Your editable take-home percentage is an estimate. Recurring bonuses and fixed one-time bonuses are independent of this selector.
 - Gym benefits reduce forecast expenses only when confirmed or explicitly previewed. Include dues in Health spending. The forecast caps credits at the estimated monthly gym cost, modeled Health spending, and remaining allowance. It models up to 12 months from the start month. Check actual eligibility and expiry. Update the balance when you are reimbursed. Nothing is submitted to a benefits provider.
 
+## Debt plan, habits and building a budget
+
+- **Debt** (#debt) uses the cards, loans and credit lines in Net worth. It shows a debt-free date, compares paying the highest rate or the smallest balance first, and rolls each cleared payment onto the next debt. After the last one it invests the same amount at a return you choose. Mortgages are left out, and debts without a rate or payment are listed separately. Results are estimates with fixed rates and no new charges.
+- **Log a payment** lowers the last recorded balance. Every $10 below a debt's lowest recorded balance earns a florin, within the shared limit of 50 a week. It doesn't move money.
+- **Habits** (#habits) follows eating out (Dining), drinks (Social) and Amazon orders, each with an optional monthly cap. A gold day has none of the three. Days after your latest record are never counted.
+- **Sleep on it** holds something you want for a day, two days, a week or a month before you decide.
+- **Budgets → Build me a budget** averages up to three finished months, keeps needs at their usual level and trims wants by 10, 25 or 40%. Every line can be edited, and nothing changes until you choose **Use this budget**. Undo is offered straight after.
+
 ## Florence and goals
 
 Open **Florence** (#florence or #progress) from the gold florin in the header. It is a 3D model of the Renaissance city that starts as a plaster sketch. Florins paint it in, one landmark at a time, from your workshop by the Arno to the Duomo and San Miniato on the hill. Drag to turn the city, pinch or use the buttons to zoom, select a place to fly there and read its story, or take the tour of what you have unlocked. Morning light opens at 60 florins and the starlit city at 280.

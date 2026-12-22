@@ -101,7 +101,8 @@
         ${line(mName(month),'Now · '+show(b.left),r.month)}
         ${r.cash===null?'':`<div><span>Cash until ${dateLabel(payday.next)}<small>Now · ${cash(r.cash)}</small></span><b class="${r.remaining<0?'ciWarn':''}">${cash(r.remaining)}</b></div>
           ${r.daily===null?'':`<small>${format(r.daily)} per day for ${payday.days} ${short('day',payday.days)} before payday.</small>`}`}
-      </div>${Guardrails.advice(cat.value,Number(price.value))}${FlowView.purchase(Number(price.value))}`;
+      </div>${Guardrails.advice(cat.value,Number(price.value))}${FlowView.purchase(Number(price.value))}${Path.perspective(Number(price.value))}
+        <div class="actions">${btn('habitsWait','Sleep on it','Habits','pill',price.value)}</div>`;
     };
     price.oninput=cat.onchange=update;
     update();
