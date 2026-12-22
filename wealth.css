@@ -5,20 +5,20 @@
 .wealthActions{margin:0 0 18px;color:var(--muted);font-size:14px}
 .wealthActions button,.wealthInspect button{white-space:nowrap;color:var(--ink)}.wealthActions button.primary,.wealthInspect button.primary{color:white}
 .wealthEmpty{text-align:center;padding:32px}.wealthEmpty h2{margin-top:12px}.wealthEmpty p{max-width:510px;margin:10px auto 0}
-.wealthTotal{display:flex;flex-direction:column;justify-content:center;gap:6px;background:linear-gradient(117deg,#0c443c,#126655);color:white;border:0}
-.wealthTotal>span,.wealthTotal>div span{font-weight:450;color:#ceede4;font-size:14px}
+.wealthTotal{display:flex;flex-direction:column;justify-content:center;gap:6px;background:linear-gradient(117deg,#18284c,#23396e);color:white;border:0}
+.wealthTotal>span,.wealthTotal>div span{font-weight:450;color:#ede2ce;font-size:14px}
 .wealthTotal>b{font-size:clamp(30px,3.6vw,52px);line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere}
 .wealthTotal>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid #ffffff2e;margin:14px 0;padding:16px 0}
 .wealthTotal>div strong{display:block;color:white;font-size:clamp(16px,1.8vw,24px);letter-spacing:-.03em;overflow-wrap:anywhere}
-.wealthTotal button{font-size:13px;color:#e2faf0;text-align:left;align-self:flex-start}
+.wealthTotal button{font-size:13px;color:#f8f1e4;text-align:left;align-self:flex-start}
 .wealthTotal button:hover{color:white;text-decoration:underline}
 .wealthScroll{direction:rtl;overflow-x:auto;padding:16px 0 54px;margin:0 0 8px;scrollbar-width:thin}
-.wealthBars{height:145px;min-width:max-content;position:relative;display:flex;direction:ltr;background:linear-gradient(#eff4f2 1px,transparent 1px) 0 0/100% 25%}
-.wealthBars>i{position:absolute;left:0;right:0;border-top:1px solid #bdcbc7}
+.wealthBars{height:145px;min-width:max-content;position:relative;display:flex;direction:ltr;background:linear-gradient(#f6f3ed 1px,transparent 1px) 0 0/100% 25%}
+.wealthBars>i{position:absolute;left:0;right:0;border-top:1px solid #d5c9b3}
 .wealthBars .wealthColumn{position:relative;min-width:81px;flex:1;padding:0 3px;justify-content:center;align-items:center;display:grid;grid-template-rows:100% auto auto;gap:4px;font-size:12px;white-space:nowrap;border-radius:4px}
-.wealthBars .wealthColumn:hover,.wealthBars .wealthColumn:focus-visible{background:#0f725f0d;outline-offset:-2px}
-.wealthColumn>span{position:absolute;left:50%;transform:translateX(-50%);background:#3d9e85;width:min(57%,52px);border-radius:4px 4px 0 0;min-height:2px}
-.wealthColumn:last-child>span{background:#0d6a56}
+.wealthBars .wealthColumn:hover,.wealthBars .wealthColumn:focus-visible{background:#253d760d;outline-offset:-2px}
+.wealthColumn>span{position:absolute;left:50%;transform:translateX(-50%);background:#485d8c;width:min(57%,52px);border-radius:4px 4px 0 0;min-height:2px}
+.wealthColumn:last-child>span{background:#22396d}
 .wealthColumn>span.owing{background:#d38350;border-radius:0 0 4px 4px}
 .wealthColumn>small{grid-row:2;font-size:11px;font-weight:450}
 .wealthColumn>b{grid-row:3}

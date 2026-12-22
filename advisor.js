@@ -121,7 +121,7 @@
   return `<div class="advForecast"><div><small>Estimated flexible spending</small><strong>${money(estimate)}</strong>
     <span>${dateLabel(result.start)} – ${dateLabel(result.end)}</span>
     <p>${tests?`Off by ${money(error,true)} on average in ${tests} earlier test ${tests===1?'week':'weeks'}.`:'Too little history to test accuracy.'} ${tests&&error>=estimate*.5?'Large errors relative to this estimate. Treat it cautiously.':''}</p></div>
-    <div><b>Similar weeks ended</b>${similar.map(o=>`<div class="advMatch"><small>${dateLabel(o.date)}</small>${bar(100*o.spend/max,'#339b84')}<span>${money(o.spend)}</span></div>`).join('')}</div></div>
+    <div><b>Similar weeks ended</b>${similar.map(o=>`<div class="advMatch"><small>${dateLabel(o.date)}</small>${bar(100*o.spend/max,'#405588')}<span>${money(o.spend)}</span></div>`).join('')}</div></div>
     <details><summary>How this model works</summary><p>On your device, a nearest-neighbour model compares the last four weeks of spending and purchase counts with ${result.samples} historical examples from up to two years. The following week’s net spend in Social, Dining, Shopping and Entertainment is weighted by similarity. Each test uses only earlier examples. Error is the mean absolute difference from recorded spending.</p><p>Weeks with no purchases are skipped. Missing accounts, special occasions and incomplete imports can distort the result. This estimate is separate from safe-to-spend cash.</p></details>`
  }
  function body(){

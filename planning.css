@@ -7,7 +7,7 @@
 .flowBlock{margin:var(--gap) 0;overflow-wrap:anywhere}
 .flowBlock summary{cursor:pointer;padding:12px 0;font-weight:550}
 .flowStats,.flowDay{display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-size:13px}
-.flowStats{padding:16px;background:#eef6f2;color:#245e50;border-radius:14px;margin-top:14px;flex-wrap:wrap}
+.flowStats{padding:16px;background:#f7f4ed;color:#253e76;border-radius:14px;margin-top:14px;flex-wrap:wrap}
 .flowStats strong{display:block;font-size:clamp(18px,4vw,24px);letter-spacing:-.04em;margin:4px 0}
 .flowDay{border-top:1px solid var(--edge);overflow-wrap:anywhere}
 .flowDay>span:last-child{text-align:right;flex-shrink:0;max-width:54%}
@@ -19,8 +19,8 @@
 .planItem .grow>span{font-size:13px;font-weight:500}
 .planItem small,.planExample small,.ruleBanner small{font-weight:400;margin-top:3px}
 .planCost{text-align:right;max-width:36%}
-.planExample,.ruleBanner{background:#f2f7f4;border:1px solid #dceae3;border-radius:14px;padding:15px;color:#164e3f;margin-top:8px}
-.planExample:hover{background:#e8f3ee}
+.planExample,.ruleBanner{background:#f8f6f1;border:1px solid #ede6d9;border-radius:14px;padding:15px;color:#1d305d;margin-top:8px}
+.planExample:hover{background:#f4f0e7}
 .ruleBanner,.ruleNote.isWarm{background:#fff5e7;border-color:#f5dcc0;color:#894821}
 .ruleBanner{margin-top:var(--gap)}
 .ruleBanner small{color:inherit}
@@ -28,7 +28,7 @@
 .ruleChoices legend{padding:0 0 8px;font-weight:550;font-size:14px}
 .ruleChoices label.check{margin:0;min-height:38px;padding:4px;gap:7px;font-size:13px}
 .ruleChoices input{flex:none;accent-color:var(--cove)}
-.ruleNote,.fundTotal{display:grid;gap:4px;padding:14px 16px;border-radius:13px;background:#eaf4ee;color:#174c40;margin:12px 0;font-size:14px}
+.ruleNote,.fundTotal{display:grid;gap:4px;padding:14px 16px;border-radius:13px;background:#f5f1e9;color:#1d305c;margin:12px 0;font-size:14px}
 .fundTotal strong{font-size:26px;letter-spacing:-.03em;overflow-wrap:anywhere}
 @media(max-width:850px){.planGrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){

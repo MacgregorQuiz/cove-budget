@@ -2,8 +2,8 @@
 .welcome,.budgetLens{background:#fff;border:1px solid var(--edge);border-radius:24px}
 .welcome{padding:clamp(22px,5vw,44px);text-align:center}
 .welcomeIcon{display:grid;place-items:center;background:#f3efe6;border-radius:42px;width:68px;height:68px;margin:0 auto 24px}
-.welcome h1{font:400 clamp(32px,5vw,40px)/1.15 Georgia,serif;letter-spacing:-1.4px}
-.welcome p,.auditIntro p,.auditSource p{color:#68655e;line-height:1.55;font-size:14px}
+.welcome h1{font:560 clamp(34px,5vw,44px)/1.1 var(--serif);letter-spacing:-1.4px}
+.welcome p,.auditIntro p,.auditSource p{color:#706356;line-height:1.55;font-size:14px}
 .welcomeOptions{display:grid;gap:10px;margin:24px 0 22px}
 .welcomeOptions button{justify-content:center;min-height:46px}
 .welcome small{display:block;border-top:1px solid var(--edge);padding-top:19px;line-height:1.55}
@@ -15,16 +15,16 @@
 .lensMetrics>div+div{padding-left:clamp(16px,3vw,54px);border-left:1px solid var(--edge)}
 .lensMetrics small,.lensMetrics b,.categoryLeft,.auditLine small,.auditSource strong,.auditSource small{display:block}
 .lensMetrics b{margin-top:5px;font-size:clamp(21px,2.55vw,36px);letter-spacing:-.05em;line-height:1.15;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.lensBalance,.lensBalance small{color:#21624a}
+.lensBalance,.lensBalance small{color:#263e77}
 .lensBalance.higher,.lensBalance.higher small{color:#9c432a}
 .budgetLens .bar{height:7px;background:#eeeae2;margin:16px 0 7px}
 .lensNote{gap:12px}
-.lensNote small{line-height:1.45;color:#6e665d}
+.lensNote small{line-height:1.45;color:#736658}
 .lensTitle .link,.lensNote .link{font-size:13px;flex-shrink:0;white-space:nowrap}
-.categoryLeft{color:#58564d;margin:3px 0}
+.categoryLeft{color:#5d5248;margin:3px 0}
 .auditLine,button.auditLine{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;padding:15px 0;border-radius:0;border-bottom:1px solid var(--edge);white-space:normal;font-size:14px;line-height:1.4}
 .auditLine .grow{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;white-space:normal;justify-content:flex-start}
-.auditLine small,.auditSource small{font-weight:400;margin:5px 0;color:#706e68;line-height:1.35}
+.auditLine small,.auditSource small{font-weight:400;margin:5px 0;color:#7a6c5e;line-height:1.35}
 .auditLine>span:nth-child(2){text-align:right}
 .auditLine>b{font-size:13px;max-width:45%}
 .auditIntro .stats{margin:12px 0 14px}

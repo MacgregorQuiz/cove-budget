@@ -110,7 +110,7 @@
     const total=list.reduce((s,a)=>s+cents(amount(a)),0)/100;
     const rows=list.sort((a,b)=>amount(b)-amount(a)).map(a=>`<div class="wealthLine">
       ${btn('wealthInspect',`<span class="grow"><strong>${esc(a.name)}</strong><small>${kinds[a.kind]} · ${dateLabel(last(a).date)}</small></span><b>${money(amount(a),true)} ${ic('right',14)}</b>`,'','plain row',a.id)}
-      ${total?bar(amount(a)/total*100,isDebt?'#d18355':'#22836e'):''}
+      ${total?bar(amount(a)/total*100,isDebt?'#d18355':'#2e4272'):''}
       ${btn('wealthBalance','Record balance','plus','link',a.id)}</div>`).join('');
     return `<section><div class="row wealthHeading"><h2>${isDebt?'Debts':'Assets'}</h2><strong>${money(total,true)}</strong></div>
       ${rows||empty(isDebt?'Add a card or loan to include outstanding debt.':'Add cash, investments or other assets you own.')}</section>`;

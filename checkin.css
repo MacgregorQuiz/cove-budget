@@ -4,14 +4,14 @@
 .ciStrip .ciTile{padding:11px 8px;border-radius:15px;min-height:68px}
 .ciStrip .ciTile:hover,.ciWatch>button:hover,.ciSmall summary:hover{background:var(--shade);color:var(--ink)}
 .ciTile strong,.ciWatch strong,.ciSmall strong{display:block;font-size:14px;overflow-wrap:anywhere}
-.ciTile small,.ciWatch small,.ciSmall small,.ciTest span small,.ciBridge .ciFactor small{display:block;font-size:13px;color:#6b675e;margin-top:3px;font-weight:400;overflow-wrap:anywhere}
-.ciTile>.ic,.ciWatch>button>.ic,.ciSmall summary>.ic{color:#817e76;flex-shrink:0}
-.ciIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#efeeea;flex-shrink:0}
+.ciTile small,.ciWatch small,.ciSmall small,.ciTest span small,.ciBridge .ciFactor small{display:block;font-size:13px;color:#726557;margin-top:3px;font-weight:400;overflow-wrap:anywhere}
+.ciTile>.ic,.ciWatch>button>.ic,.ciSmall summary>.ic{color:#8c7c6b;flex-shrink:0}
+.ciIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#f4eee3;flex-shrink:0}
 .ciWarm .ciIcon{background:#f9e9de;color:#a64825}
 .ciWarm small,.ciWarn{color:#9a4426}
 .ciSand .ciIcon{background:#f7efdf;color:#84602b}
-.ciMint .ciIcon{background:#e2efe9;color:#245c47}
-.ciLess{color:#22614d}
+.ciMint .ciIcon{background:#f1ebe0;color:#253d75}
+.ciLess{color:#263e77}
 .ciNote,.ciPeriod,.ciSum,.ciQuick,.ciTest>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ciNote{margin:12px 0 6px;justify-content:space-between}
 .ciNote small{line-height:1.55;flex:1;min-width:min(200px,100%)}
@@ -42,7 +42,7 @@
 .ciBridge details{margin:19px 0 0;padding:12px 0 0;font-size:13px}
 .ciBridge summary{cursor:pointer;color:var(--muted)}
 .ciAxis{position:relative;background:var(--sand);border-radius:4px;height:6px;margin-top:9px}
-.ciAxis:after{content:"";position:absolute;left:50%;top:-3px;background:#81786d;height:12px;width:1px}
+.ciAxis:after{content:"";position:absolute;left:50%;top:-3px;background:#867768;height:12px;width:1px}
 .ciAxis i{height:100%;position:absolute;border-radius:3px}
 @media(max-width:850px){
  .ciStrip{gap:4px}

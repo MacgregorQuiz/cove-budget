@@ -1,50 +1,50 @@
 /* Cove's warm-neutral interface */
-:root{--paper:#fcfbf9;--edge:#e8e5df;--muted:#706e68;--ink:#242421;--green:#22221f;--light:#f4f2ed;--gap:24px;--pad:27px;--sun:#cf993b;--sand:#f4f2ed;--shade:#f8f7f4;font-family:"Inter","Helvetica Neue","Segoe UI",Arial,sans-serif;font-size:15px;background:var(--paper);color:var(--ink)}
+:root{--paper:#fcfbf9;--edge:#ece6db;--muted:#7a6c5e;--ink:#28211d;--green:#1d2f69;--light:#f4f2ed;--gap:24px;--pad:27px;--sun:#cf993b;--sand:#f4f2ed;--shade:#f8f7f4;font-family:"Inter","Helvetica Neue","Segoe UI",Arial,sans-serif;font-size:15px;background:var(--paper);color:var(--ink)}
 body{letter-spacing:-.014em}
-button,input,select{border-color:#e0ded8;letter-spacing:-.01em}
+button,input,select{border-color:#e7dfd2;letter-spacing:-.01em}
 button{border-radius:26px;padding-inline:17px;font-weight:600}
-button:hover{border-color:#c5c2b9;background:var(--sand)}
-button.primary,button.primary:hover{color:white;background:#22221f;border-color:#22221f}
-button.primary:hover{background:#42423d}
+button:hover{border-color:#c7bfb7;background:var(--sand)}
+button.primary,button.primary:hover{color:white;background:#1d2f69;border-color:#1d2f69}
+button.primary:hover{background:#4a3d35}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:#aa7b2a solid 2.5px}
 .link,.plain,.brand{color:var(--ink)}
 .link{font-size:14px;font-weight:600}
-.link:hover,.plain:hover,.brand:hover,.icon:hover{color:#6f614e}
+.link:hover,.plain:hover,.brand:hover,.icon:hover{color:#6b5e52}
 .icon:hover{background:#eeece5}
 .sr{border:0}
 .wrap{width:min(1160px,92%);margin:auto}
 header{background:#fff;border-color:var(--edge)}
 header .head{height:76px;padding:0;flex-wrap:nowrap;gap:clamp(22px,3.4vw,60px)}
-header .brand{font-family:Georgia,"Times New Roman",serif;font-size:32px;font-weight:600;letter-spacing:-2.1px;gap:9px;line-height:1}
+header .brand{font-family:var(--serif);font-size:32px;font-weight:600;letter-spacing:-2.1px;gap:9px;line-height:1}
 header .brand img{width:30px;height:30px;filter:grayscale(1) contrast(1.55)}
 header nav{order:initial;flex:1;width:auto;height:auto;margin:0;display:flex;align-items:center;justify-content:flex-start;gap:3px;overflow:visible}
-header nav button,header nav button:nth-child(n+5){display:inline-flex;font-size:14px;min-height:38px;padding:0 13px;border-radius:28px;gap:6px;color:#66645e;font-weight:510}
+header nav button,header nav button:nth-child(n+5){display:inline-flex;font-size:14px;min-height:38px;padding:0 13px;border-radius:28px;gap:6px;color:#6f6255;font-weight:510}
 header nav button .ic{display:none}
 header nav .destMore .ic{display:block;order:2}
-header nav button.active,header nav button.active:hover{color:#191918;font-weight:600;background:#f1f0eb}
+header nav button.active,header nav button.active:hover{color:#1c1815;font-weight:600;background:#f5efe5}
 header nav .active:after{display:none}
-header nav button:hover{color:#22221f;background:#f8f7f3}
+header nav button:hover{color:#1d2f69;background:#f8f7f3}
 header .tools{margin-left:auto;gap:13px}
 .tools .pill{border-color:var(--edge);background:white;color:var(--ink);font-size:14px;white-space:nowrap;gap:7px;padding:9px 13px}
 .rankLink{gap:6px;font-weight:600;white-space:nowrap;min-height:40px}
 .rankLink .xpMedal{width:29px;height:29px}
 .deskMenu{gap:5px}
 .deskMenu button{border:0;background:#f8f7f4;border-radius:13px;gap:10px}
-.deskMenu button:hover{background:#efede8}
-.deskMenu button.active{background:#262624}
+.deskMenu button:hover{background:#f3ede2}
+.deskMenu button.active{background:#1d2f69}
 h1,h2,h3{font-weight:600;letter-spacing:-.035em}
 h3{font-size:16px;margin:0}h1{font-size:32px}h2{font-size:21px}
 section,dialog{border-color:var(--edge);border-radius:23px;background:white;box-shadow:none}
 dialog{box-shadow:0 22px 80px #18170f28}
-dialog::backdrop{background:#26251f45;backdrop-filter:blur(6px)}
+dialog::backdrop{background:#28211d45;backdrop-filter:blur(6px)}
 dialog .actions,.weekActions,.goProgress{flex-wrap:wrap}
 small{color:var(--muted);line-height:1.45}
-.notice,.focusTip,.reviewLink,.wkPrompt,.trim,.advisor,.benefitNote,.pd-card .notice,.patternNote{background:#f6f5f0;border-color:#e7e3da;color:#45433d}
+.notice,.focusTip,.reviewLink,.wkPrompt,.trim,.advisor,.benefitNote,.pd-card .notice,.patternNote{background:#f6f5f0;border-color:#eae3d7;color:#4b3f37}
 .advisor{background:white}
-.advTabs [aria-pressed=true],.periods [aria-pressed=true]{background:#242420;color:white;border-color:#242420}
+.advTabs [aria-pressed=true],.periods [aria-pressed=true]{background:#1d2f69;color:white;border-color:#1d2f69}
 .advLocal,.advisor summary,.reviewLink .link{color:var(--ink)}
 .checkTile,.signal,.deskGrid>*,.entry,.stats .stat{border-color:var(--edge)}
-.good,.lower{color:#087252}.bad,.higher{color:#ac4929}
+.good,.lower{color:#233a70}.bad,.higher{color:#ac4929}
 .homeTop,.homeActions,.rangeCaps,.homeLegend,.homeLegend span,.homeRanges,.goalLine,.historyLine,.rankFace,.goProgress{display:flex;align-items:center}
 .homeTop,.homeRanges,.goProgress{justify-content:space-between}
 .homeTop{gap:12px;margin:24px 0 22px;min-height:40px}
@@ -68,14 +68,14 @@ small{color:var(--muted);line-height:1.45}
 .homeNumber{font-size:clamp(44px,5.1vw,68px);line-height:1.1;letter-spacing:-.063em;font-weight:550;margin:11px 0 8px;overflow-wrap:anywhere}
 .homeDelta{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;flex-wrap:wrap}
 .homeDelta b{font-weight:600}
-.toast{background:#22221f;border-radius:20px}
+.toast{background:#1d2f69;border-radius:20px}
 .homePlot,.homeBlank{height:clamp(185px,16vw,223px);margin-top:14px;position:relative}
 .homePlot>svg{display:block;width:100%;height:100%;overflow:visible}
 .homeBlank{display:grid;place-items:center;background:#f5f3ef;border-radius:20px;margin-bottom:24px;color:var(--muted)}
 .homePoint{height:100%;min-height:0;position:absolute;top:0;border:0;background:transparent;cursor:crosshair;overflow:visible;display:block}
 .homePoint:hover,.homePoint:focus-visible{background:transparent;z-index:3}
-.homePoint:hover:before,.homePoint:focus-visible:before{content:"";display:block;position:absolute;left:var(--anchor);top:0;bottom:0;border-left:1px solid #76736a80}
-.homePoint span{display:none;background:#242420;color:white;position:absolute;top:-26px;left:50%;transform:translateX(-50%);padding:11px 14px;white-space:nowrap;border-radius:12px;line-height:1.5;font-size:12px;font-weight:400;text-align:left;pointer-events:none}
+.homePoint:hover:before,.homePoint:focus-visible:before{content:"";display:block;position:absolute;left:var(--anchor);top:0;bottom:0;border-left:1px solid #7f706180}
+.homePoint span{display:none;background:#1d2f69;color:white;position:absolute;top:-26px;left:50%;transform:translateX(-50%);padding:11px 14px;white-space:nowrap;border-radius:12px;line-height:1.5;font-size:12px;font-weight:400;text-align:left;pointer-events:none}
 .homePoint:hover span,.homePoint:focus-visible span{display:block}
 .homePoint b{display:block;font-size:16px}
 .homeDates{display:flex;justify-content:space-between;margin-top:2px}
@@ -84,12 +84,12 @@ small{color:var(--muted);line-height:1.45}
 .homeLegend .icon{width:21px;height:21px;margin-left:-8px}
 .homeLegend span{gap:7px}
 .homeLegend span:before{content:"";width:17px;border-top:2px solid var(--ink)}
-.homeLegend span+span:before{border-top:2px dashed #aaa69e}
+.homeLegend span+span:before{border-top:2px dashed #b0a498}
 .rangeCaps{gap:4px}
-.rangeCaps button{font-size:13px;font-weight:600;min-height:35px;padding:6px 14px;background:transparent;border:0;border-radius:24px;color:#686760}
-.rangeCaps button[aria-pressed=true]{background:#232320;color:white}
-.rangeCaps button[aria-pressed=false]:hover{background:#eae8e1}
-.progressShell{background:linear-gradient(144deg,#fcf6e7 -15%,#fff 49%);border-color:#e8e2d6;padding:23px 25px 17px}
+.rangeCaps button{font-size:13px;font-weight:600;min-height:35px;padding:6px 14px;background:transparent;border:0;border-radius:24px;color:#716457}
+.rangeCaps button[aria-pressed=true]{background:#1d2f69;color:white}
+.rangeCaps button[aria-pressed=false]:hover{background:#ede8de}
+.progressShell{background:linear-gradient(144deg,#fcf6e7 -15%,#fff 49%);border-color:#e9e2d5;padding:23px 25px 17px}
 .progressShell>.row:first-child{min-height:28px}
 .progressShell>.row:first-child>.icon{border:1px solid var(--edge);background:#fff;width:30px;height:30px}
 .rankOpen{width:100%;display:block;text-align:left;margin:15px 0 22px}
@@ -101,7 +101,7 @@ small{color:var(--muted);line-height:1.45}
 .rankFace strong,.rankFace small{display:block}
 .rankFace strong{font-size:30px;font-weight:600;letter-spacing:-.048em}
 .rankFace small{font-size:14px;font-weight:450}
-.xpScale,.goalRail{display:block;background:#edebe6;border-radius:12px;overflow:hidden}
+.xpScale,.goalRail{display:block;background:#f2ebdf;border-radius:12px;overflow:hidden}
 .xpScale{height:8px;margin:17px 0 8px}
 .xpScale i,.goalRail i{display:block;height:100%;border-radius:12px}
 .xpScale i{background:linear-gradient(100deg,#b9842d,#e6bd69)}
@@ -112,11 +112,11 @@ small{color:var(--muted);line-height:1.45}
 .missionTitle{padding-top:16px;border-top:1px solid var(--edge);margin-bottom:6px}
 .mission{display:flex;text-align:left;width:100%;padding:10px 0;min-height:49px;gap:10px;letter-spacing:-.018em;font-size:14px;font-weight:520}
 .mission i,.goalDone,.streakWeeks i{display:grid;place-items:center;height:30px;width:30px;border-radius:50%;background:var(--sand);font-style:normal}
-.mission small{font-weight:550;color:#6b6860;white-space:nowrap}
+.mission small{font-weight:550;color:#736658;white-space:nowrap}
 .mission small.focusStatus{font-weight:450;font-size:12px}
 .mission small.focusStatus.higher{color:#a5432b}
-.mission.achieved i,.goalDone{background:#e2f0e9;color:#15654b}
-.mission>.ic{color:#837e73}
+.mission.achieved i,.goalDone{background:#f2ece0;color:#233a70}
+.mission>.ic{color:#8b7b6b}
 .mission:hover .grow{text-decoration:underline;text-underline-offset:3px}
 .goalSheet,.monthSheet{padding:25px 26px 14px}
 .goalSheet>.row:first-child,.monthSheet>.row:first-child{margin-bottom:9px;min-height:31px}
@@ -133,7 +133,7 @@ small{color:var(--muted);line-height:1.45}
 .goalPic{width:48px;height:48px;display:grid;place-items:center;background:linear-gradient(145deg,#fff4,var(--tint)),var(--tint);color:var(--hue);border-radius:15px;flex-shrink:0}
 .g-travel{--tint:#f9e7d9;--hue:#b76538}
 .g-investment{--tint:#e4eaf2;--hue:#556f99}
-.g-savings{--tint:#dfede5;--hue:#31735b}
+.g-savings{--tint:#efe9dd;--hue:#384667}
 .goalLine>.icon{background:var(--sand);flex-shrink:0}
 .goalLine>.icon:hover{background:var(--ink);color:white}
 .goalNotes{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0 64px;color:var(--muted);font-size:13px;flex-wrap:wrap}
@@ -143,12 +143,12 @@ small{color:var(--muted);line-height:1.45}
 .monthSum{margin:13px 0 14px}
 .monthSum strong{display:block;font-size:30px;letter-spacing:-.04em}
 .monthValue,.historyLine{display:flex;gap:9px;text-align:left;padding:13px 0;min-height:44px;width:100%;font-weight:450;font-size:14px;border-radius:0}
-.monthValue .ic{color:#99958c}
+.monthValue .ic{color:#a19284}
 .monthFoot{margin:16px 0 6px}
 .monthFoot .bar{height:6px;background:var(--sand)}
 .monthFoot small{margin-top:9px}
 .historyLine{overflow-wrap:anywhere}
-.historyLine>.ic{color:#16785a}
+.historyLine>.ic{color:#294381}
 .historyLine b{white-space:nowrap}
 .progressHistory{max-height:380px;overflow:auto}
 .streakWeeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;text-align:center;margin:32px 0}
@@ -159,7 +159,7 @@ small{color:var(--muted);line-height:1.45}
 .playReview .bar{height:7px;margin-top:10px}
 .milestone{width:100%;padding:12px 0}
 .milestoneSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
-.milestoneSteps span{display:block;text-align:center;background:#f4f3ef;color:#77746b;padding:9px 0;font-size:13px;border-radius:8px}
+.milestoneSteps span{display:block;text-align:center;background:#f7f2ea;color:#807162;padding:9px 0;font-size:13px;border-radius:8px}
 .milestoneSteps span.earned{color:#58411b;background:#f4dfaf}
 .page-Progress details summary{color:var(--ink);margin-top:8px;font-weight:600}
 .reward{text-align:center;padding:20px 0}

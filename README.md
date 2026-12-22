@@ -85,15 +85,21 @@ Use **Check the math** to compare a qualifying purchase with your planned spend 
 - For a one-time bonus, enter a low amount and optionally a higher amount. Compare the low, midpoint, high and excluded scenarios in Forecast. The midpoint is the initial planning assumption. Your editable take-home percentage is an estimate. Recurring bonuses and fixed one-time bonuses are independent of this selector.
 - Gym benefits reduce forecast expenses only when confirmed or explicitly previewed. Include dues in Health spending. The forecast caps credits at the estimated monthly gym cost, modeled Health spending, and remaining allowance. It models up to 12 months from the start month. Check actual eligibility and expiry. Update the balance when you are reimbursed. Nothing is submitted to a benefits provider.
 
-## Progress and goals
+## Florence and goals
 
-Open **Progress** (#progress) from the level badge. Every 100 XP adds a level. Your first goal, first positive budget and first tracked balance are worth 10 XP each. Each active goal with a target earns another 10 XP at 25%, 50%, 75% and 100%. A correction to the saved amount or target can change these points.
+Open **Florence** (#florence or #progress) from the gold florin in the header. It is a 3D model of the Renaissance city that starts as a plaster sketch. Florins paint it in, one landmark at a time, from your workshop by the Arno to the Duomo and San Miniato on the hill. Drag to turn the city, pinch or use the buttons to zoom, select a place to fly there and read its story, or take the tour of what you have unlocked. Morning light opens at 60 florins and the starlit city at 280.
 
-- Review the preceding Monday through Sunday once per week for 10 XP. A week without charges requires explicit confirmation. Consecutive reviews build a streak. The current week stays open until Sunday night in Toronto.
-- Set a category limit for the current week for 10 XP. Edits never give extra points. Recorded purchases less refunds determine the remainder. This challenge does not change recurring budgets.
-- Log savings already set aside for 20 XP once per week, regardless of the amount or number of contributions. The entry updates the saved amount and can change the remaining savings plan. It does not send money, adjust account balances or create a transaction. Use the contribution log to undo a mistake. Pin a priority goal to put it first on Overview.
+Your first goal, first positive budget and first tracked balance are worth 10 florins each. Each active goal with a target earns another 10 at 25%, 50%, 75% and 100%.
 
-Progress uses the same local plan and encrypted backups as the rest of Cove. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
+- Review the preceding Monday through Sunday once per week for 10 florins. A week without charges requires explicit confirmation. Consecutive reviews build a streak. The current week stays open until Sunday night in Toronto.
+- Set a category limit for the current week for 10 florins. Edits never give extra. Recorded purchases less refunds determine the remainder. This challenge does not change recurring budgets.
+- Log savings already set aside for 20 florins once per week, plus one for every $10 logged, up to 50 a week. The entry updates the saved amount and can change the remaining savings plan. It does not send money, adjust account balances or create a transaction. Use the contribution log to undo a mistake. Pin a priority goal to put it first on Overview.
+
+Florins are worked out from the plan each time and have no cash value, so correcting a goal or undoing an entry can also take them back. Only the list of places you have already seen and your choice of light are remembered in the browser.
+
+`florence-scene.js` draws the city with WebGL2 and generates all of its geometry and surfaces, without libraries or model files. It rests when it is off screen or left alone, lowers its resolution on slower devices, respects reduced motion and falls back to a painted picture without WebGL2. `florence*.webp` are stills rendered from the same model. Headings use EB Garamond, bundled under the SIL Open Font License (`garamond-OFL.txt`).
+
+Florence uses the same local plan and encrypted backups as the rest of Cove. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
 
 ## Planning and reports
 

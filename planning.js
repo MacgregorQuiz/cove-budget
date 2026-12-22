@@ -119,7 +119,7 @@
       <p>${list.length?'Based on recorded spending in '+mName(current)+'. Choose a rule to edit it.':'Get a reminder before you buy and when imported spending approaches your limit.'}</p>
       ${list.map(r=>btn('guardrailsEdit',`<span class="grow"><strong>${r.rule.categories.join(' + ')}</strong>
         <small>${fmt(r.spent)} of ${fmt(r.rule.limit)} · Alert at ${r.rule.warn}%</small>
-        ${bar(100*r.spent/r.rule.limit,r.status==='open'?'#287862':'#bf6631')}
+        ${bar(100*r.spent/r.rule.limit,r.status==='open'?'#32426a':'#bf6631')}
         <span class="${r.status==='open'?'good':'bad'}">${message(r)}</span>
         ${r.rule.pause&&r.status!=='limit'?`<small>Pause ${r.rule.pause} at the limit</small>`:''}</span>${ic('edit',16)}`,'','plain planItem',r.rule.id)).join('')||
         btn('guardrailsExample','<span class="grow"><b>Try a $400 Dining + Social limit</b><small>Warn at $320 and suggest pausing Shopping at $400.</small></span>'+ic('right'),'','planExample')}
@@ -200,7 +200,7 @@
         '<p>Turn an annual bill into monthly set-asides. Cove recalculates your forecast and starts a new cycle after each due month.</p>'}
       ${plans.map(({f,due,reserve,opening})=>btn('fundsEdit',`<span class="grow"><strong>${esc(f.name)}</strong>
         <small>${fmt(f.amount)} due ${mName(due,true)}${due===current?' · Due this month':''}</small>
-        ${bar(100*opening/f.amount,'#287862')}<span>${fmt(opening)} planned at month start</span></span>
+        ${bar(100*opening/f.amount,'#32426a')}<span>${fmt(opening)} planned at month start</span></span>
         <span class="planCost"><b>${fmt(reserve)}</b><small>This month</small></span>${ic('edit',16)}`,'','plain planItem',f.id)).join('')}
       ${picks.length?'<p>Possible annual bills from your records</p>':''}
       ${picks.map(x=>btn('fundsSuggest',`<span class="grow"><b>${esc(x.name)}</b><small>${esc(x.account)} · ${fmt(x.recent.amount)} expected ${dateLabel(x.due)}</small></span>${ic('plus')}`,'','planExample',x.id)).join('')}

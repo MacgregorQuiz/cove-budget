@@ -13,7 +13,7 @@
 .bwAmount b{white-space:nowrap}
 .plain.bwRow.bwRaised{background:#fff8ee;padding:15px 14px;border:1px solid #f3e4cc;border-radius:12px;margin:9px 0}
 .bwRaised .bwAmount b{color:#a54a18;font-size:17px}
-.bwCompare{display:flex;align-items:center;gap:16px;padding:18px;margin-top:18px;border-radius:14px;background:#f7f9f8;font-size:21px;font-weight:600;flex-wrap:wrap}
+.bwCompare{display:flex;align-items:center;gap:16px;padding:18px;margin-top:18px;border-radius:14px;background:#faf9f6;font-size:21px;font-weight:600;flex-wrap:wrap}
 .bwCompare small{font-weight:400;font-size:12px}
 .bwCompare b{margin-left:auto;color:#a54a18}
 .bwActions{margin:16px 0 8px}
