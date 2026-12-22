@@ -19,13 +19,18 @@
  ];
  const RANKS=[[0,'Apprentice'],[120,'Journeyman'],[280,'Artisan'],[440,'Master'],[700,'Patron'],[850,'Il Magnifico']];
  const LIGHTS=[['gold','Golden hour','sun',0],['morning','Morning','dawn',60],['night','Starlight','moon',280]];
- // XP plus one florin for every $10 logged towards a goal, up to 50 in any week so the pace stays steady.
+ // XP plus one florin for every $10 logged towards a goal or paid off a debt, up to 50 in any week so the pace stays steady.
  function purse(s,date){
   const z=Progress.score(s,date),ids=new Set(s.goals.map(g=>g.id)),weeks=new Map();
   for(const e of s.progress?.entries||[])if(e.date<=date&&ids.has(e.goal)){const w=Progress.monday(e.date);weeks.set(w,(weeks.get(w)||0)+Math.round(e.amount*100))}
+  // Paying a debt below its lowest recorded balance counts too. Borrowing it back and repaying it doesn't.
+  let repaid=0;
+  for(const a of s.wealth?.accounts||[])if(['card','credit','loan','mortgage'].includes(a.kind)){
+   let low=null;for(const b of a.balances)if(b.date<=date){if(low!==null&&b.amount<low){const w=Progress.monday(b.date),c=Math.round((low-b.amount)*100);weeks.set(w,(weeks.get(w)||0)+c);repaid+=c}low=low===null?b.amount:Math.min(low,b.amount)}
+  }
   const saved=[...weeks.values()].reduce((n,c)=>n+Math.min(WEEK_CAP,Math.floor(c/100/PER)),0),florins=z.xp+saved;
   const open=PLACES.filter(p=>florins>=p.need).length,next=PLACES[open]||null,from=PLACES[open-1].need;
-  return {...z,saved,florins,open,next,togo:next?next.need-florins:0,percent:next?Math.floor((florins-from)/(next.need-from)*100):100,rank:RANKS.filter(r=>florins>=r[0]).at(-1)[1]};
+  return {...z,saved,repaid:repaid/100,florins,open,next,togo:next?next.need-florins:0,percent:next?Math.floor((florins-from)/(next.need-from)*100):100,rank:RANKS.filter(r=>florins>=r[0]).at(-1)[1]};
  }
  const now=()=>purse(state,today);
  const plural=n=>n.toLocaleString('en-CA')+(n===1?' florin':' florins');
@@ -56,7 +61,7 @@
    <div class="row"><small>${p.next?`<b>${p.togo}</b> more to unlock ${esc(p.next.name)}`:'Every place is painted. The city is yours.'}</small>${p.next?btn('florenceGo','See it'+ic('arrow',14),'','link',p.next.key):''}</div></div>`;
   const x=PLACES[i],open=p.florins>=x.need;
   return `<div class="floPlace"><div class="row"><small class="floYear">${open?x.year:ic('lock',13)+' '+plural(x.need)}</small>${iconBtn('florenceClose','close','Back to the whole city')}</div>
-   <h2>${esc(x.name)}</h2><p class="floLine">${esc(x.line)}</p>${open?`<p>${esc(x.note)}</p>`:`<p><strong>${plural(x.need-p.florins)} to go.</strong> Keep up your weekly check-ins and log what you set aside. The colour arrives when you get there.</p>${btn('progressLog','Log savings','plus','primary')}`}</div>`;
+   <h2>${esc(x.name)}</h2><p class="floLine">${esc(x.line)}</p>${open?`<p>${esc(x.note)}</p>`:`<p><strong>${plural(x.need-p.florins)} to go.</strong> Keep up your weekly check-ins, and log your savings and debt payments. The colour arrives when you get there.</p>${btn('progressLog','Log savings','plus','primary')}`}</div>`;
  }
  const lights=p=>LIGHTS.map(([k,name,icon,need])=>{const ok=p.florins>=need;return `<button type="button" class="floLight" data-act="florenceLight" data-val="${k}" aria-pressed="${light===k}" ${ok?'':'disabled'} title="${ok?name:name+' · unlocks at '+need+' florins'}">${ic(icon,17)}<span class="sr">${name}${ok?'':', unlocks at '+need+' florins'}</span></button>`}).join('');
  function view(){

@@ -234,7 +234,7 @@ test('saved offers, layout and savings survive encrypted reopen without changing
   await tab.click('dealLog');
   await tab.submit({ name:'Test promo', date:tab.run('today'), amount:'4.27' });
   await tab.click('deskEdit');
-  await tab.submit({first:'recent', recent:'on', offers:'on', progress:'on', rewards:'on',
+  await tab.submit({first:'recent', focus:'on', recent:'on', offers:'on', progress:'on', rewards:'on',
     cash:'on', planning:'on', changes:'on'});
   await tab.click('lock');
   assert.equal(tab.run('failedSave'), false);

@@ -41,6 +41,7 @@ hide:'M3 3l18 18M2 12Q5 7 7 7m3-2q7-1 12 7l-3 4m-4 2q-7 2-13-6'
 };
 paths.pin='M9 3h6M10 3l-1 7-4 4h14l-4-4-1-7M12 14v7';
 paths.Progress='M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 1h8';
+paths.Debt='M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3';paths.Habits='M5 3h14M5 21h14M7 3v4l10 10v4M17 3v4L7 17v4';
 paths.play='M7 4l12 8-12 8z';paths.minus='M5 12h14';paths.sun='M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19';paths.dawn='M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5m-3-2 3-3 3 3M4 11l1.5 1.5M20 11l-1.5 1.5M6 21h12';paths.moon='M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z';
 paths.flame='M13 2c2 5-1 7 2 9 2-1 2-3 2-3 6 6 3 13-5 13-7 0-11-8-4-15 0 3 1 4 2 4 1-3 1-5 3-8Z';
 paths.tick='M5 12l4 4L19 6';paths.menu='M4 6h16M4 12h16M4 18h16';
@@ -49,11 +50,11 @@ paths.Deals='M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 5v2m0 4v2m0 4v2';
 paths.bookmark='M6 3h12v18l-6-4-6 4z';paths.refresh='M20 11a8 8 0 1 0-2 6M20 4v7h-7';
 paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0';
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
-const color={Housing:'#34549c',Social:'#4a92d0',Groceries:'#c8603a',Dining:'#8a55a8',Shopping:'#94861a',Transport:'#0d9590',Travel:'#d39a2b',Health:'#c9567f',Bills:'#8c5a3c',Entertainment:'#6f66c6',Education:'#b08a4c',Other:'#b8ada0',Income:'#2c4a94',Investments:'#b98a2e',Transfers:'#a1978d'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Review','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
+const color={Housing:'#2f4f9c',Social:'#4a92d0',Groceries:'#cf6236',Dining:'#8b4a9c',Shopping:'#cf9524',Transport:'#0d9590',Travel:'#6f66c6',Health:'#c94f78',Bills:'#8c5a3c',Entertainment:'#e08f78',Education:'#b08a4c',Other:'#b8ada0',Income:'#2c4a94',Investments:'#b98a2e',Transfers:'#a1978d'};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Debt','Insights','Habits','Deals','Review','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
 paths.Inbox=paths.refresh;paths.Review='M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2';
-const pageName=n=>({Review:'Needs a look',Deals:'Deal finder',Progress:'Florence'}[n]||n);
-const modules={views:Ledger,bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
+const pageName=n=>({Review:'Needs a look',Deals:'Deal finder',Debt:'Debt plan',Progress:'Florence'}[n]||n);
+const modules={views:Ledger,bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds,path:Path,habits:Habits};
 const badge=(icon,col=color[icon]||'#2f426d')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -179,12 +180,12 @@ function render(){
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
  const waiting=Ledger.count();
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Fiorino</button>
- <nav aria-label="Fiorino">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
+ <nav aria-label="Fiorino">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Insights'].includes(active)?' mobileMore':''))}</nav>
  <div class="tools">${btn('openSearch','<span>Search</span>','search','searchPill')}${waiting?btn('nav',ic('Review',17)+`<b>${waiting}</b><span class="sr">${waiting===1?'thing needs':'things need'} a look</span>`,'','reviewPill','Review'):''}${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Debt:btn('pathPay','Log a payment','plus','primary'),Habits:'',Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',pageName(backPage),'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):pageName(page)}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice sessionNote">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Inbox:Daily.view,Review:Ledger.review,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Inbox:Daily.view,Review:Ledger.review,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Debt:Path.view,Habits:Habits.view,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();Motion.tabs();Florence.mount();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
@@ -283,7 +284,7 @@ function budgets(){
  const limits=Rolls.forMonth(state,month);
  const observed=!!CheckView.cover().last;
  let data=expenses.map(c=>[c,compare(c)]).sort((a,b)=>b[1].current-a[1].current),total=Object.values(limits).reduce((a,b)=>a+b.limit,0),all=compare('');
- return `<section><div class="row"><h2>Monthly budgets</h2>${btn('detail','Explore all spending'+ic('arrow',16),'','link')}</div>
+ return `${Builder.card()}<section class="section"><div class="row"><h2>Monthly budgets</h2>${btn('detail','Explore all spending'+ic('arrow',16),'','link')}</div>
  <div class="stats">${stat('Spent',observed?money(all.current,true):'—')}${stat('Budget',money(total,true))}${stat('Remaining',observed?money(total-all.current,true):'—',observed&&total<all.current?'bad':'')}</div>
  <div class="row reviewToolbar"><h2>Compare categories</h2>${rangeButtons()}</div>
  ${CheckView.reportNote()}<p>Choose a category to see which purchases, refunds and merchants changed your spending.</p>
@@ -590,7 +591,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('desk')&&!demo)return Desk.act(a,v);
  if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
  if(a==='flow')return showFlow(v);
- for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home,ledger:Ledger,florence:Florence}))if(a.startsWith(k))return mod.act(a,v);
+ for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home,ledger:Ledger,florence:Florence,builder:Builder}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
  case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',pageName(n),n,page===n?'active':'',n)).join('')}</div>`);break;
  case 'nav':if(dialog.open)dialog.close();navigate(v);break;

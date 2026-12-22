@@ -130,7 +130,7 @@
  }
  function view(){
   const z=status(),days=Array.from({length:8},(_,i)=>plus(z.start,(i-7)*7)),f=focus(state,today);
-  return `${Florence.view()}<div class="playGrid section"><section class="progressShell">${missions(z)}<p>Every $10 you log towards a goal is worth another florin, up to 50 a week.</p></section>
+  return `${Florence.view()}<div class="playGrid section"><section class="progressShell">${missions(z)}<p>Every $10 you save towards a goal or pay off a debt is worth another florin, up to 50 a week.</p></section>
    <section class="playReview"><div class="row"><h2>Weekly check-ins</h2><b>${z.streak} ${z.streak===1?'week':'weeks'}</b></div>
    <p>Review the last completed week to keep your streak. A missed week resets the streak. The florins you’ve earned stay.</p>
    <div class="streakWeeks">${days.map(d=>{const checked=z.history.some(h=>h.date===d&&h.review);return `<span class="${checked?'checked':''}" aria-label="${dateLabel(d)} · ${checked?'Reviewed':'Not reviewed'}"><i>${checked?ic('tick',17):'·'}</i><small>${short(d)}</small></span>`}).join('')}</div>
@@ -146,7 +146,7 @@
    <section><h2>Your purse</h2><p>Florins come from saving and from keeping an eye on your money. They unlock Florence and have no cash value.</p>
    ${z.basics.map(([name,yes,dest])=>btn('nav',`${ic(yes?'tick':'right',16)}<span class="grow">${name}</span><b>${yes?'10':'0'}</b>`,'','plain historyLine',dest)).join('')}
    <div class="historyLine"><span class="grow">Goal milestones</span><b>${z.milestoneCount*10}</b></div>
-   <div class="historyLine"><span class="grow">Savings logged</span><b>${Florence.now().saved}</b></div>
+   <div class="historyLine"><span class="grow">Savings and debt payments</span><b>${Florence.now().saved}</b></div>
    <details><summary>Weekly activities · ${z.historyXP}</summary><div class="progressHistory">${z.history.map(h=>`<div class="historyLine"><span class="grow">${dateLabel(h.date)}<small>${[h.review?'Review':'',h.limit?'Limit':'',h.deposit?'Saved':''].filter(Boolean).join(' · ')}</small></span><b>${h.xp}</b></div>`).join('')||empty('No weekly activity yet.')}</div></details>
    <p>Your purse follows your current plan, so undoing a contribution or deleting a goal can take florins back.</p></section></div>${history()}`
  }
@@ -216,5 +216,5 @@
    state.progress.pin=state.progress.pin===v?'':v;save(state.progress.pin?'Goal pinned on Overview':'Goal unpinned')
   }
  }
- globalThis.Progress={blank,validate,demo,validId,monday,score,milestones,focus,log,undo,forget,act,goalList,panel,levelChip,history,view};
+ globalThis.Progress={blank,validate,demo,validId,monday,score,milestones,focus,log,undo,forget,act,goalList,panel,levelChip,win,history,view};
 })();

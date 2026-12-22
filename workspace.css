@@ -5,7 +5,6 @@ header{border-color:#efeae1}
 header .head{height:72px;gap:clamp(18px,3vw,48px)}
 header .brand img{filter:none}
 header nav button.active,header nav button.active:hover{background:#f3eee6;color:var(--cove)}
-header nav .dest5 .ic{display:inline;width:17px;height:17px}
 header .tools .pill{background:#fcfaf7}
 header .brand{color:#18284d}
 .wrap{max-width:1160px}
