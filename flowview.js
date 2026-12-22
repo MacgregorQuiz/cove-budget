@@ -55,6 +55,8 @@
   function tasks(){
     const items=[],rows=days(),p=state.payday;
     const task=(action,label,detail,val='')=>items.push(btn(action,`<span class="grow"><strong>${esc(label)}</strong><small>${esc(detail)}</small></span>${ic('right',16)}`,'','plain planItem',val));
+    const waiting=Ledger.count();
+    if(waiting)task('nav',waiting===1?'1 thing needs a look':waiting+' things need a look','Mystery purchases, double charges and big changes','Review');
     if(rows.length&&lowest(rows).low<buffer()){
       const low=lowest(rows);
       task('flowDays',cash(buffer()-low.low)+' below buffer on '+dateLabel(low.date),'Review scheduled payments before deposits');
@@ -129,7 +131,7 @@
     const targets=Object.fromEntries(expenses.map(c=>[c,Math.round((base[c]||0)*100)/100]));
     const record={date:today,month:m,basis:runs.basis,spend:r.spendBeforeBenefit,pay:r.net,targets};
     modal('Save '+mName(m)+' forecast',`<p>${fmt(record.pay)} income · ${fmt(record.spend)} regular spending based on ${runs.basis==='budget'?'budgets':'recent spending'}.</p>
-      <p>Locks this forecast for comparison after month-end. Cove keeps the latest 36 months.</p>${submit('Save baseline')}`,()=>{
+      <p>Locks this forecast for comparison after month-end. Fiorino keeps the latest 36 months.</p>${submit('Save baseline')}`,()=>{
       const history=[record,...state.flow.history].sort((a,b)=>b.month.localeCompare(a.month)).slice(0,36);
       state.flow=Cashflow.validate({...state.flow,history});
       save('Forecast saved');

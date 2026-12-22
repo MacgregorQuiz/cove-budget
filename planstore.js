@@ -6,7 +6,7 @@
   const slot = 'cove-saved-plans-v2';
   const damaged = () => Error('The saved data looks damaged. Keep this copy and open an encrypted backup.');
   const changed = () => Error('Your saved plan changed in another window. Export your changes and unlock the latest copy.');
-  const blocked = () => Error('Cove could not access storage in this browser. Keep this tab open and export a backup.');
+  const blocked = () => Error('Fiorino could not access storage in this browser. Keep this tab open and export a backup.');
 
   function get(key) {
     try { return localStorage.getItem(key); }
@@ -96,7 +96,7 @@
       throw blocked();
     }
     if (get(slot) !== encoded) {
-      throw Error('Cove could not verify the saved plan. Keep this window open and export a backup.');
+      throw Error('Fiorino could not verify the saved plan. Keep this window open and export a backup.');
     }
     return active;
   }

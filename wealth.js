@@ -87,7 +87,7 @@
       <small>Latest balances · ${dateLabel(p.date)}${p.updated<p.coverage?' · Mixed dates':''}</small></span>
       <span class="wealthSplit">${money(p.assets)} assets · ${money(p.debt)} debt</span>${ic('right',16)}`,'','wealthLink','Wealth');
   }
-  const context='Cove uses each account’s latest balance on or before the selected date. It never adds transactions, goal amounts or opening cash to these balances.';
+  const context='Fiorino uses each account’s latest balance on or before the selected date. It never adds transactions, goal amounts or opening cash to these balances.';
   const assumption='Estimates use APR divided by 12, fixed payments at month end and no new charges or fees. Actual interest and dates can differ. This does not schedule payments or change your forecast.';
   function amountAt(a,date){return a.balances.findLast(b=>b.date<=date)}
   function history(points){
@@ -110,7 +110,7 @@
     const total=list.reduce((s,a)=>s+cents(amount(a)),0)/100;
     const rows=list.sort((a,b)=>amount(b)-amount(a)).map(a=>`<div class="wealthLine">
       ${btn('wealthInspect',`<span class="grow"><strong>${esc(a.name)}</strong><small>${kinds[a.kind]} · ${dateLabel(last(a).date)}</small></span><b>${money(amount(a),true)} ${ic('right',14)}</b>`,'','plain row',a.id)}
-      ${total?bar(amount(a)/total*100,isDebt?'#d18355':'#22836e'):''}
+      ${total?bar(amount(a)/total*100,isDebt?'#d18355':'#2e4272'):''}
       ${btn('wealthBalance','Record balance','plus','link',a.id)}</div>`).join('');
     return `<section><div class="row wealthHeading"><h2>${isDebt?'Debts':'Assets'}</h2><strong>${money(total,true)}</strong></div>
       ${rows||empty(isDebt?'Add a card or loan to include outstanding debt.':'Add cash, investments or other assets you own.')}</section>`;

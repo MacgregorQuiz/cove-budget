@@ -98,7 +98,7 @@
     if(handle===h&&!failedSave)await DeviceSync.confirmDelivery();
    }else if(manual)toast('No new posted purchases.');
   }catch{
-   if(handle===h){problem='Delivery could not be checked. Your saved entries are intact. Cove will retry.';nextTry=Date.now()+60000}
+   if(handle===h){problem='Delivery could not be checked. Your saved entries are intact. Fiorino will retry.';nextTry=Date.now()+60000}
   }finally{busy=false;paint()}
  }
  function act(a){

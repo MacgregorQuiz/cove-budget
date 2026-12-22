@@ -2,43 +2,43 @@
 .trendTools,.trendHeader,.chartGuide,.guideRow,.trendTools>.inline,.reviewToolbar{flex-wrap:wrap}
 .trendTools>.inline{flex:1;min-width:260px}
 .trendTools select{max-width:245px}
-.periods{display:inline-flex;gap:2px;align-items:center;padding:4px;background:#eff4f1;border-radius:12px}
-.periods button{padding:7px 13px;font-size:13px;color:#566c64;min-height:34px;background:none;border:0;border-radius:9px}
-.periods button:hover{background:#e0ebe6}
-.periods button[aria-pressed=true]{background:#116a56;color:#fff;box-shadow:0 1px 3px #173f3230}
+.periods{display:inline-flex;gap:2px;align-items:center;padding:4px;background:#f6f3ed;border-radius:12px}
+.periods button{padding:7px 13px;font-size:13px;color:#6f6153;min-height:34px;background:none;border:0;border-radius:9px}
+.periods button:hover{background:#eee8dd}
+.periods button[aria-pressed=true]{background:#243b70;color:#fff;box-shadow:0 1px 3px #1a2a5130}
 .trendDetail .stats{margin:25px 0}
 .trendDetail .stat b{font-size:clamp(23px,2.65vw,35px)}
 .trendWrap{border-top:1px solid var(--edge);padding-top:17px}
 .trendHeader select{font-size:14px;padding:7px 10px}
 .chartGuide{margin:14px 0 4px}
-.guideRow{display:flex;align-items:center;gap:16px;font-size:13px;color:#61756e}
+.guideRow{display:flex;align-items:center;gap:16px;font-size:13px;color:#786b5e}
 .guideRow span{display:inline-flex;align-items:center;gap:6px}
-.guideRow b{color:#253c34}
-.guideRow span:before{content:"";width:10px;height:10px;background:#11816a;border-radius:3px}
+.guideRow b{color:#393028}
+.guideRow span:before{content:"";width:10px;height:10px;background:#2a4584;border-radius:3px}
 .guideRow .meanKey:before{background:none;border-radius:0;width:21px;height:0;border-top:2px dashed #b26725}
-.guideRow .priorKey:before{background:#b1c8c0}
-.readout{display:block;font-size:13px;font-weight:550;border-radius:8px;background:#eef6f2;color:#20594b;padding:5px 10px;width:max-content;max-width:100%}
+.guideRow .priorKey:before{background:#c8bcb1}
+.readout{display:block;font-size:13px;font-weight:550;border-radius:8px;background:#f7f4ed;color:#233a6f;padding:5px 10px;width:max-content;max-width:100%}
 .barPlot,.paceChart{--plot:222px;--above:30px;position:relative;margin-left:59px}
 .priceTicks{position:absolute;top:var(--above);left:-59px;width:52px;height:var(--plot);color:var(--muted);font-size:12px}
 .priceTicks span{position:absolute;right:0;transform:translateY(-50%)}
 .trendScroll{direction:rtl;overflow-x:auto;scrollbar-width:thin;padding:var(--above) 0 55px;overscroll-behavior-x:contain}
 .barSpace,.pathField{direction:ltr;position:relative;height:var(--plot);isolation:isolate}
-.hLine,.avgLine{position:absolute;left:0;right:0;border-top:1px dashed #dfe7e4;pointer-events:none}
-.hLine.baseline{border-top:1px solid #b2c5be}
+.hLine,.avgLine{position:absolute;left:0;right:0;border-top:1px dashed #ebe6db;pointer-events:none}
+.hLine.baseline{border-top:1px solid #c6bcb1}
 .avgLine{border-top:2px dashed #b76d29;z-index:1;filter:drop-shadow(0 1px 0 #fff8)}
 .columnSet{display:flex;height:100%}
 .trendColumn{height:100%;flex:1;position:relative;border-radius:6px;outline-offset:-1px}
-.trendColumn:hover,.trendColumn:focus-visible,.dayPair:hover,.paceDay:hover,.paceDay:focus-visible{background:#316a5e0d}
-.columnFill{position:absolute;left:50%;transform:translateX(-50%);width:min(68%,92px);background:#88c7b3;border-radius:5px 5px 1px 1px;min-height:2px;transition:background-color .15s}
-.trendColumn.selected .columnFill,.trendColumn:hover .columnFill,.trendColumn:focus-visible .columnFill{background:#0a735d}
+.trendColumn:hover,.trendColumn:focus-visible,.dayPair:hover,.paceDay:hover,.paceDay:focus-visible{background:#37435f0d}
+.columnFill{position:absolute;left:50%;transform:translateX(-50%);width:min(68%,92px);background:#8a99ba;border-radius:5px 5px 1px 1px;min-height:2px;transition:background-color .15s}
+.trendColumn.selected .columnFill,.trendColumn:hover .columnFill,.trendColumn:focus-visible .columnFill{background:#243b72}
 .trendColumn.negative .columnFill{background:#8b86bf;border-radius:1px 1px 5px 5px}
 .trendColumn.zero .columnFill{height:3px!important}
-.trendColumn.missing .columnFill,.trendColumn.na .columnFill{background:none;color:#7b8d86;line-height:0;transform:translate(-50%,-7px)}
+.trendColumn.missing .columnFill,.trendColumn.na .columnFill{background:none;color:#918477;line-height:0;transform:translate(-50%,-7px)}
 .columnValue,.axisMonth{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--muted);font-size:12px;font-weight:450}
-.columnValue{padding:4px 0;color:#385d53;font-weight:600;z-index:2;text-shadow:0 1px white,1px 0 white,-1px 0 white}
+.columnValue{padding:4px 0;color:#2a4687;font-weight:600;z-index:2;text-shadow:0 1px white,1px 0 white,-1px 0 white}
 .axisMonth{top:calc(100% + 12px);line-height:1.2}
 .axisMonth small{font-weight:400;font-size:10px;margin-top:3px}
-.selected .axisMonth,.selected .columnValue,.selected .axisMonth small{color:#096651;font-weight:700}
+.selected .axisMonth,.selected .columnValue,.selected .axisMonth small{color:#203566;font-weight:700}
 .graphNote{line-height:1.55;font-size:13px;margin-top:12px}
 .trendDetail .notice{margin-bottom:0}
 .dualPlot{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -46,18 +46,18 @@
 .paceChart{--plot:154px;--above:0px;margin-top:28px;margin-bottom:36px}
 .pathField svg{height:100%;width:100%;display:block;overflow:visible}
 .paceDay{position:absolute;top:0;bottom:0;outline-offset:-2px;border-radius:0}
-.paceDay:hover,.paceDay:focus-visible{border-right:1px dashed #1b7157}
+.paceDay:hover,.paceDay:focus-visible{border-right:1px dashed #28427f}
 .paceAxis small{position:absolute;transform:translateX(-50%);font-size:11px;margin-top:8px}
 .lensRow{margin:21px 0}
 .lensRow .row,.topShop .row{font-size:14px}
 .lensRow small{display:inline}
 .lensTrack{display:grid;gap:4px;margin-top:8px}
-.lensTrack i{border-radius:5px;height:9px;background:#13836a}
-.lensTrack i+i,.dayPair i{background:#b1c8c0}
-.weekPlot{margin:26px 0 40px;display:flex;height:152px;border-bottom:1px solid var(--edge);background:linear-gradient(to bottom,#e3ece8 1px,transparent 1px) 0 0/100% 33.33%}
+.lensTrack i{border-radius:5px;height:9px;background:#2b4787}
+.lensTrack i+i,.dayPair i{background:#c8bcb1}
+.weekPlot{margin:26px 0 40px;display:flex;height:152px;border-bottom:1px solid var(--edge);background:linear-gradient(to bottom,#efeae0 1px,transparent 1px) 0 0/100% 33.33%}
 .dayPair{flex:1;position:relative;height:100%;align-items:flex-end;gap:3px;border-radius:4px}
 .dayPair span,.dayPair i{width:min(33%,22px);border-radius:4px 4px 0 0}
-.dayPair span{background:#16826a}
+.dayPair span{background:#2b4789}
 .dayPair small{position:absolute;top:calc(100% + 9px);font-size:12px}
 .topShop{display:flex;width:100%;padding:4px 0;text-align:left}
 .topShop strong{overflow-wrap:anywhere}
@@ -67,7 +67,7 @@
 @media(max-width:810px){.dualPlot{grid-template-columns:1fr}.trendTools>.inline{flex-wrap:nowrap}.trendTools select{flex:1;max-width:100%}.trendDetail .stat b{font-size:clamp(16px,3.9vw,24px)}.periods{width:100%}.periods button{flex:1;padding:7px 4px}.trendTools>.inline{min-width:100%}.barPlot{--plot:183px}.barPlot,.paceChart{margin-left:48px}.axisMonth,.columnValue,.priceTicks{font-size:11px}.graphNote,.readout,.guideRow,.trendHeader select{font-size:12px}.trendHeader select{max-width:53%}.guideRow{gap:11px}.trendDetail .stats{margin:19px 0}.readout{padding:5px 7px}.chartGuide{gap:9px}.topShop .row{font-size:13px}.trendTools select{padding:9px 6px;font-size:14px}.trendDetail .stat small{font-size:11px}}
 @media(max-width:420px){.trendDetail .stat b{font-size:15px}.trendDetail .stats{gap:4px}.trendHeader h2{font-size:15px}.trendColumn .columnValue{font-size:10px}.trendTools>.inline{gap:6px}}
 
-.reviewLink,.trim{background:#e6f3ed;border:1px solid #d4e8dd;border-radius:16px;padding:20px 22px}
+.reviewLink,.trim{background:#f4efe5;border:1px solid #ebe2d1;border-radius:16px;padding:20px 22px}
 .reviewLink{display:flex;align-items:center;gap:15px;margin-top:var(--gap)}
 .reviewLink small{margin-top:3px}
 .ideaGrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start;gap:var(--pad);margin-top:22px}
@@ -76,13 +76,13 @@
 .idea .inline button{overflow-wrap:anywhere}
 .idea p{margin:10px 0;overflow-wrap:anywhere}
 .ideas>small,.trim small{line-height:1.55}
-.trim{background:linear-gradient(135deg,#e3f4e9,#f3f8f4);padding:23px}
-.trim p{color:#466459}
+.trim{background:linear-gradient(135deg,#f4eee3,#f9f7f2);padding:23px}
+.trim p{color:#635547}
 .trim label{font-size:14px}
-.trim input{width:100%;accent-color:#096953;margin:12px 0;cursor:pointer;padding:0}
+.trim input{width:100%;accent-color:#213769;margin:12px 0;cursor:pointer;padding:0}
 .trim output{display:block;margin-bottom:15px}
-.trim output b{display:block;color:#075140;font-size:32px;letter-spacing:-.045em;overflow-wrap:anywhere}
-.trim output span{display:block;color:#425e54;font-size:13px}
+.trim output b{display:block;color:#1a2b53;font-size:32px;letter-spacing:-.045em;overflow-wrap:anywhere}
+.trim output span{display:block;color:#5e5042;font-size:13px}
 .trim .link,.trim output small{margin-top:13px}
 .shareTable label.check{margin:0}
 .coachActions{flex-wrap:wrap}

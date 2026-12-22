@@ -2,24 +2,24 @@
 .rvTeaser{margin-top:26px;padding:20px var(--pad);justify-content:space-between}
 .rvTeaser h2,.page-Rewards h2{font-size:19px;letter-spacing:-.045em;margin:0;line-height:1.35}
 .rvTeaser .link{white-space:nowrap}
-.rvCard{width:42px;height:29px;border-radius:6px;background:linear-gradient(120deg,#3c423e,#20231f);color:#fff;display:inline-grid;place-items:center;font-size:11px;font-weight:650;letter-spacing:.015em;font-style:normal;flex:none;position:relative;overflow:hidden}
+.rvCard{width:42px;height:29px;border-radius:6px;background:linear-gradient(120deg,#453f39,#24211e);color:#fff;display:inline-grid;place-items:center;font-size:11px;font-weight:650;letter-spacing:.015em;font-style:normal;flex:none;position:relative;overflow:hidden}
 .rvCard:after{content:"";width:23px;height:23px;border-radius:50%;border:1px solid #ffffff42;position:absolute;top:-9px;right:-7px}
-.rv-amex{background:linear-gradient(125deg,#505966,#283649)}.rv-ci,.rv-cb{background:linear-gradient(125deg,#316454,#204539)}
-.rv-fc,.rv-td{background:linear-gradient(125deg,#806d52,#534932)}.rv-debit,.rv-promo{background:#756b82}
+.rv-amex{background:linear-gradient(125deg,#675b4f,#283649)}.rv-ci,.rv-cb{background:linear-gradient(125deg,#2a4687,#1e315e)}
+.rv-fc,.rv-td{background:linear-gradient(125deg,#806d52,#534932)}.rv-debit,.rv-promo{background:#867667}
 .rvTop{margin:0 0 18px}
 .rvTop b,.rvName b{font-weight:600}
 .rvTop small,.rvTeaser small,.rvRow small,.rvSource small,.rvInterest small,.rvStat small{display:block;margin:4px 0;line-height:1.45;font-weight:400}
-.rvHero{background:linear-gradient(118deg,#f0f5ed,#faf8f1);border-color:#e4e8dd;padding:clamp(21px,3vw,35px)}
-.rvHero p,.rvInterest p,.rvCharges p,.rvRail p,.rvCaption{margin:13px 0 0;font-size:14px;color:#61615d;line-height:1.5}
+.rvHero{background:linear-gradient(118deg,#f6f3ec,#faf8f1);border-color:#ece5d9;padding:clamp(21px,3vw,35px)}
+.rvHero p,.rvInterest p,.rvCharges p,.rvRail p,.rvCaption{margin:13px 0 0;font-size:14px;color:#6b5f53;line-height:1.5}
 .rvStats{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;gap:16px}
 .rvPair{grid-template-columns:1fr 1fr;margin:12px 0 20px}
 .rvStat{min-width:0;overflow-wrap:anywhere}
-.rvStat+.rvStat{border-left:1px solid #24242121;padding-left:clamp(16px,3vw,45px)}
+.rvStat+.rvStat{border-left:1px solid #28211d21;padding-left:clamp(16px,3vw,45px)}
 .rvStat b,.rvInterest>strong{font-size:clamp(22px,2.2vw,32px);letter-spacing:-.05em;font-weight:500;font-variant-numeric:tabular-nums;display:block}
-.rvLead b{font-size:clamp(34px,4vw,54px);color:#22543f}
+.rvLead b{font-size:clamp(34px,4vw,54px);color:#22386c}
 .rvUnits{flex-wrap:wrap;gap:7px;margin:16px 0 0}
 .rvUnits span{background:#ffffffd9;padding:7px 12px;border-radius:12px;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}
-.rvUp,.rvRow:focus-visible b{color:#206043}
+.rvUp,.rvRow:focus-visible b{color:#253d75}
 .rvVerify{margin:18px 3px;color:#695734;font-size:14px}
 .rvVerify .link{flex:none;white-space:nowrap}
 .rvVerify svg{flex:none}
@@ -29,22 +29,22 @@
 .rvRail section>small:last-child{display:block;margin-top:14px;line-height:1.45}
 .rvList{max-height:950px;overflow-y:auto;margin-top:13px}
 .rvTabs{gap:3px;padding:4px;border-radius:24px;background:#f2f0eb}
-.rvTabs button{background:transparent;min-height:34px;white-space:nowrap;border:none;font-size:13px;padding:8px 13px;color:#5f5b54}
-.rvTabs button[aria-pressed="true"]{background:#282824;color:white}
-.rvTabs button:hover{box-shadow:inset 0 0 0 1px #aca89e}
+.rvTabs button{background:transparent;min-height:34px;white-space:nowrap;border:none;font-size:13px;padding:8px 13px;color:#655a4e}
+.rvTabs button[aria-pressed="true"]{background:#1d2f69;color:white}
+.rvTabs button:hover{box-shadow:inset 0 0 0 1px #b1a599}
 .rvFilters{width:fit-content;max-width:100%;flex-wrap:wrap;margin:18px 0 0}
 .rvRow,button.rvRow{padding:17px 0;border-radius:0;display:flex;justify-content:flex-start;gap:13px;width:100%;text-align:left;white-space:normal;line-height:1.35;font-size:15px;font-weight:400;border-bottom:1px solid var(--edge)}
 .rvRow:last-child{border-bottom:0}
 .rvRow .rvName{min-width:0;flex:1;overflow-wrap:anywhere}
 .rvRight{font-variant-numeric:tabular-nums;text-align:right;max-width:43%}
 .rvRight b{font-weight:600}
-.rvRow small{font-size:13px;margin:3px 0 0;color:#676661}
+.rvRow small{font-size:13px;margin:3px 0 0;color:#716457}
 .rvInterest{background:#faf6ee}
 .rvInterest>strong{margin:14px 0 0}
 .rvSim button{margin-top:15px}
 .rvSource{margin:12px 0}
 .rvRefs{display:flex;flex-wrap:wrap;gap:12px}
-.rvRefs a{font-size:14px;color:#255b49}
+.rvRefs a{font-size:14px;color:#253d75}
 .rvRule,.rvHistory{border-top:1px solid var(--edge)}
 .rvRule summary,.rvHistory summary{line-height:1.55}
 @media(max-width:975px){.rvGrid{grid-template-columns:1fr}.rvRail{grid-template-columns:1fr 1fr;align-items:start}.rvFilters button{font-size:13px}.rvList{max-height:650px}}

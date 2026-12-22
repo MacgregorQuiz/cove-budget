@@ -68,13 +68,13 @@ function compareForecasts({plan,base,regular,hist,basis,options}){
  }).join('')}</tbody></table></div>
  ${alternatives.length===1?'<p>Try an extra expense to see how it changes your balance.</p>':''}
  ${!budget&&basis==='budget'?`<div class="notice bad">Your monthly spending limits total $0. Future costs are missing. ${link('Set budgets','Budgets')}</div>`:''}
- ${hist.months.length&&hist.average<=0?'<p>Recent spending is zero or negative after credits. Cove uses budgets instead of repeating refunds.</p>':''}
+ ${hist.months.length&&hist.average<=0?'<p>Recent spending is zero or negative after credits. Fiorino uses budgets instead of repeating refunds.</p>':''}
  ${hist.average>0?`<p>Recent spending averages ${money(hist.average,true)}/mo across ${hist.months.map(m=>mName(m,true)).join(', ')}. Missing accounts or partial months can understate costs.</p>`:''}
  ${check.rows.length?`<details><summary>How close was the spending estimate? · ${money(check.error,true)} average miss</summary>
- <p>For ${check.rows.length} eligible month${check.rows.length===1?'':'s'} in the last six, Cove estimated spending from records in the preceding three calendar months. The average counts both overestimates and underestimates as positive. This checks spending before gym credits and trial costs. It can’t verify income or bank balances.</p>
+ <p>For ${check.rows.length} eligible month${check.rows.length===1?'':'s'} in the last six, Fiorino estimated spending from records in the preceding three calendar months. The average counts both overestimates and underestimates as positive. This checks spending before gym credits and trial costs. It can’t verify income or bank balances.</p>
  <div class="scroll"><table class="cashCompare"><thead><tr><th>Month</th><th>Estimate</th><th>Recorded</th><th>Over / under estimate</th></tr></thead>
  <tbody>${check.rows.map(r=>`<tr><td>${mName(r.month,true)}</td><td data-label="Estimate">${money(r.estimate,true)}</td><td data-label="Recorded">${money(r.actual,true)}</td><td data-label="Over / under">${delta(r.actual-r.estimate,true)}</td></tr>`).join('')}</tbody></table></div></details>`:
- '<p>To check past estimates, Cove needs a finished month with expenses in the last six months and a positive spending average in the preceding three.</p>'}
+ '<p>To check past estimates, Fiorino needs a finished month with expenses in the last six months and a positive spending average in the preceding three.</p>'}
  </section>`
 }
 const isRange=e=>e.type==='bonus'&&e.high>e.amount;
@@ -102,7 +102,7 @@ function amountFields(type,old={}){
  const required='min="0.01" required';
  if(type==='benefit')return `<div class="fields">${num('amount','Benefit remaining (CAD)',old.amount??'',required)}${num('monthly','Monthly gym cost (CAD)',old.monthly??'',required)}</div>
  <label class="check"><input type="checkbox" name="confirmed" ${old.confirmed?'checked':''}>I confirmed coverage for this gym</label>
- <p>Include gym dues in your Health budget. Cove models up to 12 months of credits from the start month, capped by your monthly gym cost, health spending and remaining allowance. Update the remaining amount after each reimbursement. Verify the actual deadline with your provider.</p>`;
+ <p>Include gym dues in your Health budget. Fiorino models up to 12 months of credits from the start month, capped by your monthly gym cost, health spending and remaining allowance. Update the remaining amount after each reimbursement. Verify the actual deadline with your provider.</p>`;
  if(type==='bonus')return `<div class="fields">${num('amount','Gross bonus or low end',old.amount??'',required)}${num('high','High end (optional)',old.high??'','min="0.01"')}</div><p>Leave the high end blank for a fixed amount. Try the range in Forecast. Your current take-home assumption is ${state.bonusRate}%.</p>`;
  return num('amount',type==='raise'?'Increase (%)':'New salary (CAD)',old.amount??'',required)
 }
@@ -115,7 +115,7 @@ function checkEvent(e){
  if(e.type==='benefit'&&(!valid(e.monthly)||typeof e.confirmed!=='boolean'))throw Error('Check your gym cost and confirmation status.');
 }
 function newEvents(data){
- if(!Array.isArray(data?.events)||data.events.length>200)throw Error('Choose a Cove plan with pay or benefit changes.');
+ if(!Array.isArray(data?.events)||data.events.length>200)throw Error('Choose a Fiorino plan with pay or benefit changes.');
  const result=[],seen=new Set(state.events.map(e=>e.type+e.month));
  for(const e of data.events){
   checkEvent(e);
@@ -131,10 +131,10 @@ function newEvents(data){
 }
 function importUpdates(){
  if(demo)return;
- modal('Import updates',`<p>Choose a Cove update file or an unencrypted plan. Only new pay changes and benefits will be added. Any type already on your timeline for that month is skipped. Your transactions, goals and other settings stay intact.</p>
+ modal('Import updates',`<p>Choose a Fiorino update file or an unencrypted plan. Only new pay changes and benefits will be added. Any type already on your timeline for that month is skipped. Your transactions, goals and other settings stay intact.</p>
  <label>Update file<input type="file" name="file" accept=".json" required></label>${submit('Review updates')}`,async v=>{
   if(v.file.size>20000000)throw Error('Choose a file under 20 MB.');
-  let data;try{data=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Cove plan file.')}
+  let data;try{data=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Fiorino plan file.')}
   const changes=newEvents(data);
   if(!changes.length)throw Error('No new changes to add. Check your timeline under Income.');
   modal('Review updates',`${changes.map(e=>`<div class="row entry planning">${changeSummary(e)}</div>`).join('')}

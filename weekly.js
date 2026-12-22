@@ -106,8 +106,8 @@
       'BEGIN:VEVENT','UID:weekly-review@cove-budget.vercel.app',
       'DTSTAMP:'+stamp.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),
       'DTSTART:'+next+'T080000','DURATION:PT15M','RRULE:FREQ=WEEKLY;BYDAY=MO',
-      'CLASS:PRIVATE','TRANSP:TRANSPARENT','SUMMARY:Review the week in Cove',
-      'DESCRIPTION:Open Cove at https://cove-budget.vercel.app/#weekly',
+      'CLASS:PRIVATE','TRANSP:TRANSPARENT','SUMMARY:Review the week in Fiorino',
+      'DESCRIPTION:Open Fiorino at https://cove-budget.vercel.app/#weekly',
       'URL:https://cove-budget.vercel.app/#weekly','BEGIN:VALARM','TRIGGER:PT0M',
       'ACTION:DISPLAY','DESCRIPTION:Open your weekly review','END:VALARM',
       'END:VEVENT','END:VCALENDAR',''].join('\r\n');
@@ -196,7 +196,7 @@
     if (action==='weeklyReminder') {
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([reminder(localDay())],{type:'text/calendar;charset=utf-8'}));
-      a.download='Cove-Weekly.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
+      a.download='Fiorino-Weekly.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
     }
     const w=report();
     if (action==='weeklyDay') {

@@ -13,26 +13,26 @@ nav .moreNav .ic{display:inline}
 .deskGrid>:only-child{grid-column:1/-1}
 .deskGrid>*:last-child:nth-child(odd){grid-column:1/-1}
 #advisor,#rolls,#billwatch,#lifestyle{scroll-margin-top:20px}
-.advisor{background:linear-gradient(130deg,#f7fffb 0,#fff 54%);border-color:#b1d4c7}
+.advisor{background:linear-gradient(130deg,#fdfcf9 0,#fff 54%);border-color:#d9c9ac}
 .advTabs,.coachChoices,.advForm,.advLocal{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .advLocal{color:var(--green);gap:6px}
 .askCove{display:flex;gap:8px;margin:17px 0 6px}
 .askCove input{min-width:0;flex:1;font-size:16px}
 .askCove button,.advRow>b{white-space:nowrap}
 .advRow>div{min-width:0}
-#askAnswer{padding:15px 17px;border-radius:14px;background:#e6f4ee;color:#123e35;line-height:1.6;margin-top:12px;overflow-wrap:anywhere}
+#askAnswer{padding:15px 17px;border-radius:14px;background:#f5efe5;color:#18284c;line-height:1.6;margin-top:12px;overflow-wrap:anywhere}
 #askAnswer button{display:flex;margin-top:8px}
 @media(max-width:490px){.askCove button{padding:9px;font-size:13px}.askCove input{font-size:14px;padding:10px}}
 .advTabs{margin:20px 0;gap:6px}
 .advTabs button{border-radius:22px;min-height:37px;font-size:14px;box-shadow:none}
-.advTabs [aria-pressed=true]{background:#103e36;color:white;border-color:#103e36}
+.advTabs [aria-pressed=true]{background:#17274a;color:white;border-color:#17274a}
 .advForm label{font-weight:550;font-size:15px;color:inherit}
 .advForm input{max-width:135px;padding:8px 12px}
 .advRow{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--edge);padding:14px 0}
 .advRow small{display:block;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}
 .coachChoices{margin-top:20px;border-top:1px solid var(--edge);padding-top:14px}
 .coachChoices button[hidden],#localAnswer[hidden]{display:none}
-#localAnswer{white-space:pre-wrap;background:#eef8f3;border-radius:13px;line-height:1.6;padding:16px;margin-top:12px;overflow-wrap:anywhere}
+#localAnswer{white-space:pre-wrap;background:#f8f5ee;border-radius:13px;line-height:1.6;padding:16px;margin-top:12px;overflow-wrap:anywhere}
 .advForecast{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);margin:15px 0}
 .advForecast strong{font-size:36px;letter-spacing:-.04em;display:block;color:var(--green);margin:4px 0}
 .advMatch{display:grid;grid-template-columns:108px 1fr minmax(65px,auto);align-items:center;text-align:right;gap:12px;font-size:14px;margin-top:9px}

@@ -83,18 +83,8 @@
   if(state.progress.pin===id)state.progress.pin=''
  }
  const status=()=>score(state,today);
- const stamp=()=>`<img class="xpMedal" src="medal.svg" alt="">`;
  const short=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
- function levelChip(){
-  const z=status();
-  return btn('nav',stamp()+`<span>Level ${z.level}</span>`,'','plain rankLink','Progress')
- }
- function rank(z){
-  return `<div class="rankFace">${stamp()}<span><strong>Level ${z.level}</strong>
-   <small>${z.xp} XP earned</small></span></div>
-   <div class="xpScale" role="progressbar" aria-label="Level ${z.level} points" aria-valuemin="0" aria-valuenow="${z.xp%100}" aria-valuemax="100"><i style="width:${z.xp%100}%"></i></div>
-   <div class="row rankStat"><small>${z.remaining} XP to level ${z.level+1}</small><span>${ic('flame',15)}${z.streak?z.streak+'-week streak':'Start a streak'}</span></div>`
- }
+ const levelChip=()=>Florence.chip();
  function missions(z){
   const q=focus(state,today);
   const list=[
@@ -103,12 +93,12 @@
    ['progressLog',z.logged?'Savings logged':'Log a contribution',20,z.logged,'Goals']
   ];
   return `<div class="row missionTitle"><h3>This week</h3><small>${list.filter(l=>l[3]).length} of 3</small></div>
-   ${list.map(([a,name,xp,done,icon])=>btn(a,`<i>${ic(done?'tick':icon,16)}</i><span class="grow">${name}</span><small>${done?'Earned':'+'+xp+' XP'}</small>${ic('right',14)}`,'','plain mission'+(done?' achieved':''))).join('')}`
+   ${list.map(([a,name,xp,done,icon])=>btn(a,`<i>${ic(done?'tick':icon,16)}</i><span class="grow">${name}</span><small>${done?'Earned':'+'+xp}</small>${ic('right',14)}`,'','plain mission'+(done?' achieved':''))).join('')}`
  }
  function panel(){
   const z=status();
-  return `<section class="progressShell"><div class="row"><h2>Your progress</h2>${iconBtn('nav','right','Open progress','Progress')}</div>
-   ${btn('nav',rank(z),'','plain rankOpen','Progress')}${missions(z)}</section>`
+  return `<section class="progressShell"><div class="row"><h2>Your Florence</h2>${iconBtn('nav','right','Open Florence','Progress')}</div>
+   ${Florence.teaser(Florence.now())}${missions(z)}</section>`
  }
  function goalList(compact=false){
   const s=state.progress,plan=project()[0];
@@ -140,24 +130,25 @@
  }
  function view(){
   const z=status(),days=Array.from({length:8},(_,i)=>plus(z.start,(i-7)*7)),f=focus(state,today);
-  return `<div class="playGrid">${panel()}
+  return `${Florence.view()}<div class="playGrid section"><section class="progressShell">${missions(z)}<p>Every $10 you log towards a goal is worth another florin, up to 50 a week.</p></section>
    <section class="playReview"><div class="row"><h2>Weekly check-ins</h2><b>${z.streak} ${z.streak===1?'week':'weeks'}</b></div>
-   <p>Review the last completed week to keep your streak. A missed week resets the streak. Your earned weekly points stay.</p>
+   <p>Review the last completed week to keep your streak. A missed week resets the streak. The florins you’ve earned stay.</p>
    <div class="streakWeeks">${days.map(d=>{const checked=z.history.some(h=>h.date===d&&h.review);return `<span class="${checked?'checked':''}" aria-label="${dateLabel(d)} · ${checked?'Reviewed':'Not reviewed'}"><i>${checked?ic('tick',17):'·'}</i><small>${short(d)}</small></span>`}).join('')}</div>
    <div class="limitBox"><div class="row"><h2>Weekly limit</h2>${btn('progressFocus',f?'Review':'Set limit','Budgets','link')}</div>
     ${f?`<p>${f.category} · ${short(z.start)} – ${short(plus(z.start,6))}</p>
-     <div class="row"><b>${money(f.spent,true)} of ${money(f.amount,true)}</b><small>${money(Math.abs(f.remaining),true)} ${f.remaining<0?'over':'left'}</small></div>${bar(f.spent/f.amount*100,f.remaining<0?'#ac472d':'#282723')}`:'<p>Pick one category for the week. Keep your monthly budget intact while you try a smaller change.</p>'}
+     <div class="row"><b>${money(f.spent,true)} of ${money(f.amount,true)}</b><small>${money(Math.abs(f.remaining),true)} ${f.remaining<0?'over':'left'}</small></div>${bar(f.spent/f.amount*100,f.remaining<0?'#ac472d':'#2c2420')}`:'<p>Pick one category for the week. Keep your monthly budget intact while you try a smaller change.</p>'}
    </div></section></div>
-   <div class="playGrid section"><section><h2>Goal milestones</h2><p>Every quarter of a goal earns 10 XP. Log contributions as you save. Your next milestone updates with each entry.</p>
+   <div class="playGrid section"><section><h2>Goal milestones</h2><p>Every quarter of a goal earns 10 florins. Log contributions as you save.</p>
    ${state.goals.filter(g=>g.target>0).map(g=>{
     const m=milestones(g);
-    return btn('goal',`<span class="row"><strong>${esc(g.name)}</strong><b>${m.count*10} XP</b></span><span class="milestoneSteps">${[25,50,75,100].map((n,i)=>`<span class="${m.count>i?'earned':''}">${n}%</span>`).join('')}</span><small>${m.done?'Goal reached':money(m.gap,true)+' until '+m.next+'%'}</small>`,'','plain milestone',g.id)
+    return btn('goal',`<span class="row"><strong>${esc(g.name)}</strong><b>${m.count*10} florins</b></span><span class="milestoneSteps">${[25,50,75,100].map((n,i)=>`<span class="${m.count>i?'earned':''}">${n}%</span>`).join('')}</span><small>${m.done?'Goal reached':money(m.gap,true)+' until '+m.next+'%'}</small>`,'','plain milestone',g.id)
    }).join('')||btn('goal','Add a target','plus','link')}</section>
-   <section><h2>How you level up</h2><p>Every 100 XP unlocks a level. Weekly activities count once each, regardless of how much you save.</p>
-   ${z.basics.map(([name,yes,dest])=>btn('nav',`${ic(yes?'tick':'right',16)}<span class="grow">${name}</span><b>${yes?'10':'0'} XP</b>`,'','plain historyLine',dest)).join('')}
-   <div class="historyLine"><span class="grow">Goal milestones</span><b>${z.milestoneCount*10} XP</b></div>
-   <details><summary>Weekly activities · ${z.historyXP} XP</summary><div class="progressHistory">${z.history.map(h=>`<div class="historyLine"><span class="grow">${dateLabel(h.date)}<small>${[h.review?'Review':'',h.limit?'Limit':'',h.deposit?'Saved':''].filter(Boolean).join(' · ')}</small></span><b>${h.xp} XP</b></div>`).join('')||empty('No weekly activity yet.')}</div></details>
-   <p>Points reflect your current plan. Corrections, goal changes or deleting a record can change your level. Points have no cash value.</p></section></div>${history()}`
+   <section><h2>Your purse</h2><p>Florins come from saving and from keeping an eye on your money. They unlock Florence and have no cash value.</p>
+   ${z.basics.map(([name,yes,dest])=>btn('nav',`${ic(yes?'tick':'right',16)}<span class="grow">${name}</span><b>${yes?'10':'0'}</b>`,'','plain historyLine',dest)).join('')}
+   <div class="historyLine"><span class="grow">Goal milestones</span><b>${z.milestoneCount*10}</b></div>
+   <div class="historyLine"><span class="grow">Savings logged</span><b>${Florence.now().saved}</b></div>
+   <details><summary>Weekly activities · ${z.historyXP}</summary><div class="progressHistory">${z.history.map(h=>`<div class="historyLine"><span class="grow">${dateLabel(h.date)}<small>${[h.review?'Review':'',h.limit?'Limit':'',h.deposit?'Saved':''].filter(Boolean).join(' · ')}</small></span><b>${h.xp}</b></div>`).join('')||empty('No weekly activity yet.')}</div></details>
+   <p>Your purse follows your current plan, so undoing a contribution or deleting a goal can take florins back.</p></section></div>${history()}`
  }
  function thisWeek(){
   const start=monday(today);
@@ -166,21 +157,22 @@
   return w
  }
  function win(before,description){
-  const z=status(),gain=z.xp-before.xp;
+  const after=Florence.now(),{florins,places}=Florence.gained(before,after);
+  if(places.length)Florence.hold();
   save(description);
-  if(gain>0)modal(z.level>before.level?'Level '+z.level+' unlocked':description,`<div class="reward">${stamp()}<strong>+${gain} XP</strong>
-   <p>${z.remaining} XP to level ${z.level+1} · ${z.xp} XP earned</p></div><div class="actions">${btn('nav','View progress','','link','Progress')}${btn('close','Done','','primary')}</div>`)
+  if(florins>0)modal(places.length?places.at(-1).name+' unlocked':description,`<div class="reward">${Florence.coin}<strong>+${Florence.plural(florins)}</strong>
+   <p>${places.length?'Go and watch the colour arrive.':after.next?after.togo+' more to unlock '+esc(after.next.name)+'.':'All of Florence is already yours.'}</p></div><div class="actions">${btn('close',places.length?'Later':'Done','',places.length?'':'primary')}${btn('nav',places.length?'See it in Florence':'Visit Florence','',places.length?'primary':'link','Progress')}</div>`)
  }
  function logForm(id){
   const possible=state.goals.filter(g=>!milestones(g).done);
   if(!possible.length)return modal('New savings goal',`<p>${state.goals.length?'All your current targets are funded.':'Create a goal before recording savings.'}</p>${btn('goal','Add goal','plus','primary')}`);
   const options=possible.map(g=>[g.id,g.name+(g.target?' · '+money(g.target-g.saved,true)+' remaining':' · ongoing')]);
-  modal('Log a contribution',`<p>Enter savings you’ve already set aside. Your saved balance and remaining target will update. Cove won’t move money or create an expense.</p>
+  modal('Log a contribution',`<p>Enter savings you’ve already set aside. Your saved balance and remaining target will update. Fiorino won’t move money or create an expense.</p>
    <label>Goal${select('forGoal',options,id||state.progress.pin,'Savings goal')}</label>
    ${field('value','Amount saved (CAD)','','number','min=".01" required')}
-   <p>Recorded today, ${dateLabel(today)}. Your first contribution each week earns 20 XP.</p>${submit('Log savings')}`,v=>{
+   <p>Recorded today, ${dateLabel(today)}. Your first contribution each week earns 20 florins, plus one for every $10.</p>${submit('Log savings')}`,v=>{
     if(today!==torontoToday())throw Error('Close this form and reopen it for the new day.');
-    const before=status(),oldCount=milestones(state.goals.find(g=>g.id===v.forGoal)).count;
+    const before=Florence.now(),oldCount=milestones(state.goals.find(g=>g.id===v.forGoal)).count;
     log(state,v.forGoal,+v.value,today,uid());
     const m=milestones(state.goals.find(g=>g.id===v.forGoal));
     win(before,m.done?'Goal funded':m.count>oldCount?'Milestone reached':'Savings logged')
@@ -196,7 +188,7 @@
     ${z.currentWeek.review?btn('progressFull','Read weekly report','','primary'):submit('Mark reviewed',btn('progressFull','Read full report','','link'))}`,v=>{
      if(z.start!==monday(torontoToday()))throw Error('Reopen the review for the new week.');
      if((!w.rows.length&&v.quiet!=='on')||z.currentWeek.review)return;
-     thisWeek().review=true;win(z,'Week reviewed')
+     const before=Florence.now();thisWeek().review=true;win(before,'Week reviewed')
     })
  }
  function focusForm(){
@@ -208,7 +200,7 @@
    ${submit(f?'Update limit':'Set weekly limit')}`,v=>{
     if(z.start!==monday(torontoToday()))throw Error('Close this form and reopen it for the new week.');
     if(!allowed.has(v.focusCat)||!amount(+v.cap))throw Error('Enter a positive limit in dollars and cents.');
-    thisWeek().limit={category:v.focusCat,amount:+v.cap};win(z,'Weekly limit set')
+    const before=Florence.now();thisWeek().limit={category:v.focusCat,amount:+v.cap};win(before,'Weekly limit set')
    })
  }
  function act(a,v){
@@ -218,7 +210,7 @@
   if(a==='progressLog')return logForm(v);
   if(a==='progressUndo'){
    const e=state.progress.entries.find(e=>e.id===v),g=state.goals.find(g=>g.id===e?.goal);
-   if(e&&g)modal('Undo this contribution?',`<p>Subtract ${money(e.amount,true)} from ${esc(g.name)} and remove the entry from ${dateLabel(e.date)}. Points will be recalculated.</p>${submit('Undo entry',btn('close','Cancel'))}`,()=>{undo(state,v);save('Entry reversed')})
+   if(e&&g)modal('Undo this contribution?',`<p>Subtract ${money(e.amount,true)} from ${esc(g.name)} and remove the entry from ${dateLabel(e.date)}. Florins will be recalculated.</p>${submit('Undo entry',btn('close','Cancel'))}`,()=>{undo(state,v);save('Entry reversed')})
   }
   if(a==='progressPin'&&state.goals.some(g=>g.id===v)){
    state.progress.pin=state.progress.pin===v?'':v;save(state.progress.pin?'Goal pinned on Overview':'Goal unpinned')

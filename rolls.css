@@ -5,7 +5,7 @@
 .rollItem{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,1.1fr);align-items:center;gap:8px 24px;border-top:1px solid var(--edge);margin-top:17px;padding-top:18px}
 .rollTitle strong,.rollTitle small,.rollValues span{overflow-wrap:anywhere}
 .rollTitle small,.rollAudit small,.rollNote{margin-top:5px;line-height:1.55}
-.rollValues{display:grid;grid-template-columns:1fr 1fr 1.15fr;padding:10px 16px;border-radius:13px;background:#f1f7f4;font-weight:600;text-align:right}
+.rollValues{display:grid;grid-template-columns:1fr 1fr 1.15fr;padding:10px 16px;border-radius:13px;background:#f8f5f0;font-weight:600;text-align:right}
 .rollValues small{font-weight:400;font-size:12px;margin-bottom:4px}
 .rollAudit{grid-column:1/-1;border:none;padding:2px 0 0}
 .rollAudit summary{font-size:13px}

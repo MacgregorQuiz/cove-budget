@@ -1,14 +1,14 @@
 /* Payday estimates are snapshots of confirmed cash. */
-.pd-summary,.pd-card{--pd-bills:#cf774d;--pd-buffer:#7b81b7;--pd-available:#128566}
+.pd-summary,.pd-card{--pd-bills:#cf774d;--pd-buffer:#7b81b7;--pd-available:#2b4788}
 .pd-summary{display:flex;align-items:center;gap:13px;flex-wrap:wrap;background:white;border:1px solid var(--edge);border-radius:16px;padding:15px 20px;margin:var(--gap) 0}
 .pd-summary .grow{min-width:175px}
 .pd-summary small,.pd-card small{margin-top:4px;line-height:1.55}
 .pd-head{flex-wrap:wrap}
 .pd-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--pad);margin-top:20px;align-items:start}
-.pd-estimate{padding:22px;border-radius:16px;background:linear-gradient(135deg,#e6f4ec,#f2f8f6);color:#205344;font-size:14px}
-.pd-estimate>b{display:block;font-size:clamp(28px,3.3vw,40px);letter-spacing:-.045em;color:#083d32;overflow-wrap:anywhere}
+.pd-estimate{padding:22px;border-radius:16px;background:linear-gradient(135deg,#f5efe5,#f9f6f1);color:#21376a;font-size:14px}
+.pd-estimate>b{display:block;font-size:clamp(28px,3.3vw,40px);letter-spacing:-.045em;color:#152342;overflow-wrap:anywhere}
 .pd-estimate>strong{display:block}
-.pd-track{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:0;margin:18px 0 10px;background:#d7e4df}
+.pd-track{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:0;margin:18px 0 10px;background:#e8e1d3}
 .pd-track i:nth-child(1),.pd-swatch:nth-last-child(3) span:before{background:var(--pd-bills)}
 .pd-track i:nth-child(2),.pd-swatch:nth-last-child(2) span:before{background:var(--pd-buffer)}
 .pd-track i:nth-child(3),.pd-swatch:nth-last-child(1) span:before{background:var(--pd-available)}

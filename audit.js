@@ -44,7 +44,7 @@
   return Desk.budget(summary(state,month,today))
  }
  function welcome(locked){
-  $('#header').innerHTML=`<div class="wrap head"><div class="brand inline"><img alt="" src="mark.svg">Cove</div></div>`;
+  $('#header').innerHTML=`<div class="wrap head"><div class="brand inline"><img alt="" src="mark.svg">Fiorino</div></div>`;
   main.innerHTML=`<div class="welcomeWrap"><section class="welcome">
    <div class="welcomeIcon">${ic(locked?'lock':'Income',30)}</div>
    <h1>${locked?'Your plan is locked':'Open your budget'}</h1>
@@ -80,7 +80,7 @@
    ${btn('auditAcross',`<span class="grow">Similar charges across accounts<small>Same date, amount and label on different accounts</small></span><b>${across(scoped()).length} groups</b>${ic('right',16)}`,'','plain auditLine')}
    ${btn('auditFlags',`<span class="grow">Check categories<small>Uncertain merchants, deposits and transfers</small></span><b>${flagged.length} entries</b>${ic('right',16)}`,'','plain auditLine')}
    ${btn('auditExcluded',`<span class="grow">Excluded duplicates<small>All dates · Restore a previously excluded entry</small></span><b>${state.excluded.length}</b>${ic('right',16)}`,'','plain auditLine')}
-   <div class="auditSource"><strong>Compare with a checked plan</strong><p>${known?known+' entries have source labels. ':''}Match a reconciled Cove file to the open plan on this device. Preview label updates without importing any new charges or changing your budgets.</p>
+   <div class="auditSource"><strong>Compare with a checked plan</strong><p>${known?known+' entries have source labels. ':''}Match a reconciled Fiorino file to the open plan on this device. Preview label updates without importing any new charges or changing your budgets.</p>
    ${btn('auditCompare','Compare file','upload','primary')}</div>${state.note?`<details><summary>Original import notes</summary><p>${esc(state.note)}</p></details>`:''}`,null,true)
  }
  function repeatView(){
@@ -125,11 +125,11 @@
   }
  }
  function compareDialog(){
-  modal('Compare a checked plan',`<p>Choose the reconciled JSON file. Cove compares account, merchant label, date and amount, including the number of repeated entries. It never adds, deletes or replaces transactions in this step.</p>
-   <label>Checked Cove file<input type="file" name="file" accept=".json" required></label>${submit('Check matches')}`,async v=>{
+  modal('Compare a checked plan',`<p>Choose the reconciled JSON file. Fiorino compares account, merchant label, date and amount, including the number of repeated entries. It never adds, deletes or replaces transactions in this step.</p>
+   <label>Checked Fiorino file<input type="file" name="file" accept=".json" required></label>${submit('Check matches')}`,async v=>{
     if(v.file.size>20000000)throw Error('Choose a file under 20 MB.');
     let data;
-    try{data=validate(JSON.parse(await v.file.text()))}catch{throw Error('Choose a valid reconciled Cove JSON plan.')}
+    try{data=validate(JSON.parse(await v.file.text()))}catch{throw Error('Choose a valid reconciled Fiorino JSON plan.')}
     const result=compareFile(state.transactions,data.transactions),{pairs,extras,missing,conflict}=result;
     if(!pairs.length)throw Error('No source labels could be matched. Make sure this file is for the same plan.');
     const edits=pairs.filter(p=>p.update);
@@ -155,7 +155,7 @@
   if(a==='auditOpen')return open();
   if(a==='auditScope'){allYears=!allYears;return open()}
   if(a==='auditFlags'){dialog.close();navigate('Transactions');period=allYears?'review':'yearReview';render();return}
-  if(a==='auditAcross')return modal('Similar charges across accounts',`<p>These are recorded on different accounts. Check the source labels before making changes. Cove keeps the entries separate.</p>${across(scoped()).map(g=>`<div class="auditPair">${table(g)}</div>`).join('')||empty('No matching charges across accounts.')}${btn('auditOpen','Back to records','','link')}`,null,true);
+  if(a==='auditAcross')return modal('Similar charges across accounts',`<p>These are recorded on different accounts. Check the source labels before making changes. Fiorino keeps the entries separate.</p>${across(scoped()).map(g=>`<div class="auditPair">${table(g)}</div>`).join('')||empty('No matching charges across accounts.')}${btn('auditOpen','Back to records','','link')}`,null,true);
   if(a==='auditRepeats')return repeatView();
   if(a==='auditExcluded')return excludedView();
   if(a==='auditCompare')return compareDialog();

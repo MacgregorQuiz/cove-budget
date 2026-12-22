@@ -13,6 +13,12 @@
    ${c.partial&&c.total>1?`<small>${c.active} of ${c.total} accounts with spending activity</small>`:''}<span id="dailyStatus">${Daily.status()}</span>
    </div>`;
  }
+ // A plain daily share of what is left. It is not a forecast.
+ function perDay(b){
+  if(hidden||month!==current||b.left<=0)return '';
+  const days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate()-Number(today.slice(8))+1;
+  return `<div class="deskPace"><b>${money(Math.floor(b.left/days))} a day</b> ${days===1?'for today':`for the ${days} days left`}</div>`
+ }
  function budget(b){
   const fmt=n=>hidden?'••••':money(n,true);
   const limits=Rolls.forMonth(state,month,current);
@@ -24,12 +30,12 @@
    <div class="deskArt">
     <div class="deskBalance"><span>${!b.set?'Recorded spending':b.left<0?'Over budget':'Budget left'}</span>
     <strong>${fmt(b.set?Math.abs(b.left):b.spend)}</strong></div>
-    ${b.set?`${hidden?'':bar(pct,b.left<0?'#ffb48d':'#f9dea5')}<div class="row"><span>${fmt(b.spend)} spent</span><span>${fmt(b.limit)} budget</span></div>`:
+    ${b.set?`${hidden?'':bar(pct,b.left<0?'#ffb48d':'#f9dea5')}<div class="row"><span>${fmt(b.spend)} spent</span><span>${fmt(b.limit)} budget</span></div>${perDay(b)}`:
        btn('budgets','Set a budget','plus','pill')}
    </div>
    <div class="deskTopCats">
     <div class="row"><h2>Top categories</h2>${link('All budgets','Budgets')}</div>
-    ${hidden?empty('Amounts hidden'):items.slice(0,4).map(({name,value,limit,base})=>{
+    ${hidden?empty('Amounts hidden'):items.slice(0,6).map(({name,value,limit,base})=>{
      const over=base>0&&value>limit;
      return btn('detail',`${badge(name)}<span class="grow"><b>${name}</b>
        ${base?bar(limit?value*100/limit:value>0?100:0,over?'#b96136':color[name]):'<small>No limit</small>'}</span>

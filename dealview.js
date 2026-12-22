@@ -51,7 +51,7 @@
   const costText=d.why==='merchant'?'at related merchants':'in '+d.category;
   const context=d.rows.length?`<p>${fmt(d.spend)} net ${esc(costText)} · ${d.count} purchases before credits · ${mName(m.start,true)} – ${mName(m.end,true)}. These are past charges. Eligibility needs to be checked separately.</p>
     <details class="offerProof"><summary>See ${d.rows.length} matching entries</summary>${table(d.rows)}</details>`:
-   d.why==='card'?`<p>Cove matched a card label in your plan. Check the current card, eligibility and prior redemptions. ${link('Review cards','Rewards')}</p>`:'';
+   d.why==='card'?`<p>Fiorino matched a card label in your plan. Check the current card, eligibility and prior redemptions. ${link('Review cards','Rewards')}</p>`:'';
   modal(d.brand,`<div class="row offerTitle">${glyph(d)}<h3 class="grow">${esc(d.title)}</h3>${pin(d)}</div>
     ${d.code?`<div class="promoCode"><span>Checkout code</span><b>${esc(d.code)}</b></div>`:''}
     <p>${esc(d.note)}</p>
@@ -109,7 +109,7 @@
   return text.includes(search.trim().toLowerCase())&&(!filter||filter===d.group);
  }
  function localResults(){
-  if(!feed)return `<div class="dealEmpty"><p>${failed?'Cove couldn’t retrieve PRESTO listings. Check the official offers page or try again.':'Checking the latest public listings…'}</p>${outbound(perkURL,'Open PRESTO Perks')}</div>`;
+  if(!feed)return `<div class="dealEmpty"><p>${failed?'Fiorino couldn’t retrieve PRESTO listings. Check the official offers page or try again.':'Checking the latest public listings…'}</p>${outbound(perkURL,'Open PRESTO Perks')}</div>`;
   const listings=feed.offers.filter(o=>(o.merchant+' '+o.offer+' '+o.mode).toLowerCase().includes(search.trim().toLowerCase()));
   const when=new Date(feed.asOf).toLocaleString('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="offerFeed"><p>${failed?'Refresh unavailable. Showing earlier results. ':''}PRESTO’s featured offers · ${esc(when)} Toronto time. Check the venue, dates and redemption rules on the official page. A physical or digital PRESTO card may be required.</p>

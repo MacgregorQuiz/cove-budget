@@ -1,25 +1,25 @@
-.cloudPill{display:flex;width:max-content;max-width:100%;align-items:center;gap:7px;margin:16px 0 -8px auto;color:var(--green);background:#eaf4ee;border:1px solid #d6e7df;border-radius:32px;font-size:12px;min-height:32px;padding:6px 13px;font-weight:600}
-.cloudPill:hover{background:#e0eee7}
+.cloudPill{display:flex;width:max-content;max-width:100%;align-items:center;gap:7px;margin:16px 0 -8px auto;color:var(--green);background:#f5f1e9;border:1px solid #eae2d3;border-radius:32px;font-size:12px;min-height:32px;padding:6px 13px;font-weight:600}
+.cloudPill:hover{background:#f0eade}
 .cloudPill:has(.alertSync){border-color:#e2ce9c;background:#fff6e3;color:#784507}
 .cloudPill+.title{margin-top:18px}
-.syncIntro{display:flex;gap:12px;align-items:flex-start;padding:17px 16px;color:#134d43;background:#eef6f2;border-radius:16px;margin:16px 0}
+.syncIntro{display:flex;gap:12px;align-items:flex-start;padding:17px 16px;color:#1c2f59;background:#f7f4ed;border-radius:16px;margin:16px 0}
 .syncIntro .ic{margin-top:1px}
-.syncIntro b,.syncChoice b{font-size:15px;font-weight:600;color:#173c35}
-.syncIntro p{color:#41625b;margin:6px 0 0;font-size:14px;line-height:1.5}
+.syncIntro b,.syncChoice b{font-size:15px;font-weight:600;color:#19294e}
+.syncIntro p{color:#5f5244;margin:6px 0 0;font-size:14px;line-height:1.5}
 dialog form label.syncChoice{display:flex;align-items:flex-start;gap:12px;margin:18px 0;text-align:left;cursor:pointer;line-height:1.4;color:var(--ink);font-size:14px}
 .syncChoice input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:var(--green);margin:1px 0 0}
 .syncChoice small{font-weight:400;line-height:1.45;margin-top:4px;color:var(--muted)}
-.pinIntro{display:flex;align-items:center;gap:13px;padding:14px 16px;margin:15px 0;background:#ecf5ef;border-radius:16px;color:#164f40}
+.pinIntro{display:flex;align-items:center;gap:13px;padding:14px 16px;margin:15px 0;background:#f6f2eb;border-radius:16px;color:#1e315e}
 .pinIntro p{margin:0;color:inherit;font-size:14px;line-height:1.45}
 .pinIntro svg{flex:none}
 .pinNote{font-size:14px;color:#8c4415}
-dialog input.pinDigits{font-size:22px;letter-spacing:.5em;text-align:center;min-height:52px;border-radius:14px;background:#fafbf9}
+dialog input.pinDigits{font-size:22px;letter-spacing:.5em;text-align:center;min-height:52px;border-radius:14px;background:#fcfaf8}
 dialog form:has(.pinIntro)>.actions{display:block}
 dialog form:has(.pinIntro)>.actions .primary{width:100%;min-height:46px}
 .pinLinks{display:flex;justify-content:center;gap:6px 20px;flex-wrap:wrap;margin-top:12px}
 .pinLinks button{min-height:36px;font-size:13px}
 .bankDates{display:flex;gap:10px;flex-wrap:wrap}
-.bankDates>span{flex:1;min-width:118px;padding:11px 12px;background:#f3f6f4;border-radius:13px;font-size:13px;color:#264c42}
+.bankDates>span{flex:1;min-width:118px;padding:11px 12px;background:#f8f5f1;border-radius:13px;font-size:13px;color:#213769}
 .bankDates small{margin-top:4px;font-size:12px}
 @media(max-width:600px){
  .cloudPill{margin:10px 0 0 auto;min-height:36px}

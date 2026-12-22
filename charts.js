@@ -79,8 +79,8 @@ function dailyPace(){
  <div class="guideRow"><span class="currentKey">Cumulative</span><span class="meanKey">Typical pace</span></div>
  <div class="paceChart"><div class="priceTicks">${scale.ticks.map(v=>`<span style="top:${scale.pos(v)}%">${metricLabel(v,true,'spend')}</span>`).join('')}</div>
  <div class="pathField"><svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Cumulative spend against the prior daily average">
- ${scale.ticks.map(v=>`<path d="M0 ${y(v)}H600" stroke="#dce6e3" stroke-dasharray="4 4"/>`).join('')}
- ${line?`<path d="${line} L600 ${y(0)} H0Z" fill="#bce3d7" opacity=".43"/><path d="${line}" fill="none" stroke="#087a62" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`:''}
+ ${scale.ticks.map(v=>`<path d="M0 ${y(v)}H600" stroke="#eae4d8" stroke-dasharray="4 4"/>`).join('')}
+ ${line?`<path d="${line} L600 ${y(0)} H0Z" fill="#e5d6ba" opacity=".43"/><path d="${line}" fill="none" stroke="#253e76" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`:''}
  ${reference?`<path d="${reference}" fill="none" stroke="#ae601b" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`:''}</svg>
  ${points.map((p,i)=>`<button type="button" data-act="dayRows" data-val="${p.day}" class="plain paceDay" data-pace="${label(p)}" aria-label="${label(p)}" style="left:${i/points.length*100}%;width:${100/points.length}%"></button>`).join('')}
  <div class="paceAxis">${[...new Set([1,7,14,21,28,points.length].filter(d=>d<=points.length&&(d===points.length||points.length-d>2)))].map(d=>`<small style="left:${100*d/points.length}%">${d}</small>`).join('')}</div>
@@ -103,7 +103,7 @@ function merchantBars(d){
  const list=d.drivers.filter(g=>g.current>0).sort((a,b)=>b.current-a.current).slice(0,5);
  const total=d.drivers.reduce((v,g)=>v+Math.max(0,g.current),0);
  return `<section><h2>Top merchants</h2><p>Share of positive merchant totals after credits.</p>
- ${list.map(x=>btn('merchant',`<span class="grow"><span class="row"><strong>${esc(x.name)}</strong><span>${money(x.current,true)} · ${Math.round(x.current/total*100)}%</span></span>${bar(x.current/total*100,'#18886e')}</span>${ic('right',14)}`,'','plain topShop',x.name)).join('')||empty('No positive merchant totals in this period.')}</section>`
+ ${list.map(x=>btn('merchant',`<span class="grow"><span class="row"><strong>${esc(x.name)}</strong><span>${money(x.current,true)} · ${Math.round(x.current/total*100)}%</span></span>${bar(x.current/total*100,'#263e75')}</span>${ic('right',14)}`,'','plain topShop',x.name)).join('')||empty('No positive merchant totals in this period.')}</section>`
 }
 function trendDetail(){
  const series=Trends.series(state.transactions,month,category,trendOptions()),d=series.comparison;

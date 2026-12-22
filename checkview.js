@@ -48,7 +48,7 @@
         const width=x.limit ? x.spent*100/x.limit : x.limit===0?100:0;
         return btn('detail',`${badge(x.name)}<span class="grow"><strong>${x.name}</strong>
           <small>${format(x.spent)}${x.limit!==null?' of '+format(x.limit):''}</small>
-          ${x.limit!==null?bar(width,flag?'#af633b':'#618477'):''}</span>
+          ${x.limit!==null?bar(width,flag?'#af633b':'#86725f'):''}</span>
           <span class="ciValue ${flag?'ciWarn':''}"><b>${label(x)}</b><small>${usage(x)}</small></span>${ic('right',15)}`,'','plain',x.name)
       }).join('')||empty('Set a monthly limit to start tracking a category.')}</div>
       <div class="actions">${btn('guardrailsOpen','Spending guardrails','Budgets','link')}${link('Review budgets','Budgets')}${month===current?btn('ciTry','Test a purchase','plus','primary'):''}</div>`);
@@ -128,7 +128,7 @@
       ${rows.map(([title,v,avg,effect],i)=>`<div class="ciFactor">
         <div class="row"><span><strong>${title}</strong><small>${meter(v,i)}${n?' vs. '+meter(avg,i)+' previously':''}</small></span>
         ${n?`<b class="${effect>0?'ciWarn':effect<0?'ciLess':''}">${signed(effect)}</b>`:''}</div>
-        ${n?`<div class="ciAxis"><i style="width:${Math.abs(effect)*50/peak}%;${effect<0?'right:50%;background:#32715d':'left:50%;background:#ae613a'}"></i></div>`:''}
+        ${n?`<div class="ciAxis"><i style="width:${Math.abs(effect)*50/peak}%;${effect<0?'right:50%;background:#394665':'left:50%;background:#ae613a'}"></i></div>`:''}
       </div>`).join('')}
       <details><summary>How the amounts add up</summary><p>First we value the change in purchase count at the earlier average price. Then we apply the change in price to this month’s purchases. When only one period has purchases, the full change goes to count. Fewer refunds raise net spending. Rounding is balanced to the cent.</p></details></section>`;
   }

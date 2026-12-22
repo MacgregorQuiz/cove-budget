@@ -245,6 +245,7 @@
     try{globalThis.localStorage?.setItem(modeKey,v)}catch{} // Still works in memory when storage is blocked.
    }
    $('.spendColumn').innerHTML=stackedChart();
+   Motion.chart();
    $(`[data-act="${a}"][aria-pressed=true]`)?.focus?.({preventScroll:true})
    return;
   }

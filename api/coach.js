@@ -90,7 +90,7 @@ function configuration(headers) {
   const direct = env.OPENAI_API_KEY?.trim();
   const production = env.VERCEL === '1' && env.VERCEL_ENV === 'production';
   // The production runtime token, if present, goes only to Vercel's gateway
-  // for validation. It is never proof of the caller's identity in Cove.
+  // for validation. It is never proof of the caller's identity in Fiorino.
   const oidc = production && (env.VERCEL_OIDC_TOKEN?.trim() || headers?.['x-vercel-oidc-token']);
   const gateway = env.AI_GATEWAY_API_KEY?.trim() || oidc;
   const key = direct || gateway;
@@ -116,7 +116,7 @@ module.exports = async function coach(req, res) {
     res.setHeader('Allow', 'GET, POST');
     return error(405, 'Use GET or POST.');
   }
-  if (!sameOrigin(req.headers)) return error(403, 'Open the coach from Cove.');
+  if (!sameOrigin(req.headers)) return error(403, 'Open the coach from Fiorino.');
   if (!config) return error(503, 'The optional coach is off. Local spending insights are available.');
   const { provider, model, key, url } = config;
   if (req.headers['x-cove-provider'] !== provider) {

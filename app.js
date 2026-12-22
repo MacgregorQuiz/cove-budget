@@ -41,6 +41,7 @@ hide:'M3 3l18 18M2 12Q5 7 7 7m3-2q7-1 12 7l-3 4m-4 2q-7 2-13-6'
 };
 paths.pin='M9 3h6M10 3l-1 7-4 4h14l-4-4-1-7M12 14v7';
 paths.Progress='M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 1h8';
+paths.play='M7 4l12 8-12 8z';paths.minus='M5 12h14';paths.sun='M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19';paths.dawn='M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5m-3-2 3-3 3 3M4 11l1.5 1.5M20 11l-1.5 1.5M6 21h12';paths.moon='M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z';
 paths.flame='M13 2c2 5-1 7 2 9 2-1 2-3 2-3 6 6 3 13-5 13-7 0-11-8-4-15 0 3 1 4 2 4 1-3 1-5 3-8Z';
 paths.tick='M5 12l4 4L19 6';paths.menu='M4 6h16M4 12h16M4 18h16';
 paths.Rewards='M2 5h20v14H2zM2 10h20M6 15h4';paths.Weekly=paths.calendar;paths.Wealth=paths.savings;paths.Planning=paths.Bills;paths.Investments=paths.Forecast;paths.Transfers=paths.Transactions;
@@ -48,10 +49,12 @@ paths.Deals='M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 5v2m0 4v2m0 4v2';
 paths.bookmark='M6 3h12v18l-6-4-6 4z';paths.refresh='M20 11a8 8 0 1 0-2 6M20 4v7h-7';
 paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0';
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
-const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
-paths.Inbox=paths.refresh;const modules={bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
-const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
+const color={Housing:'#34549c',Social:'#4a92d0',Groceries:'#c8603a',Dining:'#8a55a8',Shopping:'#94861a',Transport:'#0d9590',Travel:'#d39a2b',Health:'#c9567f',Bills:'#8c5a3c',Entertainment:'#6f66c6',Education:'#b08a4c',Other:'#b8ada0',Income:'#2c4a94',Investments:'#b98a2e',Transfers:'#a1978d'};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Review','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
+paths.Inbox=paths.refresh;paths.Review='M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2';
+const pageName=n=>({Review:'Needs a look',Deals:'Deal finder',Progress:'Florence'}[n]||n);
+const modules={views:Ledger,bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
+const badge=(icon,col=color[icon]||'#2f426d')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
 const link=(label,page)=>btn('nav',esc(label)+ic('arrow',16),'','link',page);
@@ -75,7 +78,7 @@ function reportShortcut(){
  if(hash==='#purchase'){month=current;navigate('Overview');CheckView.act('ciTry');return true}
  if(hash==='#guardrails'||hash==='#funds'){Planning.open(hash.slice(1));return true}
  if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
- if(hash==='#level'){navigate('Progress');return true}
+ if(hash==='#level'||hash==='#florence'){navigate('Progress');return true}
  const destination=nav.find(n=>'#'+n.toLowerCase()===hash);
  if(destination){navigate(destination);return true}
  const target=new Map([['#rollovers',['Budgets','rolls']],['#lifestyle',['Insights','lifestyle']],['#subscriptions',['Planning','billwatch']],['#coach',['Insights','advisor']]]).get(hash);
@@ -105,12 +108,17 @@ function previous(){try{return PlanStore.previous()}catch{return null}}
 function showFailure(message){
  failedSave=true;
  if($('#saveStatus'))$('#saveStatus').textContent='Save failed · Export backup';
- toast(message||'Could not save. Export an encrypted backup before closing Cove.')
+ toast(message||'Could not save. Export an encrypted backup before closing Fiorino.')
 }
 globalThis.addEventListener?.('beforeunload',e=>{
  if(failedSave||pendingSaves){e.preventDefault();e.returnValue=''}
 });
-function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
+function toast(s,action){
+ const el=$('.toast');clearTimeout(timer);el.hidden=true;
+ el.textContent=s;
+ if(action)el.innerHTML=`<span>${esc(s)}</span>${btn(action.act,action.label)}`;
+ el.hidden=false;timer=setTimeout(()=>el.hidden=true,action?9000:4200)
+}
 function modal(title,body,submit,wide=false){
  dialog.className=wide?'wide':'';
  dialog.innerHTML=`<div class="row top"><h2>${esc(title)}</h2>${iconBtn('close','close','Close')}</div><form>${body}<div role="alert" class="error"></div></form>`;
@@ -119,7 +127,7 @@ function modal(title,body,submit,wide=false){
 }
 dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.innerHTML='';batch=null;refreshDay();openPendingUpdates()});
 const submit=(title='Save changes',left='')=>`<div class="actions">${left}<button class="primary" type="submit">${title}</button></div>`;
-function save(msg='Changes saved',background=false){
+function save(msg='Changes saved',background=false,action){
  if(handle){
  const data=DeviceSync.wrap(structuredClone(state)),h=handle;
  pendingSaves++;
@@ -128,12 +136,12 @@ function save(msg='Changes saved',background=false){
   if(h!==handle)throw Error('Plan changed. Save the active plan before continuing.');
   activeRaw=await PlanStore.run(()=>PlanStore.write(env,activeRaw,DeviceSync.writing()));
   DeviceSync.saved();
-  failedSave=false;toast(msg)
+  failedSave=false;toast(msg,action)
  }).catch(err=>showFailure(err.message)).finally(()=>{pendingSaves--});
- }else toast('Session only · Choose Save plan to keep your changes.');
+ }else toast(action?msg+' · Session only':'Session only · Choose Save plan to keep your changes.',action);
  if(!background)dialog.close();if(!dialog.open)render();
 }
-function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
+function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';Ledger.reset();render();window.scrollTo(0,0);Motion.enter()}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m)&&t.date<=today);
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
@@ -169,15 +177,16 @@ globalThis.setInterval?.(refreshDay,60000);
 function render(){
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
- $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
- <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
- ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ const waiting=Ledger.count();
+ $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Fiorino</button>
+ <nav aria-label="Fiorino">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
+ <div class="tools">${btn('openSearch','<span>Search</span>','search','searchPill')}${waiting?btn('nav',ic('Review',17)+`<b>${waiting}</b><span class="sr">${waiting===1?'thing needs':'things need'} a look</span>`,'','reviewPill','Review'):''}${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
+ const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',pageName(backPage),'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):pageName(page)}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
+ ${!demo&&!handle?`<div class="notice sessionNote">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
+ ${({Inbox:Daily.view,Review:Ledger.review,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
- $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
+ $('footer button').id='saveStatus'; attachChart();Motion.tabs();Florence.mount();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
 function coveragePanel(){
  if(demo||!state.transactions.length)return '';
@@ -212,9 +221,9 @@ function donut(t){
  let offset=0,total=parts.reduce((a,r)=>a+r[1],0);
  return `<section><div class="row"><h2>Spending by category</h2>${link('View all','Budgets')}</div>
  ${!parts.length?empty('Add a transaction or import your statements to see the breakdown.')+btn('import','Import statement','upload','link'):`<div class="breakdown"><button class="ring plain" data-act="detail" aria-label="Explore all spending">
- <svg viewBox="0 0 126 126">${parts.map(([c,v])=>{let p=v/total*100,start=offset;offset+=p;return `<circle cx="63" cy="63" r="53" pathLength="100" transform="rotate(-90 63 63)" fill="none" stroke="${color[c]||'#d8e0de'}" stroke-width="16" stroke-dasharray="${parts.length===1?100:Math.max(.1,p-1.05)} 100" stroke-dashoffset="${-start}" data-act="detail" data-val="${c}"><title>${c} · ${money(v,true)}</title></circle>`}).join('')}</svg>
+ <svg viewBox="0 0 126 126">${parts.map(([c,v])=>{let p=v/total*100,start=offset;offset+=p;return `<circle cx="63" cy="63" r="53" pathLength="100" transform="rotate(-90 63 63)" fill="none" stroke="${color[c]||'#e6dfd2'}" stroke-width="16" stroke-dasharray="${parts.length===1?100:Math.max(.1,p-1.05)} 100" stroke-dashoffset="${-start}" data-act="detail" data-val="${c}"><title>${c} · ${money(v,true)}</title></circle>`}).join('')}</svg>
  <span><small>Spent</small><b>${money(t.spend)}</b></span></button>
- <div class="legend">${parts.map(([c,v])=>btn('detail',`<span><i style="background:${color[c]||'#d8e0de'}"></i>${c}</span><b>${money(v)}</b>${ic('right',14)}`,'','plain',c)).join('')}</div></div>`}</section>`}
+ <div class="legend">${parts.map(([c,v])=>btn('detail',`<span><i style="background:${color[c]||'#e6dfd2'}"></i>${c}</span><b>${money(v)}</b>${ic('right',14)}`,'','plain',c)).join('')}</div></div>`}</section>`}
 
 
 const ranges=[[3,'3 months'],[6,'6 months'],[12,'12 months'],[24,'2 years'],[60,'5 years']];
@@ -232,11 +241,11 @@ function chartPanel(n,compact=false,runs=forecastRuns(n)){
  <div class="chartsum"><b class="amount" id="projected">${money(last.cash,true)}</b><span id="projectedDate">by ${mName(last.month,true)}</span></div>
  <div class="plot"><div class="yaxis">${Array.from({length:ticks+1},(_,i)=>`<span style="top:${y(floor+i*step)}px">${label(floor+i*step)}</span>`).join('')}</div>
  <div class="curves"><svg viewBox="0 0 560 168" preserveAspectRatio="none" role="img" aria-label="Monthly cash after all planned spending and contributions">
- <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#73c8a7" stop-opacity=".42"/><stop offset="1" stop-color="#b2e2ce" stop-opacity=".06"/></linearGradient></defs>
- ${Array.from({length:ticks+1},(_,i)=>`<path d="M0 ${y(floor+i*step)}h560" stroke="#dfe6e3" stroke-dasharray="4 4"/>`).join('')}
+ <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#798cb9" stop-opacity=".42"/><stop offset="1" stop-color="#e3d1b1" stop-opacity=".06"/></linearGradient></defs>
+ ${Array.from({length:ticks+1},(_,i)=>`<path d="M0 ${y(floor+i*step)}h560" stroke="#ebe5da" stroke-dasharray="4 4"/>`).join('')}
  <path d="${mainLine}L560 156H0Z" fill="url(#fade)"/>
- ${diff?`<path d="${line(base)}" fill="none" stroke="#a0aeaa" stroke-width="2" stroke-dasharray="6 5"/>`:''}
- <path d="${mainLine}" fill="none" stroke="#16846c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+ ${diff?`<path d="${line(base)}" fill="none" stroke="#b1a79d" stroke-width="2" stroke-dasharray="6 5"/>`:''}
+ <path d="${mainLine}" fill="none" stroke="#243b71" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
  </svg>
  ${plan.map((r,i)=>`<button class="point ${i===n-1?'highlight':''}" style="left:${x(i)/5.6}%;top:${y(r.cash)}px" data-i="${i}" aria-label="${mName(r.month)} ${money(r.cash,true)}"></button>`).join('')}
  <div class="xticks">${Array.from({length:Math.min(6,n)},(_,j)=>Math.round(j*(n-1)/(Math.min(6,n)-1))).map(i=>`<small style="left:${x(i)/5.6}%">${mName(plan[i].month,true).split(' ')[0]}${n>12?" ’"+plan[i].month.slice(2,4):''}</small>`).join('')}</div></div></div>
@@ -255,7 +264,7 @@ function goals(){
  const f=forecastRuns(1).plan[0];
  return `<div class="grid">${goalPanel()}<section><h2>Monthly plan</h2><div class="stats">${stat('Savings',money(f.goals,true))}${stat('Investments',money(f.investment,true))}</div>
  <p>Forecast shows <strong>${money(Math.abs(f.free),true)}${f.free<0?' in shortfall':' left'}</strong> in ${mName(current)} after spending and contributions.${f.extra?' Includes your trial expense.':''}</p>
- <p>Monthly totals include savings logged this month. Contributions run through the deadline month. For an early departure, use the date you need the money ready.</p><p>Log new contributions in Progress. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your progress','Progress')}</div></section></div>${Progress.history()}`
+ <p>Monthly totals include savings logged this month. Contributions run through the deadline month. For an early departure, use the date you need the money ready.</p><p>Log new contributions in Florence. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your Florence','Progress')}</div></section></div>${Progress.history()}`
 }
 function table(rows,n=Infinity){
  const linked=state.receipts?.length?Receipts.link(state.transactions,state.receipts):null;
@@ -264,10 +273,10 @@ function table(rows,n=Infinity){
  ${btn('detail',esc(t.category),'','chip',t.category)}<button class="plain value ${t.amount<0?'good':''}" data-act="edit" data-val="${esc(t.id)}">${t.amount<0?'+':''}${money(Math.abs(t.amount),true)} ${ic('right',14)}</button></div>`).join('')}</div>`:empty('No matching transactions.')
 }
 const accountFilter=()=>select('account',[['','All accounts'],...accounts()],account,'Account');
-function filtered(){return state.transactions.filter(t=>(period==='yearReview'?t.date.startsWith(month.slice(0,4))&&Audit.needsReview(t):period==='review'?Audit.needsReview(t):period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.sourceLabel,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
-function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>t.date<=today&&expenses.includes(t.category))),true)} spent</strong></div>${table(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
+function filtered(){const query=Ledger.parseQuery(q);return state.transactions.filter(t=>(period==='yearReview'?t.date.startsWith(month.slice(0,4))&&Audit.needsReview(t):period==='review'?Audit.needsReview(t):period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&Ledger.matches(t,query))}
+function result(){let rows=filtered();return `${Ledger.strip(rows)}${Ledger.list(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
 function transactions(){
- return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
+ return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search a place, >100 or 52.35"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div>${Ledger.chips()}<div id="result">${result()}</div></section><div id="bulk" aria-live="polite">${Ledger.bulkBar()}</div>`
 }
 const compare=(cat)=>Drivers.compare(state.transactions.filter(t=>t.date<=today),month,cat,trendOptions());
 function budgets(){
@@ -315,8 +324,8 @@ function incomeForm(){
  for(let k of Object.keys(v))s[k]=+v[k];save()
  })
 }
-function itemForm(kind,id){
- const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||{},header={goal:'goal',event:'pay or benefit change',edit:'transaction'}[kind];
+function itemForm(kind,id,seed){
+ const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||seed||{},header={goal:'goal',event:'pay or benefit change',edit:'transaction'}[kind];
  let body='';
  if(kind==='goal') body=`${field('name','Goal or account name',o.name,'text','required maxlength="70"')}<label>Goal type${select('type',[['travel','Trip'],['investment','Investment account'],['savings','Savings']],o.type,'Goal type')}</label>
  <div class="fields">${num('target','Target amount',o.target??0)}${num('saved','Already saved',o.saved??0)}${num('monthly','Monthly contribution',o.monthly??0)}${field('deadline','Save by',o.deadline,'date','')}</div>
@@ -332,7 +341,7 @@ function itemForm(kind,id){
  <p>Mark card payments as Transfers. Refunds should use the original spending category.</p>`;
  if(kind==='edit'&&(o.sourceLabel||o.postedDate||o.sourceDate))body=`<div class="auditSource"><small>${o.imported?'Imported description':'Source label'}${o.sourceDate?' · Statement ending '+dateLabel(o.sourceDate):''}${o.postedDate?' · Posted '+dateLabel(o.postedDate):''}</small><strong>${esc(o.sourceLabel||o.description)}</strong>${o.priorCategory&&o.category!==o.priorCategory?`<small>Earlier category · ${esc(o.priorCategory)}</small>`:''}</div>`+body;
  if(kind==='edit')body+=Funds.paymentField(o)+'<div id="guardrailAdvice" aria-live="polite"></div>';
- if(kind==='edit'&&old)body=Receipts.forCharge(old)+body+(old.billMatched?'<label class="check"><input type="checkbox" name="unmatch">Clear paid bill match (restore the commitment separately in Planning)</label>':'');
+ if(kind==='edit'&&old)body=Receipts.forCharge(old)+body+`<div class="historyLink">${btn('ledgerMerchant','Your history with '+esc(Ledger.merchant(old))+ic('arrow',15),'','link',Ledger.merchant(old))}</div>`+(old.billMatched?'<label class="check"><input type="checkbox" name="unmatch">Clear paid bill match (restore the commitment separately in Planning)</label>':'');
  modal((old?'Edit ':'Add ')+header,body+submit(old?'Save changes':'Add '+header,old?btn('delete','Delete','','link bad'):''),
  v=>{
  let item={id:o.id||uid(),...v};
@@ -367,14 +376,14 @@ function itemForm(kind,id){
  Guardrails.bind(dialog.querySelector('form'),old);
  }
  if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=amountFields(e.target.value,e.target.value===o.type?o:{});
- if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates points.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
+ if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates florins.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='edit')return Ledger.remove(old.id);if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
 }
 function budgetForm(){
  modal('Monthly spending limits',`<p>Use 0 for categories without a budget. Forecasts use base limits. Rollover amounts only affect spending budgets and recalculate when you edit a limit.</p><div class="fields">${expenses.map(k=>num(k,k,state.budgets[k])).join('')}</div>${submit()}`,v=>{expenses.forEach(k=>state.budgets[k]=+v[k]);save()})
 }
 function importForm(){
  modal('Import statements',`<p>Use transaction exports from one account at a time. Files are read on this device. Leave out full account numbers.</p>
- <div class="banklinks"><a href="https://easyweb.td.com/" target="_blank" rel="noopener noreferrer">TD EasyWeb ↗</a><a href="https://www.americanexpress.com/en-ca/account/login" target="_blank" rel="noopener noreferrer">Amex Canada ↗</a></div><p>Sign in at the bank and export account activity as CSV. Return here and select those files. Cove never asks for your bank password.</p>
+ <div class="banklinks"><a href="https://easyweb.td.com/" target="_blank" rel="noopener noreferrer">TD EasyWeb ↗</a><a href="https://www.americanexpress.com/en-ca/account/login" target="_blank" rel="noopener noreferrer">Amex Canada ↗</a></div><p>Sign in at the bank and export account activity as CSV. Return here and select those files. Fiorino never asks for your bank password.</p>
  <label>CSV, TSV, OFX or QFX<input type="file" name="file" accept=".csv,.tsv,.ofx,.qfx,.txt" multiple required></label>
  ${field('account','Account nickname',account,'text','placeholder="e.g. Amex Cobalt" list="names" required maxlength="80"')}<datalist id="names">${options(demo?[]:accounts())}</datalist>
  <div class="fields"><label>Format${select('format',[['auto','Detect automatically'],['amex','American Express'],['td','TD split columns'],['bank','Negative purchases'],['card','Positive purchases']],'auto','Format')}</label><label>Date order${select('order',[['auto','Detect automatically'],'MDY','DMY','YMD'],'auto','Date order')}</label></div>
@@ -422,7 +431,7 @@ function review(warnings,skipped){
 
 function validate(data,preserveIDs=false){
  const s=blank(),valid=(x)=>Number.isFinite(x)&&Math.abs(x)<1e12;
- const check=b=>{if(!b)throw Error('Invalid Cove plan. Check your file.')};
+ const check=b=>{if(!b)throw Error('Invalid Fiorino plan. Check your file.')};
  const isMonth=x=>/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(x),date=x=>typeof x==='string'&&x.length===10&&isMonth(x.slice(0,7))&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x));
  const str=x=>typeof x==='string'&&x.length<=600;
  for(let key of ['cash','salary','rate','bonus','bonusRate','bonusMonth']){check(valid(data[key]));s[key]=data[key]}
@@ -469,21 +478,21 @@ function planMenu(){
  ${btn('open','Open plan file','upload','')}
  ${previous()?btn('previous','Open previous encrypted plan','back'):''}
  ${!demo&&!handle?btn('discard','Discard session','','link bad'):''}
- </div><p>Unlocking uses the password you choose in Cove. Clearing site data removes both the active plan and the previous copy. Export an encrypted backup before switching devices. A forgotten passphrase cannot be recovered.</p>`)
+ </div><p>Unlocking uses the password you choose in Fiorino. Clearing site data removes both the active plan and the previous copy. Export an encrypted backup before switching devices. A forgotten passphrase cannot be recovered.</p>`)
 }
 function protect(newPassword=false){
  let existing;
  try{existing=PlanStore.read()}catch(err){modal('Unable to save',`<p>${esc(err.message)}</p>${btn('close','Return to plan')}`);return}
  const reuse=existing&&!newPassword;
- const old=existing?'<p>Cove will keep the previously saved plan as an encrypted backup. You can open it from My plan. Only the most recent previous version is kept.</p>':'';
- modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Cove in this browser profile, enter your password to unlock this plan. Changes save automatically. You can choose to remember this browser on a private device.</p>${old}
- ${reuse?field('password','Current Cove password','','password','autocomplete="current-password" required')+btn('newPassword','Use a new password instead','','link'):'<p>Choose a unique password and keep it separate from your bank login. Cove cannot recover it.</p>'+passwordFields()}
+ const old=existing?'<p>Fiorino will keep the previously saved plan as an encrypted backup. You can open it from My plan. Only the most recent previous version is kept.</p>':'';
+ modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Fiorino in this browser profile, enter your password to unlock this plan. Changes save automatically. You can choose to remember this browser on a private device.</p>${old}
+ ${reuse?field('password','Current Fiorino password','','password','autocomplete="current-password" required')+btn('newPassword','Use a new password instead','','link'):'<p>Choose a unique password and keep it separate from your bank login. Fiorino cannot recover it.</p>'+passwordFields()}
  ${DeviceSync.trustChoice(false)}${submit('Save & encrypt',btn('close','Cancel'))}`,async v=>{
   const form=dialog.querySelector('form');
   if(!reuse&&v.password!==v.confirm)throw Error('Passwords must match.');
   if(reuse){
    try{await Vault.open(JSON.parse(existing),v.password)}
-   catch{throw Error('Check your current Cove password or choose a new one. Your saved plan is unchanged.')}
+   catch{throw Error('Check your current Fiorino password or choose a new one. Your saved plan is unchanged.')}
   }
   const key=await Vault.create(v.password),env=await Vault.seal(key,state);
   if(!dialog.open||form!==dialog.querySelector('form'))return;
@@ -519,7 +528,7 @@ function unlock(env=null,restore=false,special=false){
  const raw=restore?null:stored();
  if(!restore&&!raw)return;
  if(!restore)env=JSON.parse(raw);
- modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Cove password','','password','autocomplete="current-password" required')}${restore?'':DeviceSync.trustChoice(special)}${special&&!PlanStore.revision()?'<p>Next, confirm that this is the plan you want on both devices.</p>':''}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
+ modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Fiorino password','','password','autocomplete="current-password" required')}${restore?'':DeviceSync.trustChoice(special)}${special&&!PlanStore.revision()?'<p>Next, confirm that this is the plan you want on both devices.</p>':''}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
  const unlockForm=dialog.querySelector('form');
   let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
  if(!restore&&stored()!==raw)throw Error('Plan changed in another window. Close and unlock again.');
@@ -539,15 +548,15 @@ async function lockPlan(){
   return
  }
  if(DeviceSync.trusted()){
-  try{await DeviceSync.forget()}catch{modal('Could not lock', '<p>Close other Cove tabs and try again. The saved key could not be removed.</p>');return}
+  try{await DeviceSync.forget()}catch{modal('Could not lock', '<p>Close other Fiorino tabs and try again. The saved key could not be removed.</p>');return}
  }
  location.reload();
 }
 function openPlan(){
- modal('Open plan file',`<p>Choose a Cove starter file or encrypted backup. Bank exports go under Import statement.</p><label>Plan file<input type="file" name="file" accept=".json,.cove" required></label>
+ modal('Open plan file',`<p>Choose a Fiorino starter file or encrypted backup. Bank exports go under Import statement.</p><label>Plan file<input type="file" name="file" accept=".json,.cove" required></label>
  ${demo?'':'<label class="check"><input type="checkbox" required>Switch away from this plan. Unsaved changes will be lost.</label>'}${submit('Open plan')}`,async v=>{
  if(v.file.size>20000000)throw Error('Choose a file under 20 MB.');
- let obj;try{obj=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Cove plan file.')}
+ let obj;try{obj=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Fiorino plan file.')}
  if(obj.cove===1)return unlock(obj,true);
  let data=validate(obj);
  loadPlan(data,null,current);
@@ -559,12 +568,12 @@ function chooseMonth(){
  modal('Choose month',`${field('month','Month',month,'month','min="1900-01" max="2199-12" required')}${submit('View month',btn('goto','This month','','link',current))}
  <p>Months with transactions</p><div class="choices dates">${months.map(m=>btn('goto',mName(m,true),'','',''+m)).join('')}</div>`,v=>goMonth(v.month))
 }
-function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render()}
+function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render();Motion.enter()}
 function drill(c){
  if(c==='All others'){navigate('Budgets');return}
  if(c&&!expenses.includes(c)){navigate('Transactions');filter=c;render();return}
  if(page!=='Detail')backPage=page;
- metric='spend';wholeMonths=false;page='Detail';category=c;selectedMerchant='';render();window.scrollTo(0,0)
+ metric='spend';wholeMonths=false;page='Detail';category=c;selectedMerchant='';render();window.scrollTo(0,0);Motion.enter()
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
@@ -581,10 +590,13 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('desk')&&!demo)return Desk.act(a,v);
  if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
  if(a==='flow')return showFlow(v);
- for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
+ for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home,ledger:Ledger,florence:Florence}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
- case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
+ case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',pageName(n),n,page===n?'active':'',n)).join('')}</div>`);break;
  case 'nav':if(dialog.open)dialog.close();navigate(v);break;
+ case 'openSearch':Command.open();break;
+ case 'quickAdd':itemForm('edit','',JSON.parse(v));break;
+ case 'searchAll':navigate('Transactions');q=v;period='all';render();break;
  case 'advisorJump':document.getElementById('advisor')?.scrollIntoView({behavior:'smooth'});break;
  case 'advisorTab':Advisor.choose(v);break;
  case 'advisorApply':Advisor.target();break;
@@ -631,7 +643,7 @@ document.addEventListener('click',async e=>{
  case 'export':{
  await queued;
  const data=await Vault.seal(handle,state);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Cove-'+today+'.cove';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);break;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Fiorino-'+today+'.cove';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);break;
  }
  }
 });
@@ -661,13 +673,13 @@ main.oninput=e=>{
   const data=insightData(),available=data.categories.filter(c=>optionalCategories.includes(c.category)&&c.spend>0);
   $('#trimPct').textContent=trimRate+'%';$('#trimResult').innerHTML=trimLabels(available,data.partial);return
  }
- if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result()}};
+ if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result();Ledger.typed()}};
 render();
 if(setupPlan){
  if(globalThis.history?.replaceState)history.replaceState(null,'',location.pathname+location.search);
  openPlan()
 }
-else if(Passcode.enabled())void Passcode.boot().catch(()=>toast('Check your browser storage and reopen Cove.'));
+else if(Passcode.enabled())void Passcode.boot().catch(()=>toast('Check your browser storage and reopen Fiorino.'));
 else if(stored()||globalThis.location?.hash==='#sync')void DeviceSync.boot();
 else if('localStorage' in globalThis){
  try{PlanStore.read()}catch(err){modal('Check browser storage',`<p>${esc(err.message)}</p>${btn('open','Open plan file','upload')}`)}
