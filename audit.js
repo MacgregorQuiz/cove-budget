@@ -41,7 +41,7 @@
    .sort((a,b)=>a.last.localeCompare(b.last))
  }
  function budget(){
-  return Desk.budget(summary(state,month,today))
+  return Desk.budget(Freeze.forMonth(state,month,today)||summary(state,month,today))
  }
  function welcome(locked){
   $('#header').innerHTML=`<div class="wrap head"><div class="brand inline"><img alt="" src="mark.svg">Fiorino</div></div>`;

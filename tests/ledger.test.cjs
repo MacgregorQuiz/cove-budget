@@ -89,10 +89,42 @@ test('quick add drafts a purchase from past activity and escapes unfamiliar text
  assert.doesNotMatch(run('Ledger.review()+Ledger.list(state.transactions,9)'),/<img src=x>/i);
 });
 
-test('the daily share uses only what is left this month and hides with other amounts',()=>{
+test('daily estimates reserve housing and bills and pause for missing records',()=>{
  const run=app();
- run("state.budgets.Dining=400;put('a','2032-04-02','Cafe',100)");
- assert.match(run('Audit.budget()'),/\$20 a day<\/b> for the 15 days left/);
+ run("Object.assign(state.budgets,{Dining:300,Housing:900,Bills:100});put('a','2032-04-02','Cafe',100)");
+ assert.match(run('Audit.budget()'),/Daily estimate paused/);
+ assert.doesNotMatch(run('Audit.budget()'),/a day/);
+ run("put('b',today,'Phone',60,'Bills')");
+ run("put('salary',today,'Pay',-2000,'Income',{account:'Payroll'})");
+ assert.match(run('Audit.budget()'),/\$940.00 reserved/);
+ assert.match(run('Audit.budget()'),/\$10.00 a day/);
+ run("put('c',today,'Lunch',160)");
+ assert.match(run('Audit.budget()'),/\$2.66 a day/);
+ assert.doesNotMatch(run('state.inbox.held=[{row:{date:today}}];Audit.budget()'),/a day/);
+ run("state.inbox.held=[]");
  assert.doesNotMatch(run('hidden=true;Audit.budget()'),/a day/);
- assert.doesNotMatch(run("hidden=false;state.budgets.Dining=50;Audit.budget()"),/a day/);
+ assert.doesNotMatch(run("hidden=false;state.budgets.Dining=50;Audit.budget()"),/\d a day/);
+});
+
+test('monthly budget, watch, category detail and purchase preview follow the freeze only during its dates',()=>{
+ const run=app();
+ run(`state.budgets.Shopping=900;
+ state.freeze={start:'2032-04',end:'2032-07',income:3000,usual:1800,bonus:0,
+  caps:{...state.budgets,Housing:1000,Bills:200,Shopping:0,Other:100}};
+ put('a',today,'Shop',15,'Shopping');put('b',today,'Interest',50,'Bills');
+ put('c',today,'Movie',12,'Entertainment');put('d',today,'Fun',9,'Other',{confirmed:true});
+ const budgetNow=()=>Freeze.forMonth(state,month,today)`);
+ assert.match(run('Audit.budget()'),/\$1,300.00 budget/);
+ assert.match(run('Audit.budget()'),/\$36.00 spent/);
+ assert.match(run('Audit.budget()'),/\$3.33 a day/);
+ assert.match(run('budgets()'),/\$21.00 of \$100.00/);
+ assert.match(run('CheckView.strip()'),/Shopping · \$15.00 over/);
+ assert.equal(run("Checkin.purchase(budgetNow(),null,'Shopping',5).category"),-20);
+ assert.equal(run("budgetNow().item('Entertainment').left"),79);
+ assert.match(run("category='Entertainment';limitTip({})"),/\$21.00 of \$100.00/);
+ assert.doesNotMatch(run('hidden=true;Audit.budget()+budgets()'),/\$/);
+ assert.match(run("hidden=false;month='2032-03';Audit.budget()"),/\$900.00 budget/);
+ assert.match(run("month='2032-07';Audit.budget()"),/\$1,300.00 budget/);
+ assert.match(run("month='2032-08';Audit.budget()"),/\$900.00 budget/);
+ assert.equal(run('state.budgets.Shopping'),900);
 });

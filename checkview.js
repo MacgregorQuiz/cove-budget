@@ -3,8 +3,8 @@
   const format = n => money(n,true);
   const signed = n => delta(n,true);
   const cover = (m = month, a = '') => Checkin.coverage(state.transactions,m,today,a);
-  const model = () => Checkin.budget(state.transactions,Rolls.forMonth(state,month,current),month,today);
-  const label = x => x.status === 'at' ? 'At the limit' : x.status === 'unset' ? 'No limit'
+  const model = () => Freeze.forMonth(state,month,today)||Checkin.budget(state.transactions,Rolls.forMonth(state,month,current),month,today);
+  const label = x => x.status==='paused'?'No spend':x.status === 'at' ? 'At the limit' : x.status === 'unset' ? 'No limit'
     : format(Math.abs(x.left)) + (x.left < 0 ? ' over' : ' left');
   const short = (a,n) => n === 1 ? a : a + 's';
 
@@ -29,7 +29,7 @@
     if (hidden || month > current) return '';
     const b=model(), first=b.watch[0], small=Checkin.little(state.transactions,month,today);
     const extra=b.watch.length-1;
-    const status=first ? `${first.name} · ${label(first)}${extra>0?' + '+extra+' more':''}` :
+    const status=first ? `${b.row?Freeze.name(first.name):first.name} · ${label(first)}${extra>0?' + '+extra+' more':''}` :
       b.unbudgeted.length ? b.unbudgeted.length+' without limits' : b.left===null ? 'Set category limits' : 'View category balances';
     return `<div class="ciStrip" role="group" aria-label="Spending check-in">
       ${tile('ciWatch','Budgets','Budget watch',status,first?'ciWarm':'')}
@@ -46,10 +46,11 @@
       <div class="ciWatch">${items.map(x=>{
         const flag=['over','at','near'].includes(x.status);
         const width=x.limit ? x.spent*100/x.limit : x.limit===0?100:0;
-        return btn('detail',`${badge(x.name)}<span class="grow"><strong>${x.name}</strong>
+        const shared=b.row&&x.name==='Other';
+        return btn(shared?'nav':'detail',`${badge(x.name)}<span class="grow"><strong>${b.row?Freeze.name(x.name):x.name}</strong>
           <small>${format(x.spent)}${x.limit!==null?' of '+format(x.limit):''}</small>
           ${x.limit!==null?bar(width,flag?'#af633b':'#86725f'):''}</span>
-          <span class="ciValue ${flag?'ciWarn':''}"><b>${label(x)}</b><small>${usage(x)}</small></span>${ic('right',15)}`,'','plain',x.name)
+          <span class="ciValue ${flag?'ciWarn':''}"><b>${label(x)}</b><small>${usage(x)}</small></span>${ic('right',15)}`,'','plain',shared?'Budgets':x.name)
       }).join('')||empty('Set a monthly limit to start tracking a category.')}</div>
       <div class="actions">${btn('guardrailsOpen','Spending guardrails','Budgets','link')}${link('Review budgets','Budgets')}${month===current?btn('ciTry','Test a purchase','plus','primary'):''}</div>`);
   }
@@ -86,18 +87,19 @@
     price.value='';
     cat.value='Shopping';
     const update=()=>{
-      const item=b.items.find(x=>x.name===cat.value);
-      const r=Checkin.purchase(b,payday,cat.value,Number(price.value));
+      const item=b.row?b.item(cat.value):b.items.find(x=>x.name===cat.value);
+      const title=b.row?Freeze.name(item.name):item.name;
+      const r=Checkin.purchase(b,payday,item.name,Number(price.value));
       if (!r) {
         out.innerHTML=price.value || price.validity?.badInput ? '<p>Enter a positive amount with up to two decimal places.</p>' :
-          `<div class="ciTest"><strong>Before this purchase</strong>${line(item.name,'Category budget',item.left)}${line(mName(month),'Total budget',b.left)}</div>`;
+          `<div class="ciTest"><strong>Before this purchase</strong>${line(title,'Category budget',item.left)}${line(mName(month),'Total budget',b.left)}</div>`;
         return;
       }
       const cash=x=>format(Math.abs(x))+(x<0?' short':' available');
       const flags=[r.category<0?'category limit':'',r.month<0?'monthly budget':'',r.remaining<0?'payday cash':''].filter(Boolean);
       const message=flags.length?'Over '+new Intl.ListFormat('en-CA').format(flags):'After this purchase';
       out.innerHTML=`<div class="ciTest"><strong class="${flags.length?'ciWarn':''}">${message}</strong>
-        ${line(item.name,'Now · '+show(item.left),r.category)}
+        ${line(title,'Now · '+show(item.left),r.category)}
         ${line(mName(month),'Now · '+show(b.left),r.month)}
         ${r.cash===null?'':`<div><span>Cash until ${dateLabel(payday.next)}<small>Now · ${cash(r.cash)}</small></span><b class="${r.remaining<0?'ciWarn':''}">${cash(r.remaining)}</b></div>
           ${r.daily===null?'':`<small>${format(r.daily)} per day for ${payday.days} ${short('day',payday.days)} before payday.</small>`}`}

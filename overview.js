@@ -13,34 +13,51 @@
    ${c.partial&&c.total>1?`<small>${c.active} of ${c.total} accounts with spending activity</small>`:''}<span id="dailyStatus">${Daily.status()}</span>
    </div>`;
  }
- // A plain daily share of what is left. It is not a forecast.
- function perDay(b){
+ // Reserve unspent fixed limits. Never turn a late import into a spending recommendation.
+ function perDay(b,items){
   if(hidden||month!==current||b.left<=0)return '';
-  const days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate()-Number(today.slice(8))+1;
-  return `<div class="deskPace"><b>${money(Math.floor(b.left/days))} a day</b> ${days===1?'for today':`for the ${days} days left`}</div>`
+  const cents=n=>Math.round(n*100);
+  const fixed=items.filter(i=>i.name==='Housing'||i.name==='Bills');
+  const reserved=fixed.reduce((n,i)=>n+Math.max(0,cents(i.limit)-cents(i.value)),0);
+  const flexible=Math.max(0,cents(b.left)-reserved);
+  const full=cents(b.limit)-fixed.reduce((n,i)=>n+cents(i.limit),0);
+  const total=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate();
+  const days=total-Number(today.slice(8))+1;
+  const daily=Math.floor(Math.min(flexible/days,full/total));
+  // Old and deposit-only accounts are not evidence of missing purchases.
+  const since=add(month,-1);
+  const coverage=Checkin.coverage(state.transactions.filter(t=>t.date>=since&&expenses.includes(t.category)),month,today);
+  const missing=coverage.partial||state.inbox.held.some(h=>h.row.date.startsWith(month)&&h.row.date<=today)
+    ||monthRows(month).some(t=>expenses.includes(t.category)&&Audit.needsReview(t));
+  const pace=missing?'Daily estimate paused · Check incomplete records':
+    daily>0?`Flexible spending · up to ${money(daily/100,true)} a day`:'No flexible budget left';
+  return `<div class="deskPace">${reserved?money(reserved/100,true)+' reserved for housing &amp; bills<br>':''}${pace}</div>`;
  }
  function budget(b){
   const fmt=n=>hidden?'••••':money(n,true);
-  const limits=Rolls.forMonth(state,month,current);
+  const frozen=!!b.row;
+  const limits=frozen?null:Rolls.forMonth(state,month,current);
   const rows=monthRows(month);
-  const items=expenses.map(k=>({name:k,value:sum(rows.filter(t=>t.category===k)),...limits[k]}))
-   .filter(i=>i.value!==0).sort((a,b)=>b.value-a.value);
+  const items=frozen?b.items.map(i=>({name:i.name,value:i.spent,limit:i.limit,base:true})):
+   expenses.map(k=>({name:k,value:sum(rows.filter(t=>t.category===k)),...limits[k]}));
+  const top=items.filter(i=>i.value!==0).sort((a,b)=>b.value-a.value);
   const pct=b.limit?Math.max(0,Math.round(100*b.spend/b.limit)):b.spend>0?100:0;
   return `<section class="deskBudget">
    <div class="deskArt">
-    <div class="deskBalance"><span>${!b.set?'Recorded spending':b.left<0?'Over budget':'Budget left'}</span>
+    <div class="deskBalance"><span>${!b.set?'Recorded spending':b.left<0?'Over budget':frozen?'Freeze budget left':'Regular budget left'}</span>
     <strong>${fmt(b.set?Math.abs(b.left):b.spend)}</strong></div>
-    ${b.set?`${hidden?'':bar(pct,b.left<0?'#ffb48d':'#f9dea5')}<div class="row"><span>${fmt(b.spend)} spent</span><span>${fmt(b.limit)} budget</span></div>${perDay(b)}`:
+    ${b.set?`${hidden?'':bar(pct,b.left<0?'#ffb48d':'#f9dea5')}<div class="row"><span>${fmt(b.spend)} spent</span><span>${fmt(b.limit)} budget</span></div>${perDay(b,items)}`:
        btn('builderOpen','Build me a budget','plus','pill')}
    </div>
    <div class="deskTopCats">
     <div class="row"><h2>Top categories</h2>${link('All budgets','Budgets')}</div>
-    ${hidden?empty('Amounts hidden'):items.slice(0,6).map(({name,value,limit,base})=>{
+    ${hidden?empty('Amounts hidden'):top.slice(0,6).map(({name,value,limit,base})=>{
      const over=base>0&&value>limit;
-     return btn('detail',`${badge(name)}<span class="grow"><b>${name}</b>
+     const shared=frozen&&name==='Other';
+     return btn(shared?'nav':'detail',`${badge(name)}<span class="grow"><b>${frozen?Freeze.name(name):name}</b>
        ${base?bar(limit?value*100/limit:value>0?100:0,over?'#b96136':color[name]):'<small>No limit</small>'}</span>
-       <span class="deskMoney"><b>${fmt(value)}</b>${base?`<small class="${over?'ciWarn':''}">${fmt(Math.abs(limit-value))} ${over?'over':'left'}</small>`:''}</span>
-       ${ic('right',14)}`,'','plain deskCat',name)
+       <span class="deskMoney"><b>${fmt(value)}</b>${base?`<small class="${over?'ciWarn':''}">${frozen&&!limit&&!over?'No spend':fmt(Math.abs(limit-value))+(over?' over':' left')}</small>`:''}</span>
+       ${ic('right',14)}`,'','plain deskCat',shared?'Budgets':name)
     }).join('')||empty('Your categories will appear here as you record purchases.')}
    </div></section>`;
  }

@@ -27,25 +27,30 @@
   }
 
   function budget(rows, limits, m, date) {
-    const amounts = new Map();
-    let all = 0, cap = 0, hasLimit = false;
+    const amounts = Object.create(null);
     for (const t of rows) {
       if (t.date > date || !t.date.startsWith(m) || !expense(t)) continue;
       const n = cents(t.amount);
-      amounts.set(t.category, (amounts.get(t.category) || 0) + n);
-      all += n;
+      amounts[t.category] = (amounts[t.category] || 0) + n;
     }
+    return balances(amounts,limits);
+  }
+
+  // Amounts are in cents. A zero freeze limit prohibits spending.
+  function balances(amounts, limits, freeze=false) {
+    const all = Object.values(amounts).reduce((n,v)=>n+v,0);
+    let cap = 0, hasLimit = false;
     const items = Object.entries(limits).map(([name, {base, limit}]) => {
-      const value = amounts.get(name) || 0, max = cents(limit);
-      const set = base > 0;
+      const value = amounts[name] || 0, max = cents(limit);
+      const set = freeze || base > 0;
       hasLimit ||= set;
       cap += max;
-      const status = !set ? 'unset' : value > max ? 'over' : value === max ? 'at'
+      const status = !set ? 'unset' : value > max ? 'over' : freeze && !max ? 'paused' : value === max ? 'at'
         : value * 5 >= max * 4 ? 'near' : 'open';
       return {name, spent: dollars(value), limit: set ? limit : null, status,
-        left: set ? dollars(max - value) : null};
+        left: set ? dollars(max - (freeze && !max ? Math.max(0,value) : value)) : null};
     });
-    const rank = {over: 0, at: 1, near: 2, unset: 3, open: 4};
+    const rank = {over: 0, at: 1, near: 2, unset: 3, open: 4, paused: 5};
     items.sort((a,b) => rank[a.status]-rank[b.status] || a.left-b.left || b.spent-a.spent);
     return {items, left: hasLimit ? dollars(cap-all) : null,
       watch: items.filter(x => ['over','at','near'].includes(x.status)),
@@ -96,5 +101,5 @@
       change: mean === null ? null : dollars(total(selected)-mean)};
   }
 
-  globalThis.Checkin = {coverage, budget, purchase, little};
+  globalThis.Checkin = {coverage, budget, balances, purchase, little};
 })();

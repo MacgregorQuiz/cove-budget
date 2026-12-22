@@ -57,7 +57,14 @@ function showCheck(key,idx){
 }
 // Show the monthly limit alongside actual activity, even for a past month.
 function limitTip(d){
- if(!category||!state.budgets[category]||account||month>current)return '';
+ if(!category||account||month>current)return '';
+ const frozen=Freeze.forMonth(state,month,today);
+ if(frozen){
+  const item=frozen.item(category);
+  if(!item||hidden)return '';
+  return `<div class="limitTip">${Freeze.name(item.name)} · ${money(item.spent,true)} of ${money(item.limit,true)} freeze limit ${link('View budget','Budgets')}</div>`;
+ }
+ if(!state.budgets[category])return '';
  const {limit:cap,carry}=Rolls.forMonth(state,month)[category];
  const left=Math.round((cap-d.current)*100)/100;
  const remainingDays=new Date(+month.slice(0,4),+month.slice(5),0).getDate()-Number(today.slice(-2))+1;

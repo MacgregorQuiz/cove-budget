@@ -3,6 +3,7 @@
  'use strict';
  const groups=['Housing','Bills','Groceries','Transport','Health','Other','Dining','Social','Shopping','Travel','Education'];
  const name=k=>k==='Other'?'Entertainment & other':k;
+ const group=k=>k==='Entertainment'?'Other':k;
  const cents=n=>Math.round(n*100), cash=n=>money(n/100,true);
  const sumOf=(items,value)=>items.reduce((total,item)=>total+value(item),0);
  const limit=p=>sumOf(groups,k=>cents(p.caps[k]));
@@ -31,7 +32,7 @@
   for(const t of transactions){
    const row=byMonth.get(t.date.slice(0,7));
    if(!row||t.date>asOf||!expenses.includes(t.category))continue;
-   const n=cents(t.amount),k=t.category==='Entertainment'?'Other':t.category;
+   const n=cents(t.amount),k=group(t.category);
    if(interest(t)){row.interest+=n;continue}
    if(t.date>row.last)row.last=t.date;
    row.spent[k]+=n;row.net+=n;
@@ -44,6 +45,26 @@
   }
   for(const r of rows)r.over=groups.filter(k=>p.caps[k]>0&&r.spent[k]>cents(p.caps[k]));
   return rows;
+ }
+
+ // Use the same net expenses and shared categories everywhere the monthly limit appears.
+ function forMonth(s,m,day){
+  const p=s.freeze;
+  if(!p||m<p.start||m>p.end)return null;
+  const [row]=read({...p,start:m,end:m},s.transactions,day,s.inbox?.held);
+  const limits=Object.fromEntries(groups.map(k=>[k,{limit:p.caps[k]}]));
+  const model=Checkin.balances(row.spent,limits,true);
+  return {...model,row,limit:limit(p)/100,spend:row.net/100,set:true,
+    item:k=>model.items.find(i=>i.name===group(k))};
+ }
+
+ function budgetPage(b){
+  const fmt=n=>hidden?'••••':money(n,true);
+  return `<section class="section freeze"><div class="row"><h2>Spending freeze · ${mName(month,true)}</h2>${btn('nav','View tracker','Habits','link','Habits')}</div>
+   <div class="stats">${stat('Spent',fmt(b.spend))}${stat('Budget',fmt(b.limit))}${stat(b.left<0?'Over budget':'Remaining',fmt(Math.abs(b.left)),b.left<0?'bad':'')}</div>
+   ${hidden?'':ledger(b.row,state.freeze)}
+   <p>These limits replace your regular budget and rollovers for this month. Debt interest is tracked separately.</p>
+   <div class="row">${btn('detail','Explore all spending','','link')}${btn('budgets','Edit regular budgets','','link')}</div></section>`;
  }
 
  // Anchor the target to pre-plan history. A later entry must not reapply a past bonus.
@@ -175,5 +196,5 @@
    state.freeze=null;save('Spending freeze removed');
   });
  }
- globalThis.Freeze={blank:()=>null,validate,read,targets,view,summary,act};
+ globalThis.Freeze={blank:()=>null,validate,read,targets,view,summary,act,forMonth,budgetPage,name,group};
 })();

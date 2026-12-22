@@ -99,6 +99,11 @@
   const d=compareCategory(cat||'');
   const limit=Rolls.forMonth(state,period);
   if(!saving&&(task==='budget'||/\b(over budget|rolled over|rollover)\b/.test(q))){
+   const frozen=Freeze.forMonth(state,period,today);
+   if(frozen){
+    const item=cat?frozen.item(cat):null;
+    return `${label} · ${item?Freeze.name(item.name):'All categories'} · Spending freeze. ${format(item?item.spent:frozen.spend)} recorded against ${format(item?item.limit:frozen.limit)}. ${link('Check budgets','Budgets')}`;
+   }
    const cap=cat?limit[cat].limit:sum(Object.values(limit),'limit');
    const base=cat?limit[cat].base:sum(Object.values(limit),'base');
    return `${label} · ${cat||'All categories'}. ${base?format(d.current)+' recorded against '+format(cap)+' including '+delta(cap-base,true)+' in rollovers. '+format(Math.abs(cap-d.current))+(cap>=d.current?' remains.':' over budget.'):'No base budget set.'} ${link('Check budgets','Budgets')}`
