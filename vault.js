@@ -1,4 +1,4 @@
-// Cove file format v1. Format and derivation parameters are fixed by version.
+// Fiorino file format v1. Format and derivation parameters are fixed by version.
 (() => {
   'use strict';
 
@@ -18,11 +18,11 @@
   function read64(text, size) {
     if (typeof text !== 'string' || !text.length ||
         (size && text.length !== 4 * Math.ceil(size / 3))) {
-      throw new Error('Invalid Cove file.');
+      throw new Error('Invalid Fiorino file.');
     }
     const binary = atob(text);
     if ((size && binary.length !== size) || btoa(binary) !== text) {
-      throw new Error('Invalid Cove file.');
+      throw new Error('Invalid Fiorino file.');
     }
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; ++i) bytes[i] = binary.charCodeAt(i);
@@ -58,7 +58,7 @@
   }
 
   async function open(envelope, password) {
-    if (!envelope || envelope.cove !== 1) throw new Error('Unsupported Cove file.');
+    if (!envelope || envelope.cove !== 1) throw new Error('Unsupported Fiorino file.');
     const salt = read64(envelope.salt, 16);
     return resume(envelope, await derive(password, salt));
   }
@@ -67,7 +67,7 @@
     if (envelope?.cove !== 1 || !handle || envelope.salt !== handle.salt) throw new Error('Different plan key.');
     const iv = read64(envelope.iv, 12);
     const ciphertext = read64(envelope.ciphertext);
-    if (ciphertext.length <= 16) throw new Error('Invalid Cove file.');
+    if (ciphertext.length <= 16) throw new Error('Invalid Fiorino file.');
     const json = await crypto.subtle.decrypt(parameters(iv, handle.salt), handle.key, ciphertext);
     return { handle, data: JSON.parse(decode.decode(json)) };
   }

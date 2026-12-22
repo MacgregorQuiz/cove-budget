@@ -1,4 +1,4 @@
-/* Cove · The dashboard shares a small set of spacing, type and colour rules. */
+/* Fiorino · The dashboard shares a small set of spacing, type and colour rules. */
 :root{--paper:#f9f7f1;--ink:#26231f;--edge:#ece6dc;--muted:#726a62;--cove:#1e315f;--gap:22px;--pad:26px}
 body{color:var(--ink);font-variant-numeric:tabular-nums;background:var(--paper)}
 header{border-color:#efeae1}

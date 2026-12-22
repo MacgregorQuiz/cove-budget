@@ -5,7 +5,7 @@
   const validDate = s => typeof s === 'string' && /^(19|20|21)\d\d-\d\d-\d\d$/.test(s) &&
     Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;
   const cents = v => Number.isSafeInteger(v) && v >= 0 && v <= 100000000;
-  const check = ok => { if (!ok) throw Error('Check the receipt format. Choose a Cove receipt file or paste an Amazon.ca order confirmation in CAD.'); };
+  const check = ok => { if (!ok) throw Error('Check the receipt format. Choose a Fiorino receipt file or paste an Amazon.ca order confirmation in CAD.'); };
   let period = '', limit = 30;
 
   // [local order date, Gmail message ID or empty, total cents, [[item, quantity, unit cents]]]
@@ -133,7 +133,7 @@
       '<div class="rc-balance"><small>Matched purchases · CAD</small><strong>'+money(sum(matched),true)+'</strong><span>'+
       matched.length+' of '+shown.length+' charges matched · '+money(sum(shown),true)+' in purchases</span></div>'+
       ReceiptMail.panel()+'<div class="rc-actions">'+btn('receiptsImport','Match receipts','upload','primary')+btn('receiptsPaste','Paste confirmation','plus')+'</div>'+
-      '<p>'+(orders.length?'Cove checks saved receipts when your transactions change.':'You can also import a file or paste a confirmation.')+
+      '<p>'+(orders.length?'Fiorino checks saved receipts when your transactions change.':'You can also import a file or paste a confirmation.')+
       ' Matches require one unique total within three days. Prime and refunds are excluded.</p>'+
       (matched.length?'<h3>Matched charges</h3>'+matched.slice(0,limit).map(t=>row(t,pairs.get(t),orders.indexOf(pairs.get(t)))).join(''):'')+
       (pending.length?'<h3>Orders without a matching charge</h3><p>These orders do not add to spending.</p>'+pending.slice(0,limit).map(r=>row(null,r,orders.indexOf(r))).join(''):'')+
@@ -166,7 +166,7 @@
       period=/^\d{4}-\d\d$/.test(v)?v:'';limit=30;navigate('Receipts');
     } else if (a==='receiptsMore') { limit+=50;render(); }
     else if (a==='receiptsImport') {
-      modal('Match receipts','<p>Choose your Cove receipt JSON or the original Cove-Receipts.html preview. Only order details are imported.</p>'+
+      modal('Match receipts','<p>Choose your Fiorino receipt JSON or the original Cove-Receipts.html preview. Only order details are imported.</p>'+
         '<label>Receipt file<input type="file" name="file" accept=".json,.html" required></label>'+submit('Review matches'),async (v,form)=>{
           if (!v.file || v.file.size>1500000) throw Error('Choose a receipt file under 1.5 MB.');
           const text=await v.file.text();

@@ -1,4 +1,4 @@
-// This browser profile can unlock one Cove vault. Never serialize key material.
+// This browser profile can unlock one Fiorino vault. Never serialize key material.
 (() => {
   'use strict';
   const storeName = 'keys';
@@ -59,14 +59,14 @@
   }
 
   async function save({ key, salt }) {
-    if (!validSalt(salt) || !validKey(key)) throw new TypeError('Invalid Cove key or salt.');
+    if (!validSalt(salt) || !validKey(key)) throw new TypeError('Invalid Fiorino key or salt.');
     const params = { name: 'AES-GCM', iv: crypto.getRandomValues(new Uint8Array(12)) };
     const proof = await crypto.subtle.encrypt(params, key, new Uint8Array(1));
     await transact('readwrite', store => store.put({ key, salt }, slot));
     try {
       // Reopen storage and authenticate the original key's tag with the stored clone.
       const restored = await load(salt);
-      if (!restored) throw new Error('Could not restore the saved Cove key.');
+      if (!restored) throw new Error('Could not restore the saved Fiorino key.');
       await crypto.subtle.decrypt(params, restored.key, proof);
     } catch (error) {
       // A different tab may have switched vaults while we were verifying.

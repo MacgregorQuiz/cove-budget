@@ -108,7 +108,7 @@
       <div class="fields">${num('limit','Monthly limit (CAD)',data.limit,'min=".01" inputmode="decimal" required')}
       <label>Warn me at${select('warn',[50,75,80,90,100].map(n=>[n,n+'%']),data.warn,'Warning threshold')}</label></div>
       <label>At the limit, remind me to pause${select('pause',[['','No extra reminder'],...expenses],data.pause,'Category to pause')}</label>
-      <p>Reminders appear in Cove. They reset each month and never block payments or change your budgets.</p>
+      <p>Reminders appear in Fiorino. They reset each month and never block payments or change your budgets.</p>
       ${submit(old?'Save changes':'Add guardrail',old?btn('guardrailsRemove','Remove','','link bad',old.id):'')}`,
       v=>replace('guardrails',old,{id:old?.id||uid(),categories:expenses.filter(c=>v['use'+c]),limit:+v.limit,warn:+v.warn,pause:v.pause}));
   }
@@ -197,7 +197,7 @@
     return `<section class="planBlock" id="funds">
       <div class="row"><h2>Annual sinking funds</h2>${btn('fundsEdit','Add fund','plus','link')}</div>
       ${plans.length?`<div class="fundTotal"><small>Set aside in ${mName(current)}</small><strong>${fmt(sum(plans,'reserve'))}</strong></div>`:
-        '<p>Turn an annual bill into monthly set-asides. Cove recalculates your forecast and starts a new cycle after each due month.</p>'}
+        '<p>Turn an annual bill into monthly set-asides. Fiorino recalculates your forecast and starts a new cycle after each due month.</p>'}
       ${plans.map(({f,due,reserve,opening})=>btn('fundsEdit',`<span class="grow"><strong>${esc(f.name)}</strong>
         <small>${fmt(f.amount)} due ${mName(due,true)}${due===current?' · Due this month':''}</small>
         ${bar(100*opening/f.amount,'#32426a')}<span>${fmt(opening)} planned at month start</span></span>

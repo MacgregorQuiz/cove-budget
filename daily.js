@@ -167,7 +167,7 @@
  function mapping(){
   const names=ui.names.slice();
   const existing=accounts().filter(n=>!state.inbox.aliases.some(a=>a.account===n));
-  modal('Match accounts',`<p>Match each nickname to the account you already use in Cove. Existing statement records will be checked for overlap. This starts automatic imports.</p>
+  modal('Match accounts',`<p>Match each nickname to the account you already use in Fiorino. Existing statement records will be checked for overlap. This starts automatic imports.</p>
     ${names.map((n,i)=>`<label>${esc(n)}${select('account'+i,[['','Choose an account'],...existing.map((a,j)=>[String(j),a]),['new','Create a new label · '+n]],'',n)}</label>`).join('')}
     ${submit('Match and sync',btn('close','Cancel'))}`,async v=>{
      const mapped=names.map((name,i)=>{
@@ -179,7 +179,7 @@
      });
      const current=state;
      try{state.inbox=Inbox.validate({...state.inbox,aliases:[...state.inbox.aliases,...mapped]})}
-     catch{throw Error('Each nickname needs its own Cove account.')}
+     catch{throw Error('Each nickname needs its own Fiorino account.')}
      ui.names=[];save('Accounts matched');await queued;
      if(!failedSave&&state===current)await sync();
     });
@@ -215,7 +215,7 @@
   const value=kind==='webhook'?endpoint.replace('/mcp','/purchases'):kind==='key'?'Bearer cove_'+p.write:kind==='url'?endpoint:kind==='header'?'Authorization':setupMessage;
   try{await navigator.clipboard.writeText(value);toast(kind==='key'?'Copied. Paste only in the Authorization value field.':'Copied')}
   catch{
-   if(kind==='key')return toast('Copy failed. Allow clipboard access for Cove and try again.');
+   if(kind==='key')return toast('Copy failed. Allow clipboard access for Fiorino and try again.');
    modal('Copy to Grok',`<p>Copy this into Grok.</p><textarea readonly rows="6">${esc(value)}</textarea>`);
   }
  }
@@ -256,7 +256,7 @@
    ${optional?'<details class="optionalInbox"><summary>Optional Grok connector</summary><p>MoneyBOT delivers directly. You can skip this separate setup.</p>':''}
    <section class="dailyHero"><small>${p?'TD + Amex · '+(report?'Report received':tested?'Test received':'Awaiting Grok'):'TD + Amex · Nightly updates'}</small>
     <h2>${!p?'Connect Grok Bot':ui.names.length?'Match your accounts':report?'Activity for '+dateLabel(report):tested?'Connection verified':'Ready to pair'}</h2>
-    <p>${!p?'Send new activity directly from your Grok routine. Unlock your saved plan to sync it. No email search or bank login in Cove.':ui.names.length?'Choose which Cove account goes with each incoming nickname.':report?esc(last):tested?'Your test arrived without account data. Confirm the routine in Grok while Cove waits for the first daily report.':'Your upload key is ready. Add Cove in Grok Bot’s desktop settings, then send the test message below.'}</p>
+    <p>${!p?'Send new activity directly from your Grok routine. Unlock your saved plan to sync it. No email search or bank login in Fiorino.':ui.names.length?'Choose which Fiorino account goes with each incoming nickname.':report?esc(last):tested?'Your test arrived without account data. Confirm the routine in Grok while Fiorino waits for the first daily report.':'Your upload key is ready. Add Cove in Grok Bot’s desktop settings, then send the test message below.'}</p>
     ${!handle?btn('protect','Save this plan first','lock'):failedSave?'<p>Save failed. Export an encrypted backup before continuing.</p>':checking?'<span role="status">Working…</span>':p?`${ui.names.length?btn('dailyMap','Match accounts','user'):btn('dailyCheck','Check now','refresh')}${ui.checked?' <small>Checked at '+esc(ui.checked)+' ET</small>':''}`:btn('dailyConnect','Create upload key','lock')}
    </section>
    ${optional?'</details>':''}
@@ -270,11 +270,11 @@
     ${setup}</details></section>`:''}
   </div><div class="dailyColumn">
    <section><h2>What gets added</h2>
-   <p>Recognized posted purchases and refunds in CAD sync when you unlock Cove. Pending items wait until Grok reports them as posted.</p>
+   <p>Recognized posted purchases and refunds in CAD sync when you unlock Fiorino. Pending items wait until Grok reports them as posted.</p>
    <p>Unusual charges, possible overlaps, payments, transfers, deposits and amounts over $100 go to review. Exact repeats are skipped.</p>
    ${p?`<small>Accepting new postings from ${dateLabel(p.since)}</small>`:''}</section>
    ${aliases.length?`<section><h2>Account matches</h2>${aliases.map(a=>`<p>${esc(a.name)} → ${esc(a.account)}</p>`).join('')}</section>`:''}
-   <section><h2>Private delivery</h2><p>The sender can upload reports only. Cove encrypts them before storage.</p>
+   <section><h2>Private delivery</h2><p>The sender can upload reports only. Fiorino encrypts them before storage.</p>
    ${direct?'<p>Direct reports stay in private storage for up to 30 days. Pausing imports leaves the nightly sender running.</p>':''}
    ${!direct||p?'<p>The optional connector removes queued reports after saving. Its uncollected reports expire after about 14 days.</p>':''}
    ${p&&handle&&!checking?btn('dailyDisconnect',direct?'Disconnect optional connector':'Disconnect Grok','','link bad'):''}</section>

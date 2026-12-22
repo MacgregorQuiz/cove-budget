@@ -145,7 +145,7 @@
   const config=validate(state.lifestyle), r=report(), events=changes(state.events);
   const choices=events.map(e=>[e.month,(e.type==='raise'?'Raise':'Promotion')+' · '+mName(e.month,true)]);
   const date=config.month||r.pivot||events[0]?.month||current;
-  modal('Compare pay and spending',`<p>Choose the first full month at your new pay. Cove uses the same number of consecutive completed months on either side, stopping at any gap.</p>
+  modal('Compare pay and spending',`<p>Choose the first full month at your new pay. Fiorino uses the same number of consecutive completed months on either side, stopping at any gap.</p>
    ${choices.length?`<label>Use a change from Income${select('lifeEvent',[['','Choose a date below'],...choices],'','Use a change from Income')}</label>`:''}
    <div class="fields">${field('month','First month at new pay',date,'month','min="1900-01" max="2199-12" required')}
     <label>Months on each side${select('window',windows.map(n=>[n,'Up to '+n]),config.window,'Months on each side')}</label></div>

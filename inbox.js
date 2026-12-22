@@ -1,5 +1,5 @@
 // Shared with the write-only receiver. parse() depends only on standard JS.
-// Local matching and ledger changes run only in an unlocked Cove plan.
+// Local matching and ledger changes run only in an unlocked Fiorino plan.
 (() => {
   'use strict';
   const check = (condition, message) => { if (!condition) throw Error(message); };
@@ -135,7 +135,7 @@
     // Read the latest ledger after hashing. No partial changes on failure, even
     // if two deliveries are being processed concurrently.
     const box = validate(state.inbox);
-    check(!unmapped(state, payload).length, 'Match every nickname to a Cove account before importing.');
+    check(!unmapped(state, payload).length, 'Match every nickname to a Fiorino account before importing.');
     const mapping = new Map(box.aliases.map(a => [key(a.name), a.account]));
     const snapshots = new Map(box.balances.map(b => [key(b.name), b]));
     for (const a of payload.accounts) {

@@ -51,7 +51,7 @@
   return `<form id="askCove" class="askCove" autocomplete="off">
    <label class="sr" for="askText">Ask about your spending</label>
    <input id="askText" maxlength="200" placeholder="Why was Social higher?" required>
-   <button class="primary" type="submit">Ask Cove</button></form>
+   <button class="primary" type="submit">Ask Fiorino</button></form>
    <small>Ask about a category, a savings goal or payday. Questions stay on this device.</small>
    <div id="askAnswer" aria-live="polite" hidden></div>`
  }
@@ -92,7 +92,7 @@
   if(task==='next'||/\bnext (week|7 days|seven days)\b/.test(q)){
    if(period===month)onFocus('week');
    const prediction=Advisor.predict(state.transactions,when);
-   if(prediction.status!=='ready')return 'Cove needs more recent, consecutive spending records for a seven-day estimate.';
+   if(prediction.status!=='ready')return 'Fiorino needs more recent, consecutive spending records for a seven-day estimate.';
    return `${dateLabel(prediction.start)} – ${dateLabel(prediction.end)} · Estimated flexible spending is ${money(prediction.estimate)} across Social, Dining, Shopping and Entertainment. ${prediction.tests?'Average error was '+format(prediction.error)+' over '+prediction.tests+' historical tests.':'Too little data to check accuracy.'} Use the payday planner to check available cash.`
   }
   const compareCategory=c=>Drivers.compare(state.transactions,period,c,{lookback,day:snapshot.day});
@@ -105,7 +105,7 @@
   }
   if(task==='save'||saving){
    if(!(target>0&&target<=1e6))return 'Choose a positive savings target up to $1,000,000.';
-   if(cat&&!optionalCategories.includes(cat))return `Cove suggests cuts only in discretionary categories. Review your ${cat} entries before changing essentials. ${link('Check budgets','Budgets')}`;
+   if(cat&&!optionalCategories.includes(cat))return `Fiorino suggests cuts only in discretionary categories. Review your ${cat} entries before changing essentials. ${link('Check budgets','Budgets')}`;
    const categories=(cat?[cat]:optionalCategories).map(category=>{
     const v=compareCategory(category);return {category,average:v.average,spend:v.current,count:v.rows.filter(t=>t.amount>0).length}
    });

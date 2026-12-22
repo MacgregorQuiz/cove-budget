@@ -261,7 +261,7 @@ test('keep upgrades an imported plan with the original password, autosaves, reop
   const checked = plan('Checked merchant');
   checked.rewards = { promo: 3.75, accounts: [{ name: 'Card A', id: 'amex' }] };
   await setup.submit({ file: file(checked) });
-  assert.match(setup.dialog.innerHTML, /Current Cove password/);
+  assert.match(setup.dialog.innerHTML, /Current Fiorino password/);
   assert.equal(setup.run('handle'), null);
   await setup.submit({ password: 'A different passphrase' }, /password/i);
   assert.equal(setup.run('PlanStore.read()'), legacy);
@@ -466,7 +466,7 @@ test('a fresh mobile browser discovers the private plan, sets a PIN once and reo
  assert.equal(first.run('DeviceSync.ready() && DeviceSync.linked()'),true);
  const other=new Map();
  const phone=await boot(other,'#sync');
- assert.match(phone.dialog.innerHTML,/Unlock Cove/);
+ assert.match(phone.dialog.innerHTML,/Unlock Fiorino/);
  assert.match(phone.dialog.innerHTML,/inputmode="numeric"/);
  assert.doesNotMatch(phone.dialog.innerHTML,/name="password"/);
  await phone.submit({pin:'000001'},/Incorrect passcode/);

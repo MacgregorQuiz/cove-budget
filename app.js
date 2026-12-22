@@ -108,7 +108,7 @@ function previous(){try{return PlanStore.previous()}catch{return null}}
 function showFailure(message){
  failedSave=true;
  if($('#saveStatus'))$('#saveStatus').textContent='Save failed · Export backup';
- toast(message||'Could not save. Export an encrypted backup before closing Cove.')
+ toast(message||'Could not save. Export an encrypted backup before closing Fiorino.')
 }
 globalThis.addEventListener?.('beforeunload',e=>{
  if(failedSave||pendingSaves){e.preventDefault();e.returnValue=''}
@@ -178,8 +178,8 @@ function render(){
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
  const waiting=Ledger.count();
- $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
+ $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Fiorino</button>
+ <nav aria-label="Fiorino">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
  <div class="tools">${btn('openSearch','<span>Search</span>','search','searchPill')}${waiting?btn('nav',ic('Review',17)+`<b>${waiting}</b><span class="sr">${waiting===1?'thing needs':'things need'} a look</span>`,'','reviewPill','Review'):''}${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
  const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',pageName(backPage),'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):pageName(page)}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
@@ -383,7 +383,7 @@ function budgetForm(){
 }
 function importForm(){
  modal('Import statements',`<p>Use transaction exports from one account at a time. Files are read on this device. Leave out full account numbers.</p>
- <div class="banklinks"><a href="https://easyweb.td.com/" target="_blank" rel="noopener noreferrer">TD EasyWeb ↗</a><a href="https://www.americanexpress.com/en-ca/account/login" target="_blank" rel="noopener noreferrer">Amex Canada ↗</a></div><p>Sign in at the bank and export account activity as CSV. Return here and select those files. Cove never asks for your bank password.</p>
+ <div class="banklinks"><a href="https://easyweb.td.com/" target="_blank" rel="noopener noreferrer">TD EasyWeb ↗</a><a href="https://www.americanexpress.com/en-ca/account/login" target="_blank" rel="noopener noreferrer">Amex Canada ↗</a></div><p>Sign in at the bank and export account activity as CSV. Return here and select those files. Fiorino never asks for your bank password.</p>
  <label>CSV, TSV, OFX or QFX<input type="file" name="file" accept=".csv,.tsv,.ofx,.qfx,.txt" multiple required></label>
  ${field('account','Account nickname',account,'text','placeholder="e.g. Amex Cobalt" list="names" required maxlength="80"')}<datalist id="names">${options(demo?[]:accounts())}</datalist>
  <div class="fields"><label>Format${select('format',[['auto','Detect automatically'],['amex','American Express'],['td','TD split columns'],['bank','Negative purchases'],['card','Positive purchases']],'auto','Format')}</label><label>Date order${select('order',[['auto','Detect automatically'],'MDY','DMY','YMD'],'auto','Date order')}</label></div>
@@ -431,7 +431,7 @@ function review(warnings,skipped){
 
 function validate(data,preserveIDs=false){
  const s=blank(),valid=(x)=>Number.isFinite(x)&&Math.abs(x)<1e12;
- const check=b=>{if(!b)throw Error('Invalid Cove plan. Check your file.')};
+ const check=b=>{if(!b)throw Error('Invalid Fiorino plan. Check your file.')};
  const isMonth=x=>/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(x),date=x=>typeof x==='string'&&x.length===10&&isMonth(x.slice(0,7))&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x));
  const str=x=>typeof x==='string'&&x.length<=600;
  for(let key of ['cash','salary','rate','bonus','bonusRate','bonusMonth']){check(valid(data[key]));s[key]=data[key]}
@@ -478,21 +478,21 @@ function planMenu(){
  ${btn('open','Open plan file','upload','')}
  ${previous()?btn('previous','Open previous encrypted plan','back'):''}
  ${!demo&&!handle?btn('discard','Discard session','','link bad'):''}
- </div><p>Unlocking uses the password you choose in Cove. Clearing site data removes both the active plan and the previous copy. Export an encrypted backup before switching devices. A forgotten passphrase cannot be recovered.</p>`)
+ </div><p>Unlocking uses the password you choose in Fiorino. Clearing site data removes both the active plan and the previous copy. Export an encrypted backup before switching devices. A forgotten passphrase cannot be recovered.</p>`)
 }
 function protect(newPassword=false){
  let existing;
  try{existing=PlanStore.read()}catch(err){modal('Unable to save',`<p>${esc(err.message)}</p>${btn('close','Return to plan')}`);return}
  const reuse=existing&&!newPassword;
- const old=existing?'<p>Cove will keep the previously saved plan as an encrypted backup. You can open it from My plan. Only the most recent previous version is kept.</p>':'';
- modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Cove in this browser profile, enter your password to unlock this plan. Changes save automatically. You can choose to remember this browser on a private device.</p>${old}
- ${reuse?field('password','Current Cove password','','password','autocomplete="current-password" required')+btn('newPassword','Use a new password instead','','link'):'<p>Choose a unique password and keep it separate from your bank login. Cove cannot recover it.</p>'+passwordFields()}
+ const old=existing?'<p>Fiorino will keep the previously saved plan as an encrypted backup. You can open it from My plan. Only the most recent previous version is kept.</p>':'';
+ modal('Keep this plan on this device',`<p><strong>${state.transactions.length.toLocaleString('en-CA')} records · ${accounts().length} accounts</strong></p><p>Each time you open Fiorino in this browser profile, enter your password to unlock this plan. Changes save automatically. You can choose to remember this browser on a private device.</p>${old}
+ ${reuse?field('password','Current Fiorino password','','password','autocomplete="current-password" required')+btn('newPassword','Use a new password instead','','link'):'<p>Choose a unique password and keep it separate from your bank login. Fiorino cannot recover it.</p>'+passwordFields()}
  ${DeviceSync.trustChoice(false)}${submit('Save & encrypt',btn('close','Cancel'))}`,async v=>{
   const form=dialog.querySelector('form');
   if(!reuse&&v.password!==v.confirm)throw Error('Passwords must match.');
   if(reuse){
    try{await Vault.open(JSON.parse(existing),v.password)}
-   catch{throw Error('Check your current Cove password or choose a new one. Your saved plan is unchanged.')}
+   catch{throw Error('Check your current Fiorino password or choose a new one. Your saved plan is unchanged.')}
   }
   const key=await Vault.create(v.password),env=await Vault.seal(key,state);
   if(!dialog.open||form!==dialog.querySelector('form'))return;
@@ -528,7 +528,7 @@ function unlock(env=null,restore=false,special=false){
  const raw=restore?null:stored();
  if(!restore&&!raw)return;
  if(!restore)env=JSON.parse(raw);
- modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Cove password','','password','autocomplete="current-password" required')}${restore?'':DeviceSync.trustChoice(special)}${special&&!PlanStore.revision()?'<p>Next, confirm that this is the plan you want on both devices.</p>':''}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
+ modal(restore?'Open encrypted backup':'Unlock your plan',`<div class="unlockArt" aria-hidden="true"></div>${updateRequested&&!restore?'<p>After unlocking, choose your update file to review the new pay and benefit entries.</p>':''}${field('password','Fiorino password','','password','autocomplete="current-password" required')}${restore?'':DeviceSync.trustChoice(special)}${special&&!PlanStore.revision()?'<p>Next, confirm that this is the plan you want on both devices.</p>':''}${submit('Unlock',btn('close','Cancel'))}`,async v=>{
  const unlockForm=dialog.querySelector('form');
   let obj;try{obj=await Vault.open(env,v.password)}catch{throw Error('Check your passphrase and backup file.')}
  if(!restore&&stored()!==raw)throw Error('Plan changed in another window. Close and unlock again.');
@@ -548,15 +548,15 @@ async function lockPlan(){
   return
  }
  if(DeviceSync.trusted()){
-  try{await DeviceSync.forget()}catch{modal('Could not lock', '<p>Close other Cove tabs and try again. The saved key could not be removed.</p>');return}
+  try{await DeviceSync.forget()}catch{modal('Could not lock', '<p>Close other Fiorino tabs and try again. The saved key could not be removed.</p>');return}
  }
  location.reload();
 }
 function openPlan(){
- modal('Open plan file',`<p>Choose a Cove starter file or encrypted backup. Bank exports go under Import statement.</p><label>Plan file<input type="file" name="file" accept=".json,.cove" required></label>
+ modal('Open plan file',`<p>Choose a Fiorino starter file or encrypted backup. Bank exports go under Import statement.</p><label>Plan file<input type="file" name="file" accept=".json,.cove" required></label>
  ${demo?'':'<label class="check"><input type="checkbox" required>Switch away from this plan. Unsaved changes will be lost.</label>'}${submit('Open plan')}`,async v=>{
  if(v.file.size>20000000)throw Error('Choose a file under 20 MB.');
- let obj;try{obj=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Cove plan file.')}
+ let obj;try{obj=JSON.parse(await v.file.text())}catch{throw Error('Choose a valid Fiorino plan file.')}
  if(obj.cove===1)return unlock(obj,true);
  let data=validate(obj);
  loadPlan(data,null,current);
@@ -643,7 +643,7 @@ document.addEventListener('click',async e=>{
  case 'export':{
  await queued;
  const data=await Vault.seal(handle,state);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Cove-'+today+'.cove';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);break;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Fiorino-'+today+'.cove';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);break;
  }
  }
 });
@@ -679,7 +679,7 @@ if(setupPlan){
  if(globalThis.history?.replaceState)history.replaceState(null,'',location.pathname+location.search);
  openPlan()
 }
-else if(Passcode.enabled())void Passcode.boot().catch(()=>toast('Check your browser storage and reopen Cove.'));
+else if(Passcode.enabled())void Passcode.boot().catch(()=>toast('Check your browser storage and reopen Fiorino.'));
 else if(stored()||globalThis.location?.hash==='#sync')void DeviceSync.boot();
 else if('localStorage' in globalThis){
  try{PlanStore.read()}catch(err){modal('Check browser storage',`<p>${esc(err.message)}</p>${btn('open','Open plan file','upload')}`)}

@@ -78,7 +78,7 @@
   }
   function open() {
     if (demo || dialog.open || box.open) return;
-    box.innerHTML = `<div class="palSearch">${ic('search', 20)}<input id="paletteInput" type="text" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-label="Search Cove" placeholder="Search, or try “coffee 4.50”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    box.innerHTML = `<div class="palSearch">${ic('search', 20)}<input id="paletteInput" type="text" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-label="Search Fiorino" placeholder="Search, or try “coffee 4.50”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       <button type="button" class="plain palClose" aria-label="Close search">${ic('close', 18)}</button></div>
       <div id="paletteList" role="listbox" aria-label="Results"></div>`;
     options = find('');

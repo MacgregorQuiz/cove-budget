@@ -87,7 +87,7 @@
       <small>Latest balances · ${dateLabel(p.date)}${p.updated<p.coverage?' · Mixed dates':''}</small></span>
       <span class="wealthSplit">${money(p.assets)} assets · ${money(p.debt)} debt</span>${ic('right',16)}`,'','wealthLink','Wealth');
   }
-  const context='Cove uses each account’s latest balance on or before the selected date. It never adds transactions, goal amounts or opening cash to these balances.';
+  const context='Fiorino uses each account’s latest balance on or before the selected date. It never adds transactions, goal amounts or opening cash to these balances.';
   const assumption='Estimates use APR divided by 12, fixed payments at month end and no new charges or fees. Actual interest and dates can differ. This does not schedule payments or change your forecast.';
   function amountAt(a,date){return a.balances.findLast(b=>b.date<=date)}
   function history(points){

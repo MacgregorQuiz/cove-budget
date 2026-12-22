@@ -193,7 +193,7 @@
     const label = merchants.length === 1 ? merchants[0] : merchants.length + ' places';
     modal('Choose a category', `<div class="pickHead"><strong>${esc(label)}</strong><small>${plural(rows.length, 'transaction')} · ${fmt(sum(rows))}</small></div>
       <div class="pickGrid">${cats.map(c => btn('ledgerSet', badge(c) + `<span>${c}</span>`, '', 'pickTile' + (now.size === 1 && now.has(c) ? ' active' : ''), c)).join('')}</div>
-      ${rows.some(transferLike) ? '<p>E-transfers can cover different things, so Cove won’t make a rule from this one.</p>' :
+      ${rows.some(transferLike) ? '<p>E-transfers can cover different things, so Fiorino won’t make a rule from this one.</p>' :
         `<label class="check"><input type="checkbox" id="pickAlways">Always use it for ${esc(label)}, including other charges already recorded</label>`}`);
   }
 
@@ -304,7 +304,7 @@
     render();
   }
   function saveView() {
-    if (state.views.length >= viewLimit) return toast('Remove a saved view first. Cove keeps up to ' + viewLimit + '.');
+    if (state.views.length >= viewLimit) return toast('Remove a saved view first. Fiorino keeps up to ' + viewLimit + '.');
     modal('Save this view', `<p>Keeps your search and filters with your plan. Matching purchases update as you import.</p>
       ${field('name', 'View name', filter || '', 'text', 'required maxlength="40" placeholder="e.g. Big dining charges"')}${submit('Save view')}`, v => {
       if (!v.name.trim()) throw Error('Enter a name.');

@@ -165,11 +165,11 @@
     const rest = tracked.filter(x=>!x.alert||x.dismissed);
     return `<section class="section bwPanel" id="billwatch">
     <div class="row"><h2>Subscription watch</h2>${btn('billwatchAdd','Watch a merchant','plus','link')}</div>
-    <p>${alerts.length?'Check the price changes below against your renewals.':'No unreviewed increases detected in your recorded charges.'} Cove checks new imports and edits automatically.</p>
+    <p>${alerts.length?'Check the price changes below against your renewals.':'No unreviewed increases detected in your recorded charges.'} Fiorino checks new imports and edits automatically.</p>
     ${raised.map(billRow).join('')}
     ${renewalView(tracked)}
     ${rest.length?`<details><summary>Tracked bills and reviewed changes (${rest.length})</summary>${rest.map(billRow).join('')}</details>`:''}
-    <details><summary>How matching works</summary><p>Cove checks familiar subscription names and merchants you choose. It compares a single monthly or annual charge on the same account within four days of the usual billing date. A rise must be at least $0.50 and 2%. Multiple charges, credits or gaps can block a match. Taxes, exchange rates and plan changes can also raise a bill.</p><p>Records end at your last import or edit. Check the date before assuming a subscription is active. Open a reviewed bill to restore an alert.</p></details>
+    <details><summary>How matching works</summary><p>Fiorino checks familiar subscription names and merchants you choose. It compares a single monthly or annual charge on the same account within four days of the usual billing date. A rise must be at least $0.50 and 2%. Multiple charges, credits or gaps can block a match. Taxes, exchange rates and plan changes can also raise a bill.</p><p>Records end at your last import or edit. Check the date before assuming a subscription is active. Open a reviewed bill to restore an alert.</p></details>
     </section>`;
   }
   function showItem(item) {
@@ -188,7 +188,7 @@
   function addWatch() {
     const { choices } = scan(true);
     if (!choices.length) return modal('Watch a merchant','<p>No additional merchants are available yet. Add a purchase or import activity from another service.</p>');
-    modal('Watch a merchant', `<p>Choose a subscription that Cove missed. Only select a service with regular monthly or annual charges. This adds the merchant on the chosen account.</p>
+    modal('Watch a merchant', `<p>Choose a subscription that Fiorino missed. Only select a service with regular monthly or annual charges. This adds the merchant on the chosen account.</p>
       <label>Merchant and account${select('watchChoice',choices.map((g,i)=>[String(i),g.name+' · '+g.account]),'0','Merchant and account')}</label>${submit('Watch merchant')}`, v=>{
       const item = choices[Number(v.watchChoice)];
       if (!item) throw Error('Choose a merchant.');

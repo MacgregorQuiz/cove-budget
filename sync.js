@@ -9,7 +9,7 @@
  const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
  const validKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);
  const request=async body=>{
-  if(!hosted())throw Error('Open the private Cove site to sync.');
+  if(!hosted())throw Error('Open the private Fiorino site to sync.');
   const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Cove-Sync':'1'},
    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000),body:JSON.stringify(body)});
   if(!r.ok)throw Object.assign(Error('Sync unavailable'),{status:r.status});
@@ -20,14 +20,14 @@
  };
  const read=rev=>request({action:'read',rev});
  const failure=e=>e?.status===413?'Plan too large for sync. Export a backup.':
-  e?.status===400?'Cove could not validate the saved revision. Keep your copy and retry.':
+  e?.status===400?'Fiorino could not validate the saved revision. Keep your copy and retry.':
   e?.status===409?'Another copy changed. Checking for edits before retrying.':
   e?.name==='OperationError'||e?.message==='Different plan key.'?'The cloud plan uses another password. Keep this device’s backup and open the correct synced plan.':
-  e?.status===403||e?.status===401?'Session expired or plan access changed. Reopen Cove and check your Vercel sign-in.':
-  e?.status===503?'Cloud storage is unavailable. Your encrypted copy stays here and Cove will retry.':
+  e?.status===403||e?.status===401?'Session expired or plan access changed. Reopen Fiorino and check your Vercel sign-in.':
+  e?.status===503?'Cloud storage is unavailable. Your encrypted copy stays here and Fiorino will retry.':
   e?.name==='TimeoutError'?'Sync timed out. Changes are saved here and will retry automatically.':
-  e?.status?'Sync service returned '+e.status+'. Your local edits are safe. Cove will retry.':
-  'Cove could not reach your private plan. Reopen the site to refresh your Vercel sign-in. Saved edits will retry.';
+  e?.status?'Sync service returned '+e.status+'. Your local edits are safe. Fiorino will retry.':
+  'Fiorino could not reach your private plan. Reopen the site to refresh your Vercel sign-in. Saved edits will retry.';
  async function readCloud(){
   try{return await read('')}catch(e){throw Error(failure(e))}
  }
@@ -124,7 +124,7 @@
   for(let attempt=0;attempt<4;attempt++){
    await queued;
    if(!active(c)||c.conflict||failedSave||pendingSaves)return false;
-   if(stored()!==activeRaw){c.error='Another tab saved changes. Reopen Cove.';return false}
+   if(stored()!==activeRaw){c.error='Another tab saved changes. Reopen Fiorino.';return false}
    const raw=activeRaw;
    const rev=c.rev;
    if(c.dirty){
@@ -193,7 +193,7 @@
   try{await globalThis.navigator?.storage?.persist?.()}catch{}
  }
  async function forget(){
-  try{await Trusted.forget()}catch{throw Error('Could not remove the saved key. Close other Cove tabs and try again.')}
+  try{await Trusted.forget()}catch{throw Error('Could not remove the saved key. Close other Fiorino tabs and try again.')}
   trusted=false;trustError=false;resetLock();
  }
  function trustChoice(checked=true){
@@ -226,7 +226,7 @@
   try{remote=await read('')}catch{throw Error('Could not reach your saved plan. Check your connection and Vercel sign-in.')}
   if(!remote.rev||!remote.envelope)throw Error('Start sync on the computer with your latest plan first.');
   let obj;
-  try{obj=await Vault.open(remote.envelope,v.password)}catch{throw Error('Enter the Cove password used on the computer that started sync.')}
+  try{obj=await Vault.open(remote.envelope,v.password)}catch{throw Error('Enter the Fiorino password used on the computer that started sync.')}
   if(!validKey(obj.data._syncKey))throw Error('Invalid synced plan.');
   const next=validate(obj.data,true);
   await queued;
@@ -246,8 +246,8 @@
   const exists=!!stored();
   const replace=exists?'<label class="syncChoice"><input name="replace" type="checkbox" required><span>Keep this device’s saved plan as the previous copy and open the synced one. Local edits won’t merge.</span></label>':'';
   const warning=!demo&&!handle?'<p>Switching closes your unsaved session. Save any edits first.</p>':'';
-  modal('Open synced plan',intro('Use your computer’s Cove password once. Your budget and new daily reports will stay in sync.')+warning+
-   field('password','Cove password','','password','autocomplete="current-password" required')+replace+trustChoice()+submit('Open synced plan',btn('close','Cancel')),link);
+  modal('Open synced plan',intro('Use your computer’s Fiorino password once. Your budget and new daily reports will stay in sync.')+warning+
+   field('password','Fiorino password','','password','autocomplete="current-password" required')+replace+trustChoice()+submit('Open synced plan',btn('close','Cancel')),link);
  }
  async function begin(trust){
   if(!hosted()||!handle||current||failedSave||preparing||pendingSaves||Daily.busy())throw Error('Wait for your plan to finish saving, then try again.');
@@ -270,7 +270,7 @@
    if(!ok)return;
    dialog.close();render();
    if(trust)await remember(h);
-   if(await flush())toast('Synced. Open Cove on your other device.');
+   if(await flush())toast('Synced. Open Fiorino on your other device.');
    else if(current)menu();
   }finally{preparing=false}
  }
@@ -278,15 +278,15 @@
  function setup(){
   if(!handle||!hosted())return;
   if(current){menu();return}
-  modal('Sync this plan',intro('Start on the computer with your latest TD reports. Cove saves the encrypted plan in your private cloud storage.')+
-   '<p>On your phone, choose <strong>Open synced plan</strong> and enter the same Cove password once. Keep that password for recovery.</p>'+
+  modal('Sync this plan',intro('Start on the computer with your latest TD reports. Fiorino saves the encrypted plan in your private cloud storage.')+
+   '<p>On your phone, choose <strong>Open synced plan</strong> and enter the same Fiorino password once. Keep that password for recovery.</p>'+
    (trusted?'':trustChoice())+submit('Start sync',btn('cloudJoin','Open existing sync')),v=>begin(!!v.trust));
  }
  function menu(){
   if(!current){setup();return}
   const c=current;
-  const info=c.conflict?'Two devices changed the same part of the plan. Choose the version to use. Cove saves the other version under My plan → Open previous encrypted plan.':
-   c.error|| (c.dirty?'Your changes are saved here. Sync will retry automatically.':Passcode.enabled()?'Changes save automatically. Your passcode unlocks this plan on your other devices.':'Changes save automatically. On your other device, choose Open synced plan and use your Cove password once.');
+  const info=c.conflict?'Two devices changed the same part of the plan. Choose the version to use. Fiorino saves the other version under My plan → Open previous encrypted plan.':
+   c.error|| (c.dirty?'Your changes are saved here. Sync will retry automatically.':Passcode.enabled()?'Changes save automatically. Your passcode unlocks this plan on your other devices.':'Changes save automatically. On your other device, choose Open synced plan and use your Fiorino password once.');
   modal('Device sync',intro(esc(info))+
    (trustError?'<p class="error">This browser could not keep the key. Use a regular browser window with site storage enabled.</p>':'')+
    (c.conflict?'<div class="choices">'+btn('cloudOther','Use synced version','refresh')+btn('cloudMine','Use this device’s version','lock')+btn('export','Export local backup','down')+'</div>':

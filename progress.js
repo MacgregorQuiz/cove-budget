@@ -167,7 +167,7 @@
   const possible=state.goals.filter(g=>!milestones(g).done);
   if(!possible.length)return modal('New savings goal',`<p>${state.goals.length?'All your current targets are funded.':'Create a goal before recording savings.'}</p>${btn('goal','Add goal','plus','primary')}`);
   const options=possible.map(g=>[g.id,g.name+(g.target?' · '+money(g.target-g.saved,true)+' remaining':' · ongoing')]);
-  modal('Log a contribution',`<p>Enter savings you’ve already set aside. Your saved balance and remaining target will update. Cove won’t move money or create an expense.</p>
+  modal('Log a contribution',`<p>Enter savings you’ve already set aside. Your saved balance and remaining target will update. Fiorino won’t move money or create an expense.</p>
    <label>Goal${select('forGoal',options,id||state.progress.pin,'Savings goal')}</label>
    ${field('value','Amount saved (CAD)','','number','min=".01" required')}
    <p>Recorded today, ${dateLabel(today)}. Your first contribution each week earns 20 florins, plus one for every $10.</p>${submit('Log savings')}`,v=>{

@@ -56,7 +56,7 @@
     <p>${offerCount} recurring merchants would benefit. ${m.prefs.promo?'This hypothetical offer is included in the headline.':'This example assumes an uncapped offer for one year. It is excluded from the headline.'} Confirm the rate, duration and cap with the issuer.</p>
     ${btn('rewardsEdit',m.prefs.promo?'Edit '+m.prefs.promo+'% offer':'Model an offer','edit')}</section>
     </div></div>
-    <p class="rvCaption">Cove never changes a payment method. Check the card issuer’s posted rewards and merchant acceptance before switching. ${btn('rewardsHow','See assumptions & sources','','link')}</p>`
+    <p class="rvCaption">Fiorino never changes a payment method. Check the card issuer’s posted rewards and merchant acceptance before switching. ${btn('rewardsHow','See assumptions & sources','','link')}</p>`
  }
  function edit(m){
   const choices=[['skip','Exclude account'],...Object.entries(cards).filter(([id])=>id!=='promo').map(([id,c])=>[id,c.name])];

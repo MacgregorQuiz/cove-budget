@@ -108,7 +108,7 @@
     if (r.status !== 'ready') {
       return `<section class="pd-card">${heading}
         <div class="notice">${statusText(r)}</div>
-        <small>Cove subtracts your buffer and unpaid commitments from the cash you confirm today. No future pay or unused credit is added.</small>
+        <small>Fiorino subtracts your buffer and unpaid commitments from the cash you confirm today. No future pay or unused credit is added.</small>
       </section>`;
     }
     const parts = [[r.reserved,'Payments'],[r.buffer,'Buffer'],[r.available,'Available']];

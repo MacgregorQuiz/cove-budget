@@ -1,4 +1,4 @@
-/* Cove's warm-neutral interface */
+/* Fiorino's warm-neutral interface */
 :root{--paper:#fcfbf9;--edge:#ece6db;--muted:#7a6c5e;--ink:#28211d;--green:#1d2f69;--light:#f4f2ed;--gap:24px;--pad:27px;--sun:#cf993b;--sand:#f4f2ed;--shade:#f8f7f4;font-family:"Inter","Helvetica Neue","Segoe UI",Arial,sans-serif;font-size:15px;background:var(--paper);color:var(--ink)}
 body{letter-spacing:-.014em}
 button,input,select{border-color:#e7dfd2;letter-spacing:-.01em}

@@ -131,7 +131,7 @@
     const targets=Object.fromEntries(expenses.map(c=>[c,Math.round((base[c]||0)*100)/100]));
     const record={date:today,month:m,basis:runs.basis,spend:r.spendBeforeBenefit,pay:r.net,targets};
     modal('Save '+mName(m)+' forecast',`<p>${fmt(record.pay)} income · ${fmt(record.spend)} regular spending based on ${runs.basis==='budget'?'budgets':'recent spending'}.</p>
-      <p>Locks this forecast for comparison after month-end. Cove keeps the latest 36 months.</p>${submit('Save baseline')}`,()=>{
+      <p>Locks this forecast for comparison after month-end. Fiorino keeps the latest 36 months.</p>${submit('Save baseline')}`,()=>{
       const history=[record,...state.flow.history].sort((a,b)=>b.month.localeCompare(a.month)).slice(0,36);
       state.flow=Cashflow.validate({...state.flow,history});
       save('Forecast saved');

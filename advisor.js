@@ -188,7 +188,7 @@
      if(button){button.dataset.act='advisorDevice';button.textContent='Write a review on this device'}
      dialog.close();toast('Browser AI is ready. Select Write a review on this device.')
     }catch{
-     if(form.isConnected){status.textContent='';throw Error('The browser model could not be prepared. Check available disk space and your connection. Ask Cove still works.')}
+     if(form.isConnected){status.textContent='';throw Error('The browser model could not be prepared. Check available disk space and your connection. Ask Fiorino still works.')}
     }finally{dialog.removeEventListener('close',stop);session?.destroy()}
    })
  }
