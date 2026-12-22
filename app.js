@@ -49,8 +49,10 @@ paths.bookmark='M6 3h12v18l-6-4-6 4z';paths.refresh='M20 11a8 8 0 1 0-2 6M20 4v7
 paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2 2 0 1 1 4 0 2 2 0 1 1-4 0';
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
-const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
-paths.Inbox=paths.refresh;const modules={bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
+const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Review','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
+paths.Inbox=paths.refresh;paths.Review='M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2';
+const pageName=n=>({Review:'Needs a look',Deals:'Deal finder'}[n]||n);
+const modules={views:Ledger,bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -110,7 +112,12 @@ function showFailure(message){
 globalThis.addEventListener?.('beforeunload',e=>{
  if(failedSave||pendingSaves){e.preventDefault();e.returnValue=''}
 });
-function toast(s){clearTimeout(timer);$('.toast').hidden=false;$('.toast').textContent=s;timer=setTimeout(()=>$('.toast').hidden=true,4200)}
+function toast(s,action){
+ const el=$('.toast');clearTimeout(timer);el.hidden=true;
+ el.textContent=s;
+ if(action)el.innerHTML=`<span>${esc(s)}</span>${btn(action.act,action.label)}`;
+ el.hidden=false;timer=setTimeout(()=>el.hidden=true,action?9000:4200)
+}
 function modal(title,body,submit,wide=false){
  dialog.className=wide?'wide':'';
  dialog.innerHTML=`<div class="row top"><h2>${esc(title)}</h2>${iconBtn('close','close','Close')}</div><form>${body}<div role="alert" class="error"></div></form>`;
@@ -119,7 +126,7 @@ function modal(title,body,submit,wide=false){
 }
 dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.innerHTML='';batch=null;refreshDay();openPendingUpdates()});
 const submit=(title='Save changes',left='')=>`<div class="actions">${left}<button class="primary" type="submit">${title}</button></div>`;
-function save(msg='Changes saved',background=false){
+function save(msg='Changes saved',background=false,action){
  if(handle){
  const data=DeviceSync.wrap(structuredClone(state)),h=handle;
  pendingSaves++;
@@ -128,12 +135,12 @@ function save(msg='Changes saved',background=false){
   if(h!==handle)throw Error('Plan changed. Save the active plan before continuing.');
   activeRaw=await PlanStore.run(()=>PlanStore.write(env,activeRaw,DeviceSync.writing()));
   DeviceSync.saved();
-  failedSave=false;toast(msg)
+  failedSave=false;toast(msg,action)
  }).catch(err=>showFailure(err.message)).finally(()=>{pendingSaves--});
- }else toast('Session only · Choose Save plan to keep your changes.');
+ }else toast(action?msg+' · Session only':'Session only · Choose Save plan to keep your changes.',action);
  if(!background)dialog.close();if(!dialog.open)render();
 }
-function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';render();window.scrollTo(0,0)}
+function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=false;viewCount=100;page=p;filter='';q='';account='';period='month';selectedMerchant='';category='';Ledger.reset();render();window.scrollTo(0,0);Motion.enter()}
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m)&&t.date<=today);
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
@@ -169,15 +176,16 @@ globalThis.setInterval?.(refreshDay,60000);
 function render(){
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
+ const waiting=Ledger.count();
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
  <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
- <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
- const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
- main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
- ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ <div class="tools">${btn('openSearch','<span>Search</span>','search','searchPill')}${waiting?btn('nav',ic('Review',17)+`<b>${waiting}</b><span class="sr">${waiting===1?'thing needs':'things need'} a look</span>`,'','reviewPill','Review'):''}${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
+ const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
+ main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',pageName(backPage),'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):pageName(page)}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
+ ${!demo&&!handle?`<div class="notice sessionNote">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
+ ${({Inbox:Daily.view,Review:Ledger.review,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
- $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
+ $('footer button').id='saveStatus'; attachChart();Motion.tabs();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
 function coveragePanel(){
  if(demo||!state.transactions.length)return '';
@@ -264,10 +272,10 @@ function table(rows,n=Infinity){
  ${btn('detail',esc(t.category),'','chip',t.category)}<button class="plain value ${t.amount<0?'good':''}" data-act="edit" data-val="${esc(t.id)}">${t.amount<0?'+':''}${money(Math.abs(t.amount),true)} ${ic('right',14)}</button></div>`).join('')}</div>`:empty('No matching transactions.')
 }
 const accountFilter=()=>select('account',[['','All accounts'],...accounts()],account,'Account');
-function filtered(){return state.transactions.filter(t=>(period==='yearReview'?t.date.startsWith(month.slice(0,4))&&Audit.needsReview(t):period==='review'?Audit.needsReview(t):period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&(!q||[t.description,t.sourceLabel,t.category,t.account,t.date].join(' ').toLowerCase().includes(q.toLowerCase())))}
-function result(){let rows=filtered();return `<div class="row strip"><span>${rows.length} transactions</span><strong>${money(sum(rows.filter(t=>t.date<=today&&expenses.includes(t.category))),true)} spent</strong></div>${table(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
+function filtered(){const query=Ledger.parseQuery(q);return state.transactions.filter(t=>(period==='yearReview'?t.date.startsWith(month.slice(0,4))&&Audit.needsReview(t):period==='review'?Audit.needsReview(t):period==='all'||t.date.startsWith(month))&&(!account||account===t.account)&&(!filter||filter===t.category)&&Ledger.matches(t,query))}
+function result(){let rows=filtered();return `${Ledger.strip(rows)}${Ledger.list(rows,viewCount)}${rows.length>viewCount?btn("more","Show more transactions","chev","link"):""}`}
 function transactions(){
- return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search transactions"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div><div id="result">${result()}</div></section>`
+ return `<section><div class="filters"><label class="search">${ic('search')}<input id="query" value="${esc(q)}" aria-label="Search transactions" placeholder="Search a place, >100 or 52.35"></label>${select('period',[['month',mName(month,true)],['all','All dates'],['yearReview',month.slice(0,4)+' · Needs review'],['review','All dates · Needs review']],period,'Dates')}${accountFilter()}${select('filter',[['','All categories'],...cats],filter,'Category')}</div>${Ledger.chips()}<div id="result">${result()}</div></section><div id="bulk" aria-live="polite">${Ledger.bulkBar()}</div>`
 }
 const compare=(cat)=>Drivers.compare(state.transactions.filter(t=>t.date<=today),month,cat,trendOptions());
 function budgets(){
@@ -315,8 +323,8 @@ function incomeForm(){
  for(let k of Object.keys(v))s[k]=+v[k];save()
  })
 }
-function itemForm(kind,id){
- const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||{},header={goal:'goal',event:'pay or benefit change',edit:'transaction'}[kind];
+function itemForm(kind,id,seed){
+ const list=state[{goal:'goals',event:'events',edit:'transactions'}[kind]],old=list.find(t=>t.id===id),o=old||seed||{},header={goal:'goal',event:'pay or benefit change',edit:'transaction'}[kind];
  let body='';
  if(kind==='goal') body=`${field('name','Goal or account name',o.name,'text','required maxlength="70"')}<label>Goal type${select('type',[['travel','Trip'],['investment','Investment account'],['savings','Savings']],o.type,'Goal type')}</label>
  <div class="fields">${num('target','Target amount',o.target??0)}${num('saved','Already saved',o.saved??0)}${num('monthly','Monthly contribution',o.monthly??0)}${field('deadline','Save by',o.deadline,'date','')}</div>
@@ -332,7 +340,7 @@ function itemForm(kind,id){
  <p>Mark card payments as Transfers. Refunds should use the original spending category.</p>`;
  if(kind==='edit'&&(o.sourceLabel||o.postedDate||o.sourceDate))body=`<div class="auditSource"><small>${o.imported?'Imported description':'Source label'}${o.sourceDate?' · Statement ending '+dateLabel(o.sourceDate):''}${o.postedDate?' · Posted '+dateLabel(o.postedDate):''}</small><strong>${esc(o.sourceLabel||o.description)}</strong>${o.priorCategory&&o.category!==o.priorCategory?`<small>Earlier category · ${esc(o.priorCategory)}</small>`:''}</div>`+body;
  if(kind==='edit')body+=Funds.paymentField(o)+'<div id="guardrailAdvice" aria-live="polite"></div>';
- if(kind==='edit'&&old)body=Receipts.forCharge(old)+body+(old.billMatched?'<label class="check"><input type="checkbox" name="unmatch">Clear paid bill match (restore the commitment separately in Planning)</label>':'');
+ if(kind==='edit'&&old)body=Receipts.forCharge(old)+body+`<div class="historyLink">${btn('ledgerMerchant','Your history with '+esc(Ledger.merchant(old))+ic('arrow',15),'','link',Ledger.merchant(old))}</div>`+(old.billMatched?'<label class="check"><input type="checkbox" name="unmatch">Clear paid bill match (restore the commitment separately in Planning)</label>':'');
  modal((old?'Edit ':'Add ')+header,body+submit(old?'Save changes':'Add '+header,old?btn('delete','Delete','','link bad'):''),
  v=>{
  let item={id:o.id||uid(),...v};
@@ -367,7 +375,7 @@ function itemForm(kind,id){
  Guardrails.bind(dialog.querySelector('form'),old);
  }
  if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=amountFields(e.target.value,e.target.value===o.type?o:{});
- if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates points.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
+ if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates points.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='edit')return Ledger.remove(old.id);if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
 }
 function budgetForm(){
  modal('Monthly spending limits',`<p>Use 0 for categories without a budget. Forecasts use base limits. Rollover amounts only affect spending budgets and recalculate when you edit a limit.</p><div class="fields">${expenses.map(k=>num(k,k,state.budgets[k])).join('')}</div>${submit()}`,v=>{expenses.forEach(k=>state.budgets[k]=+v[k]);save()})
@@ -559,12 +567,12 @@ function chooseMonth(){
  modal('Choose month',`${field('month','Month',month,'month','min="1900-01" max="2199-12" required')}${submit('View month',btn('goto','This month','','link',current))}
  <p>Months with transactions</p><div class="choices dates">${months.map(m=>btn('goto',mName(m,true),'','',''+m)).join('')}</div>`,v=>goMonth(v.month))
 }
-function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render()}
+function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render();Motion.enter()}
 function drill(c){
  if(c==='All others'){navigate('Budgets');return}
  if(c&&!expenses.includes(c)){navigate('Transactions');filter=c;render();return}
  if(page!=='Detail')backPage=page;
- metric='spend';wholeMonths=false;page='Detail';category=c;selectedMerchant='';render();window.scrollTo(0,0)
+ metric='spend';wholeMonths=false;page='Detail';category=c;selectedMerchant='';render();window.scrollTo(0,0);Motion.enter()
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
@@ -581,10 +589,13 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('desk')&&!demo)return Desk.act(a,v);
  if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
  if(a==='flow')return showFlow(v);
- for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
+ for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home,ledger:Ledger}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
- case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
+ case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',pageName(n),n,page===n?'active':'',n)).join('')}</div>`);break;
  case 'nav':if(dialog.open)dialog.close();navigate(v);break;
+ case 'openSearch':Command.open();break;
+ case 'quickAdd':itemForm('edit','',JSON.parse(v));break;
+ case 'searchAll':navigate('Transactions');q=v;period='all';render();break;
  case 'advisorJump':document.getElementById('advisor')?.scrollIntoView({behavior:'smooth'});break;
  case 'advisorTab':Advisor.choose(v);break;
  case 'advisorApply':Advisor.target();break;
@@ -661,7 +672,7 @@ main.oninput=e=>{
   const data=insightData(),available=data.categories.filter(c=>optionalCategories.includes(c.category)&&c.spend>0);
   $('#trimPct').textContent=trimRate+'%';$('#trimResult').innerHTML=trimLabels(available,data.partial);return
  }
- if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result()}};
+ if(e.target.id==='query'){q=e.target.value;$('#result').innerHTML=result();Ledger.typed()}};
 render();
 if(setupPlan){
  if(globalThis.history?.replaceState)history.replaceState(null,'',location.pathname+location.search);

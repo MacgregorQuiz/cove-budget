@@ -44,6 +44,16 @@ The separate receiver accepts a test or a structured summary over HTTPS. It sees
 
 The standalone receiver under connector runs as a separate Vercel project. Copy inbox.js from the app root into the receiver root for deployment. Use private Blob storage on the receiver and a shared production-only COVE_INBOX_SERVICE secret in both projects. The hosted app remains behind Vercel Authentication. The browser calls /api/daily on the protected production origin. Never share its deployment credentials or the service secret with a sender.
 
+## Everyday tools
+
+- **Search** (the magnifier, `/` or Ctrl/⌘ K) finds pages, places, categories and purchases. Type a purchase such as `coffee 4.50` to open a filled-in entry. Nothing is added until you save it.
+- **Needs a look** (#review) lists uncategorized purchases, identical charges of $10 or more from the last 90 days, and charges from the last 60 days that are at least 2.5 times and $40 above your usual amount at a place with five or more earlier purchases. Suggestions come from your own rules and past categories. E-transfers never get a suggestion. Nothing changes until you choose. Smaller repeats, such as transit fares, stay under **Check records**.
+- **Transactions** are grouped by day. Select a row’s icon to choose several, then change their category or delete them together. **Undo** appears for a few seconds and restores only entries that have not changed since. Search accepts `>100`, `<20`, `52.35`, `is:review`, `is:refund`, `is:income` and `merchant:"Uber Eats"`. **Save view** keeps a search with your encrypted plan.
+- **Your history** with a place shows 12 months of net spending, how often you go and what you usually spend. Open it from search or from any saved transaction.
+- The budget card divides what is left by the days left in the month. It does not reserve money for bills still to come.
+
+The glass styling is in glass.css and the movement in motion.js. Both follow the device’s reduced motion and reduced transparency settings.
+
 ## Overview and deals
 
 **Overview** shows spending over time, the remaining monthly budget and category limits. On phones, the spending chart comes first. Tap a bar for details or choose **Cash forecast** below the chart. If the selected period has no expenses, a labelled preview shows three months ending in the most recent earlier month with expenses. The selected month's amount stays blank. Use the eye button to restore hidden amounts. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity. On mobile, **Planning** is in the bottom bar and **Deals** is under **More**.

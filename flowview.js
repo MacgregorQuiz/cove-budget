@@ -55,6 +55,8 @@
   function tasks(){
     const items=[],rows=days(),p=state.payday;
     const task=(action,label,detail,val='')=>items.push(btn(action,`<span class="grow"><strong>${esc(label)}</strong><small>${esc(detail)}</small></span>${ic('right',16)}`,'','plain planItem',val));
+    const waiting=Ledger.count();
+    if(waiting)task('nav',waiting===1?'1 thing needs a look':waiting+' things need a look','Mystery purchases, double charges and big changes','Review');
     if(rows.length&&lowest(rows).low<buffer()){
       const low=lowest(rows);
       task('flowDays',cash(buffer()-low.low)+' below buffer on '+dateLabel(low.date),'Review scheduled payments before deposits');
