@@ -13,12 +13,12 @@
 
  // ---- arithmetic, in cents
  // roll: once a debt is gone, its payment moves to the next one.
- function run(debts,{extra=0,order='rate',roll=true}={}){
+ function run(debts,{extra=0,order='rate',roll=true,monthlyExtra}={}){
   const open=debts.map(d=>({...d,left:d.cents,month:d.cents?0:null}));
   const queue=open.slice().sort((a,b)=>order==='size'?a.cents-b.cents||b.apr-a.apr:b.apr-a.apr||a.cents-b.cents);
   const points=[open.reduce((n,d)=>n+d.left,0)];let interest=0,spare=0,m=0;
   while(points.at(-1)>0&&m<LIMIT){
-   m++;let pool=roll?extra:0;
+   m++;let pool=roll?(monthlyExtra?monthlyExtra(m):extra):0;
    for(const d of open){
     if(!d.left){if(roll)pool+=d.pay;continue}
     const charge=Math.round(d.left*d.apr/1200);interest+=charge;d.left+=charge;

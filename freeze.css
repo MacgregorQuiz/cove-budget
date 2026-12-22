@@ -1,0 +1,20 @@
+.freezeSummary,.freezeEntry{display:flex;align-items:center;gap:12px;text-align:left;width:100%;white-space:normal;height:auto;overflow-wrap:anywhere}
+.freezeSummary{margin:0 0 16px;padding:14px 18px;border:1px solid #dac9a7;border-radius:18px;background:linear-gradient(115deg,#fffaf0,#f7eed9);color:#253552}
+.freezeSummary small,.freezeEntry small,.freezeLine small,.freezeGoals small{display:block;margin-top:4px;font-weight:400}
+.freezeSummary .grow,.freezeEntry .grow{min-width:0;flex:1}
+.freeze h3,form:has(#freezeFile) h3{margin:18px 0 7px}
+.freeze .row{flex-wrap:wrap;gap:7px}
+.freezeGoals,.freezeLimits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px;margin:16px 0}
+.freezeGoals{border-radius:16px;padding:18px;background:#1f3155;color:#fff}
+.freezeGoals b,.freezeGoals small{color:#f2e3c3;font-size:13px}
+.freezeGoals strong{display:block;font-size:21px;margin:4px 0;line-height:1.3}
+.freezeLine .row{font-size:14px;margin-bottom:5px}
+.freezeLine small,.freezeMonth small,.freezeEntry small{color:#5d6170}
+.freeze details{margin:14px 0 0}
+.freeze summary{cursor:pointer;font-weight:650}
+.freezeMonth,.freezeEntry{padding:11px 0;border-top:1px solid #e9dfcf;font-size:14px}
+.freezeMonth{display:grid;gap:6px;grid-template-columns:1fr 1fr 1.35fr 1.35fr;align-items:center}
+.freezeEntry .grow{text-align:left}
+.freeze p{margin:10px 0}
+#freezePreview{font-weight:650}
+@media(max-width:720px){.freezeMonth{grid-template-columns:1fr 1fr}.freezeSummary{padding:12px;gap:8px}.freezeSummary .badge{display:none}.freezeSummary strong{font-size:14px}}

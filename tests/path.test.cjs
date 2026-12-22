@@ -94,3 +94,65 @@ test('names from the plan are escaped on the new pages',()=>{
  A.run(`state=blank();state.wealth={accounts:[{id:'v',name:'<img src=x>',kind:'card',apr:20,payment:50,balances:[{date:'2026-05-01',amount:900}]}]};state.habits.waits=[{id:'w',name:'<b>x</b>',amount:5,date:'2026-05-01',until:'2026-05-03',outcome:'',closed:''}]`);
  for(const html of [A.run('Path.view()'),A.run('Path.perspective(50)'),A.run('Habits.view()')])assert.doesNotMatch(html,/<img src=x>|<b>x<\/b>/);
 });
+
+// Temporary limits must never rewrite the recurring plan or count payments as purchases.
+test('freeze settings round-trip, allow zero limits and reject invalid months and amounts',()=>{
+ const a=app();
+ a.run(`const preset={start:'2026-05',end:'2026-08',income:4500,usual:2500,bonus:500,caps:{
+  Housing:1200,Bills:300,Groceries:350,Transport:100,Health:100,Other:50,Dining:0,Social:0,Shopping:0,Travel:0,Education:0}};
+  state.freeze=Freeze.validate(preset)`);
+ assert.deepEqual(a.json('validate(state,true).freeze'),a.json('preset'));
+ assert.equal(a.run('Freeze.validate(undefined)'),null);
+ for(const invalid of ['{start:"2026-09"}','{end:"2027-05"}','{end:"2026-13"}','{income:-1}','{bonus:0.006}','{caps:{}}']){
+  assert.throws(()=>a.run('Freeze.validate({...preset,...'+invalid+'})'));
+ }
+ assert.equal(a.run('state.budgets.Housing'),0);
+});
+test('freeze flags positive purchases once, tracks net refunds and marks incomplete months',()=>{
+ const a=app();
+ a.run(`state.freeze={start:'2026-05',end:'2026-06',income:4000,usual:2100,bonus:0,
+ caps:{...state.budgets,Other:20,Housing:1000}};
+ state.transactions=[
+ ['Shopping','<img src=x>',15],['Shopping','Refund',-15],['Dining','Cafe',8],
+ ['Social','Social',12],['Entertainment','Movie',6],['Bills','Retail interest',45],
+ ['Bills','Annual fee',25],['Transfers','Card payment',100],['Income','Salary',-2000],
+ ['Bills','Student line of credit interest',30]
+ ].map(([category,description,amount],i)=>({id:'n'+i,amount,description,category,date:'2026-05-10'}));
+ state.transactions.push({...state.transactions[0],date:'2026-05-25'},{...state.transactions[0],date:'2026-04-30'});
+ state.inbox.held=[{row:{date:'2026-05-02'}}]`);
+ const [r,future]=a.json('Freeze.read(state.freeze,state.transactions,today,state.inbox.held)');
+ assert.equal(r.net,5100);assert.equal(r.interest,7500);assert.equal(r.spent.Shopping,0);
+ assert.equal(r.breaches.length,4);assert.equal(r.pending,1);assert.equal(future.last,'');
+ assert.match(a.run('Freeze.view()'),/&lt;img src=x&gt;/);
+ assert.match(a.run('Freeze.summary()'),/4 off-plan purchases/);
+ assert.doesNotMatch(a.run('Freeze.view()'),/<img src=x>/);
+ a.run("hidden=true");assert.equal(a.run('Freeze.summary()'),'');
+ assert.doesNotMatch(a.run('Freeze.view()'),/\$/);
+ a.run("hidden=false;current='2026-07';today=current+'-01'");
+ assert.equal(a.run('Freeze.summary()'),'');assert.match(a.run('Freeze.view()'),/Finished/);
+});
+test('target uses a single starting bonus, resumes usual spending and ignores later balance edits',()=>{
+ const a=app();
+ a.run(`const p={start:'2026-05',end:'2026-06',income:3000,usual:2500,bonus:500,caps:{...state.budgets,Housing:2000}};
+ const debt=(kind,id,amount)=>({kind,id,apr:0,payment:100,balances:[{date:'2026-04-20',amount}]});
+ const sampleDebts=[debt('card','c',1600),debt('credit','l',1900)]`);
+ const target=a.json('Freeze.targets(p,sampleDebts)');
+ assert.deepEqual(target,{points:[350000,200000,100000,50000,0],cardEnd:2,end:4,interest:0,usualCardEnd:3,saved:0});
+ const priced=a.json('Freeze.targets(p,sampleDebts.map(d=>({...d,apr:12})))');
+ assert.ok(priced.saved>0);
+ assert.equal(priced.saved,a.json('Freeze.targets({...p,caps:{...p.caps,Shopping:500}},sampleDebts.map(d=>({...d,apr:12}))).interest')-priced.interest);
+ a.run("sampleDebts[0].balances.push({date:'2026-05-12',amount:0})");
+ assert.deepEqual(a.json('Freeze.targets(p,sampleDebts)'),target);
+ assert.equal(a.run("Freeze.targets(p,[{...sampleDebts[0],apr:null}])"),null);
+ assert.equal(a.run("Freeze.targets(p,[debt('card','x',1),{...sampleDebts[0],balances:[sampleDebts[0].balances[1]]}])"),null);
+ assert.equal(a.run('Freeze.targets({...p,usual:2999},sampleDebts)'),null);
+ assert.equal(a.run('Freeze.targets({...p,bonus:4000,usual:2999},sampleDebts).end'),1);
+});
+test('positive category limits trigger even under the total budget',()=>{
+ const a=app();
+ a.run(`state.freeze={start:'2026-05',end:'2026-06',income:4000,usual:2100,bonus:0,
+ caps:{...state.budgets,Housing:1300,Groceries:200}};
+ state.transactions=[{date:today,amount:210,description:'Food',category:'Groceries'}]`);
+ assert.match(a.run('Freeze.summary()'),/Groceries over limit/);
+ assert.match(a.run('Freeze.view()'),/Groceries over limit/);
+});

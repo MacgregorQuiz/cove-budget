@@ -66,6 +66,7 @@ const field=(name,label,v='',type='text',extra='required')=>`<label>${esc(label)
 const num=(name,l,v,extra='min="0" required')=>field(name,l,v,'number',extra);
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
 modules.flow={...Cashflow,act:FlowView.act};
+modules.freeze=Freeze;
 const blank=()=>({...Object.fromEntries(Object.entries(modules).map(([k,v])=>[k,v.blank()])),salary:0,rate:70,bonus:0,bonusMonth:12,bonusRate:55,cash:0,budgets:Object.fromEntries(expenses.map(k=>[k,0])),transactions:[],excluded:[],goals:[],events:[],rules:[]});
 let viewCount=100;
 let state=blank(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
@@ -76,6 +77,7 @@ function reportShortcut(){
  const hash=globalThis.location?.hash||'';
  if(hash==='#receipts'){Receipts.act('receiptsOpen','');return true}
  if(hash==='#checkin'){navigate('Overview');return true}
+ if(hash==='#freeze'){navigate('Habits');return true}
  if(hash==='#purchase'){month=current;navigate('Overview');CheckView.act('ciTry');return true}
  if(hash==='#guardrails'||hash==='#funds'){Planning.open(hash.slice(1));return true}
  if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
@@ -185,6 +187,7 @@ function render(){
  const buttons={Inbox:'',Review:btn('auditOpen','Check records','info'),Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Debt:btn('pathPay','Log a payment','plus','primary'),Habits:'',Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',pageName(backPage),'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):pageName(page)}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice sessionNote">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
+ ${page==='Habits'?Freeze.view():['Budgets','Debt'].includes(page)?Freeze.summary():''}
  ${({Inbox:Daily.view,Review:Ledger.review,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Debt:Path.view,Habits:Habits.view,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();Motion.tabs();Florence.mount();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}

@@ -58,7 +58,7 @@
    checks:()=>checkPanel()
   };
   const order=[s.first,...Object.keys(sections).filter(k=>k!==s.first)];
-  return `<div class="deskPair deskPrimary"><div class="spendColumn">${chart()}</div>${Audit.budget()}</div>
+  return `${month===current?Freeze.summary():''}<div class="deskPair deskPrimary"><div class="spendColumn">${chart()}</div>${Audit.budget()}</div>
     ${!hidden&&month===current?FlowView.tasks()+Guardrails.banner():''}${CheckView.strip()}${hidden?'':
       `<div class="deskSections">${order.filter(k=>!s.hidden.includes(k)).map(k=>sections[k]()).join('')}</div>`}
     <div class="deskCustom">${btn('deskEdit','Customize overview','adjust')}</div>`;
