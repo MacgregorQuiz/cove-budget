@@ -9,6 +9,25 @@ const charge = (date,amount,description='Stream subscription',account='Card',cat
  Object.freeze({date, amount, description, category, account});
 const at = (month,amount,...args) => charge('2034-'+String(month).padStart(2,'0')+'-08',amount,...args);
 const asOf='2034-05-20';
+test('renewals project one interval, clamp dates and distinguish possible overlaps from stale records',()=>{
+ const rows=[
+  charge('2033-12-31',12.99,'Netflix'),charge('2034-01-31',12.99,'Netflix'),
+  charge('2033-12-30',9,'Crave'),charge('2034-01-30',9,'Crave'),
+  charge('2032-04-01',95,'Spotify'),charge('2033-04-01',95,'Spotify'),
+  charge('2033-10-05',8,'Netflix','Old'),charge('2033-11-05',8,'Netflix','Old')
+ ];
+ const {soon,overlaps}=BillWatch.renewals(rows,'2034-02-10');
+ assert.deepEqual(soon.map(x=>[x.name,x.due,x.annual]),[
+   ['Netflix','2034-02-28',155.88],['Crave','2034-02-28',108],['Spotify','2034-04-01',95]
+ ]);
+ assert.deepEqual(overlaps.map(g=>[g.name,g.items.length]),[['Video streaming',2]]);
+ assert.equal(BillWatch.renewals(rows,asOf).soon.length,0);
+});
+test('same service on different accounts needs two comparable series and no reversing credit',()=>{
+ const rows=['A','B'].flatMap(account=>[at(4,11,'Canva',account),at(5,11,'Canva',account)]);
+ assert.equal(BillWatch.renewals(rows,asOf).overlaps[0].items.length,2);
+ assert.equal(BillWatch.renewals([...rows,at(5,-11,'Canva','B')],asOf).overlaps.length,0);
+});
 test('matches individual monthly charges on the same account and keeps the first increase date',()=>{
  const a=at(1,10), b=at(2,10), c=at(3,11.99), d=at(4,11.99);
  const rows=Object.freeze([c,b,a,d,at(4,24,'Stream subscription','Other card'),at(6,64)]);

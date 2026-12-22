@@ -46,7 +46,7 @@ The standalone receiver under connector runs as a separate Vercel project. Copy 
 
 ## Overview and deals
 
-**Overview** shows spending over time, the remaining monthly budget and category limits. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity.
+**Overview** shows spending over time, the remaining monthly budget and category limits. On phones, the spending chart comes first. Tap a bar for details or choose **Cash forecast** below the chart. If the selected period has no expenses, a labelled preview shows three months ending in the most recent earlier month with expenses. The selected month's amount stays blank. Use the eye button to restore hidden amounts. Use the sliders beside Import to choose the first section below the chart and hide sections you rarely use. A partial month stops at the latest recorded activity. On mobile, **Planning** is in the bottom bar and **Deals** is under **More**.
 
 In **1M**, choose **Running total** to see spending from the start of the month through each day, or **Daily net spend** to see each day’s purchases less refunds. Both exclude income, transfers and investments. The headline and comparison stay monthly. Select a bar to see that day’s entries and both totals. Cove remembers the choice in this browser when local storage is available.
 
@@ -64,6 +64,12 @@ Use **Check the math** to compare a qualifying purchase with your planned spend 
 
 ## Spending review and scenarios
 
+**Forecast** (#forecast) uses opening cash on the first of this month. Update that amount in Income each month, excluding money set aside before the month started. Take-home pay comes from your income settings. Overview’s monthly summary uses recorded deposits when available. A positive month-end forecast can still hide a gap between paydays.
+
+- **Try an extra expense** previews one additional purchase, monthly payment or annual bill. Enter only costs outside your selected spending estimate. An annual bill shows a monthly equivalent while the full amount comes out each year in the payment month. The preview resets on reopening the plan or changing calendar months. No transaction or payment is created.
+- **Compare cash** shows month-end lows and closing balances. The 10% scenario raises ordinary spending before credits, leaving the trial amount unchanged. This month uses the greater of projected and recorded spending before gym credits, and the greater of planned and recorded investments. Current-month contributions logged in Progress count once against opening cash. Payday suggestions include only unpaid amounts.
+- **How close was the spending estimate?** replays the recent-spending method for up to six finished months. Each prediction uses the preceding three calendar months with expense records, excluding transfers, investments and income. Missing months are skipped. A zero or negative average falls back to budgets in Forecast and is skipped in the historical check. The average absolute difference measures spending error only. Incomplete imports, changing expenses and missing housing can distort the comparison.
+
 - Open **Where to look first** on Overview to inspect likely financial charges, gym costs, small purchases and repeat bills. Choose a group to see the source entries. These views can overlap. Merchant matching is approximate. Repeat candidates require consecutive months with similar totals. Small purchases are positive charges below $20 before refunds, excluding housing, bills and detected fees.
 - **Income → Import updates** previews new dated changes from a Cove JSON plan or an update file containing only an events array. Open the site with the #updates fragment to see the file picker after unlocking a saved plan. The import skips an existing type in the same month and preserves other settings. Use the timeline to edit or delete an event. Benefits always import as estimates through this option.
 - For a one-time bonus, enter a low amount and optionally a higher amount. Compare the low, midpoint, high and excluded scenarios in Forecast. The midpoint is the initial planning assumption. Your editable take-home percentage is an estimate. Recurring bonuses and fixed one-time bonuses are independent of this selector.
@@ -80,6 +86,34 @@ Open **Progress** (#progress) from the level badge. Every 100 XP adds a level. Y
 Progress uses the same local plan and encrypted backups as the rest of Cove. The overview chart compares recorded spending with observed earlier months. Choose a day to see its charges or a month to zoom in.
 
 ## Planning and reports
+
+### Daily decisions and forecast accuracy
+
+The **Action centre** below the current Overview chart highlights projected buffer breaches, stale cash, held imports, bill matches, overdue payments, price increases and the previous month’s saved forecast. Hidden amounts hide the feed too.
+
+1. In **Planning → Update cash & bills**, confirm today's available balance, cash buffer, next payday and a weekly, fortnightly or four-weekly frequency. Add unpaid bills and statement payments for the coming 90 days. Select **Repeat monthly** where appropriate. A short month uses its final day and the original day returns when possible. Advance or remove paid bills to avoid carrying overdue payments forward.
+2. **Set cash assumptions** uses a fixed net deposit and everyday spending per day, separate from the monthly salary, bonus and trial scenarios. Exclude money already reserved from opening cash. Enter this month’s outstanding savings as one-time commitments. On subsequent month starts Cove reserves goals, investments and annual contributions automatically. Avoid duplicating these or including the same costs in card payments and daily spending.
+3. **View daily balances** shows cash after costs and before deposits, then each day’s closing balance. **When can I afford this?** checks the earliest purchase after cleared deposits that leaves the buffer intact through day 90. Existing gaps, missing balance confirmation or manual pay frequency prevent a date estimate. It cannot account for missing bills or costs beyond the horizon.
+4. **Match bills** suggests recorded expenses by name within seven days of a bill or during the annual fund’s due month. Check the amount and account. Confirming a fully paid bill requires refreshed cash and removes it or advances its monthly date. Annual payments link to the reserve. To correct a bill match, clear it in Transactions and restore the commitment in Planning. Matching never moves money.
+5. **Forecast → Forecast accuracy** saves one baseline for this month or next and keeps the latest 36 months. Save ahead of the month for a full forward comparison. After month-end, check income, spending outside linked annual costs, and the largest category differences against the original limits or averages. Imports can change actuals. Incomplete months may distort the average absolute spending error. Months without expense records are skipped.
+
+Future Overview monthly estimates follow the selected Forecast scenario including trial costs. An annual fund with a linked payment this month keeps its schedule until next month unless the payment is unlinked. If historical split charges have different saved ceilings, the largest ceiling applies once for the cycle.
+
+### Spending guardrails
+
+Open **Planning → Add guardrail** (#guardrails). Choose one or more categories, a shared monthly limit and the percentage that triggers an early warning. Optionally choose a category to pause when you hit the limit. For example, select Dining and Social, enter $400, choose 80% and select Shopping. You’ll see a warning at $320 and a reminder to pause Shopping at $400.
+
+Use **Test a purchase** before buying. The preview and the transaction editor show the effect of an amount on the rule. Overview uses posted or manually entered expenses through today, less refunds, and resets each calendar month in Toronto. A delayed import can delay the alert. Rules leave your budgets unchanged and cannot block a card. Select a rule to edit or remove it.
+
+### Annual sinking funds
+
+Open **Planning → Add fund** (#funds) or review a suggested annual renewal from Subscription watch. Enter the bill amount, due month and balance already set aside at the beginning of this month. A $1,200 bill with $300 already saved and six months remaining needs $150 a month through the due month. After that, Cove plans $100 a month for the next annual cycle. Choose an earlier month if you need the money before the due month’s contribution.
+
+- Forecast and the Overview cash estimate reserve the monthly contribution automatically. The balances assume each planned contribution happened and each bill was paid when due. Edit the opening balance to correct a missed deposit. Exclude earlier reserves from opening cash. Leave the annual cost out of ordinary monthly limits, goals and trial expenses. No money moves.
+- When the payment posts, select it in Transactions and choose its **Annual bill** fund. The full purchase stays in spending reports and guardrails. The cash estimate counts only the excess above the annual amount as ordinary spending. For prior cycles, linking the bill removes the covered amount from recent spending estimates. When setting up a suggested fund, you can exclude the last payment from those averages directly.
+- Payday treats planned reserves as optional suggestions. Only add money still to be set aside before that payday. Removing a fund clears its links and makes the purchases count normally in forecasts again.
+
+**Subscription watch** estimates the next charge within 90 days using the most recent billing date and price. If the next month lacks that day, it uses the last day of that month. A missed date stops the estimate. Possible overlaps include the same merchant across accounts and related storage, music, video or AI subscriptions. Open each match to review the underlying charges. Verify renewal dates and terms with the provider. Annual costs are estimates, and these suggestions never add bills to cash projections or cancel services.
 
 - **Planning** (#planning) calculates an amount per day from cash you confirm today. Include outstanding commitments through payday, including overdue amounts, and choose a buffer. Refresh the balance after spending. The number expires the next day. Subscription watch (#subscriptions) checks recorded monthly and annual charges. Mark reviewed increases or add other merchants to watch. Review the invoice to confirm any change.
 - **Wealth** (#wealth) uses manually recorded asset and debt balances. History uses the last recorded balance for each account on each date. Monthly payment scenarios assume a constant rate and no new charges. They do not initiate payments or modify the cash forecast.

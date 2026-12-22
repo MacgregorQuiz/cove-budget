@@ -79,8 +79,16 @@
   return {points:bars,categories};
  }
  const housingPlan=()=>Math.round((state.budgets.Housing||0)*100);
- const chartData=()=>comparison(series(state.transactions,month,today,zoom).filter(p=>p.key),
-   usePlan?housingPlan():0,zoom===1,dayMode);
+ function chartData(cov=CheckView.cover()){
+  const data=comparison(series(state.transactions,month,today,zoom).filter(p=>p.key),
+    usePlan?housingPlan():0,zoom===1,dayMode);
+  if(!hidden&&cov.previous&&!data.points.some(p=>p.amount!==null)){
+   // Keep the selected month and its empty headline. Never show planned rent
+   // as recorded activity in the fallback.
+   return {...comparison(series(state.transactions,cov.previous,today,3),0,false),previewMonth:cov.previous};
+  }
+  return data;
+ }
  const caption=(key,long=false)=>key.length===7?mName(key,!long):new Date(key+'T12:00').toLocaleString('en-US',{month:'short',day:'numeric'});
  const dot=name=>'<i aria-hidden="true" style="background:'+color[name]+'"></i>';
  const label=(name,planned)=>name==='Housing'&&planned?'Housing · plan':name;
@@ -100,7 +108,7 @@
   return breakdown(shown,p.planned)+extra;
  }
  const axisLabel=new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD',notation:'compact',maximumFractionDigits:2});
- function bars({points,categories}){
+ function bars({points,categories,previewMonth}){
   const totals=points.map(p=>p.parts.reduce((s,v)=>{
    s[v.cents>0?'up':'down']+=Math.abs(v.cents);return s;
   },{up:0,down:0}));
@@ -118,9 +126,12 @@
   }
   function stack(p,positive,total){
    if(!total)return '';
-   const segments=p.parts.filter(s=>(s.cents>0)===positive).map(({name,cents})=>
-    `<i data-slice="${name}" style="height:${100*Math.abs(cents)/total}%;background:${color[name]}"></i>`
-   ).join('');
+   let offset=0;
+   const segments=p.parts.filter(s=>(s.cents>0)===positive).map(({name,cents})=>{
+    const start=offset;
+    offset+=Math.abs(cents);
+    return `<i data-slice="${name}" style="${positive?'bottom':'top'}:${100*start/total}%;height:${100*Math.abs(cents)/total}%;background:${color[name]}"></i>`
+   }).join('');
    return `<span aria-hidden="true" class="stackSide ${positive?'stackUp':'stackDown'}" style="height:${pct(total)}%;bottom:${pct(positive?low:low-total)}%">${segments}</span>`;
   }
   const columns=points.map((p,i)=>{
@@ -142,16 +153,16 @@
    const i=marks===1?0:Math.round(j*(points.length-1)/(marks-1)),key=points[i].key;
    const priorYear=key.slice(0,4)!==month.slice(0,4);
    const showYear=zoom>12||(priorYear&&(zoom!==6||i===0));
-   const title=zoom===1?caption(key):caption(key).slice(0,3)+(showYear?' ’'+key.slice(2,4):'');
+   const title=zoom===1&&!previewMonth?caption(key):caption(key).slice(0,3)+(showYear?' ’'+key.slice(2,4):'');
    return `<small style="left:${index(i)}%">${title}</small>`
   }).join('');
-  const description=zoom!==1?'Monthly spending':dailyNet()?'Daily net spend':'Running total by day';
+  const description=previewMonth||zoom!==1?'Monthly spending':dailyNet()?'Daily net spend':'Running total by day';
   return `<div class="homePlot stackPlot" role="group" aria-label="${description} by category">
    ${ticks.join('')}${columns}
   </div>
   <div class="stackDates" aria-hidden="true">${labels}</div>
   <div class="stackKey" role="group" aria-label="Explore categories">
-   ${categories.map(name=>btn('detail',dot(name)+label(name,zoom!==1&&usePlan&&housingPlan()>0),'','plain',name)).join('')}
+   ${categories.map(name=>btn('detail',dot(name)+label(name,!previewMonth&&zoom!==1&&usePlan&&housingPlan()>0),'','plain',name)).join('')}
   </div>`;
  }
  // Pointer input can inspect even a small category. Keyboard and touch
@@ -183,23 +194,25 @@
   </div>`;
  }
  function stackedChart(){
-  const data=chartData(),points=data.points;
-  const last=points.at(-1),known=points.some(p=>p.amount!==null);
   const cov=CheckView.cover();
+  const data=chartData(cov),{points,previewMonth}=data;
+  const last=previewMonth?{amount:null}:points.at(-1),known=points.some(p=>p.amount!==null);
   const subtitle=month===current?'through day '+cov.day:'full months';
   const diff=last.amount!==null&&last.average!==null?Math.round((last.amount-last.average)*100)/100:null;
   return `<section class="spendingHero">
    <div class="row plotTop"><div class="inline"><h2>${zoom>1?'Recorded spending':'Spending'}</h2>${iconBtn('hide',hidden?'hide':'eye','Toggle chart amounts')}</div>${btn('detail','Explore'+ic('arrow',15),'','link')}</div>
    <div class="homeNumber">${hidden?'••••••':last.amount===null?'—':money(last.amount,true)}</div>
    <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':month>current?'No expenses recorded yet':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0&&!cov.partial?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. ${money(last.average,true)} avg. · ${subtitle}`}</div>
-   ${known&&!hidden?`<div class="stackDesc">${chartControls()}${iconBtn('homeExplain','info','How the chart works')}</div>${bars(data)}`:`<div class="homeBlank">${hidden?'Chart hidden':btn('import','Import a statement to begin','upload')}</div>`}
-   <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${zoom===n}">${l}</button>`).join('')}</div>${!hidden&&month===current&&cov.previous?btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous):''}</div>
+   ${known&&!hidden?`<div class="stackDesc">${previewMonth?`<span>Recorded history · 3 months to ${mName(previewMonth,true)}</span>`:chartControls()}${iconBtn('homeExplain','info','How the chart works')}</div>${bars(data)}`:`<div class="homeBlank">${hidden?'Chart hidden '+btn('hide','Show amounts','eye'):btn('import','Import a statement to begin','upload')}</div>`}
+   <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${!previewMonth&&zoom===n}">${l}</button>`).join('')}</div>${!hidden&&(month===current||previewMonth)&&cov.previous?btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous):''}</div>
+   ${hidden?'':`<div class="chartLinks">${link('Cash forecast','Forecast')}${btn('nav','Plan spending','Planning','link','Planning')}</div>`}
   </section>`
  }
  function monthCard(t){
   const balance=t.available;
   const noPay=month<current&&t.planned;
-  const values=[[t.planned?'Planned income':'Recorded income',t.income,'Income'],['Expenses',t.spend,'Budgets'],[month<current?'Invested':'Goals & investments',t.saved,'Goals']];
+  const values=[[t.planned?'Planned income':'Recorded income',t.income,'Income'],[month>current?'Forecast spending':t.regular===t.spend?'Expenses':'Expenses outside funds',t.regular,month>current?'Forecast':'Budgets'],[month<current?'Invested':'Goals & investments',t.saved,'Goals']];
+  if(t.funds)values.push(['Annual funds',t.funds,'Planning']);
   return `<section class="monthSheet"><div class="row"><h2>${mName(month)}</h2>${iconBtn('math','info','How this is calculated')}</div>
    <div class="monthSum"><small>${noPay?'Recorded spending':balance<0?'Estimated shortfall':'Estimated income left after goals'}</small><strong>${hidden?'••••':money(noPay?t.spend:Math.abs(balance),true)}</strong></div>
    ${values.map(([l,v,k])=>btn('nav',`<span class="grow">${l}</span><b>${hidden?'••••':noPay&&k==='Income'?'—':money(v,true)}</b>${ic('right',13)}`,'','plain monthValue',k)).join('')}

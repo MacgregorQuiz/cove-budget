@@ -104,6 +104,48 @@
   }
 
   const detect = (transactions, asOfDate, settings) => series(transactions, asOfDate, settings).alerts;
+  const families = [
+    ['Cloud storage', /\b(?:icloud|dropbox|google one)\b/],
+    ['Video streaming', /\b(?:netflix|disney plus|disneyplus|prime video|crave|apple tv)\b/],
+    ['Music streaming', /\b(?:spotify|apple music|youtube music)\b/],
+    ['AI tools', /\b(?:chatgpt|openai|claude ai|anthropic)\b|^claude$/]
+  ];
+  // Only extrapolate one interval. A missed renewal may indicate cancellation.
+  function upcoming(tracked, date) {
+    const groups = new Map(), items = [];
+    for (const item of tracked) {
+      if (!item.cadence) continue;
+      const [year,month,day] = item.recent.date.split('-').map(Number);
+      const next = month-1+(item.cadence==='annual'?12:1);
+      const last = new Date(Date.UTC(year,next+1,0)).getUTCDate();
+      const due = new Date(Date.UTC(year,next,Math.min(day,last))).toISOString().slice(0,10);
+      if (due < date) continue;
+      const key = textKey(item.name);
+      const family = families.find(([,pattern])=>pattern.test(key))?.[0];
+      const group = family || key;
+      const entry = { ...item, due, annual: cents(item.recent)*(item.cadence==='annual'?1:12)/100 };
+      if (!groups.has(group)) groups.set(group,{ name:family||item.name, items:[] });
+      groups.get(group).items.push(entry);
+      items.push(entry);
+    }
+    const overlaps = [...groups.values()].filter(g=>g.items.length>1);
+    const soon = items.filter(x=>Date.parse(x.due)-Date.parse(date)<=90*86400000)
+      .sort((a,b)=>a.due.localeCompare(b.due));
+    return { soon, overlaps, annual:items.filter(x=>x.cadence==='annual').sort((a,b)=>a.due.localeCompare(b.due)) };
+  }
+  function renewalView(tracked) {
+    const {soon,overlaps}=upcoming(tracked,today);
+    if (!soon.length&&!overlaps.length) return '';
+    const itemLink=x=>btn('billwatchItem',`<span class="grow"><strong>${esc(x.name)}</strong>
+      <small>${esc(x.account)} · ${x.cadence} · expected ${dateLabel(x.due)}</small></span>
+      <span class="bwAmount"><b>${money(x.recent.amount,true)}</b><small>${money(x.annual,true)}/yr</small></span>${ic('right',16)}`,'','plain bwRow',x.id);
+    return `${overlaps.map(g=>`<details open><summary>Possible overlap · ${esc(g.name)}</summary>
+      <p>Check whether you still need each plan. Similar charges can cover different services or household members.</p>
+      ${g.items.map(itemLink).join('')}</details>`).join('')}
+      ${soon.length?`<details ${overlaps.length?'':'open'}><summary>Next renewals within 90 days (${soon.length})</summary>
+      ${soon.map(itemLink).join('')}</details>`:''}
+      <p>Dates and yearly costs assume the last charge repeats on schedule. Only the next payment per plan is listed. Confirm dates and cancellation terms with the provider. These estimates don’t add costs to Forecast.</p>`;
+  }
   const scan = includeChoices => series(state.transactions, today, state.billwatch, includeChoices);
   function summary() {
     const alerts = scan().alerts;
@@ -125,6 +167,7 @@
     <div class="row"><h2>Subscription watch</h2>${btn('billwatchAdd','Watch a merchant','plus','link')}</div>
     <p>${alerts.length?'Check the price changes below against your renewals.':'No unreviewed increases detected in your recorded charges.'} Cove checks new imports and edits automatically.</p>
     ${raised.map(billRow).join('')}
+    ${renewalView(tracked)}
     ${rest.length?`<details><summary>Tracked bills and reviewed changes (${rest.length})</summary>${rest.map(billRow).join('')}</details>`:''}
     <details><summary>How matching works</summary><p>Cove checks familiar subscription names and merchants you choose. It compares a single monthly or annual charge on the same account within four days of the usual billing date. A rise must be at least $0.50 and 2%. Multiple charges, credits or gaps can block a match. Taxes, exchange rates and plan changes can also raise a bill.</p><p>Records end at your last import or edit. Check the date before assuming a subscription is active. Open a reviewed bill to restore an alert.</p></details>
     </section>`;
@@ -170,5 +213,6 @@
     }
     showItem(item);
   }
-  globalThis.BillWatch = { blank, validate, detect, view, summary, act };
+  const renewals = (transactions, date, settings) => upcoming(series(transactions,date,settings).tracked,date);
+  globalThis.BillWatch = { blank, validate, detect, renewals, view, summary, act };
 })();

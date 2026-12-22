@@ -41,3 +41,18 @@ dialog .amount{font-size:25px}
 @media(max-width:560px){.checkTile{padding:13px 10px;gap:9px}.checkTile .badge{width:31px;height:31px}.checkTile strong,.checkTile b{font-size:13px}.checkTile small{font-size:12px}.checkTile .row{flex-wrap:wrap;gap:4px}.planning b{font-size:13px}.limitTip{font-size:12px}}
 
 .focusTip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.focusTip button{flex-shrink:0}
+.cashSummary{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:20px;padding-top:16px;border-top:1px solid var(--edge)}
+.cashSummary b{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}
+.chart .chartsum{flex-wrap:wrap}
+.chart .chartsum .amount{overflow-wrap:anywhere}
+.trialStart{margin-top:16px}
+.trialActions{margin-top:8px;gap:22px;flex-wrap:wrap}
+.trialActions .link{min-height:32px}
+@media(max-width:700px){
+ .cashCompare,.cashCompare tbody,.cashCompare tr{display:block;white-space:normal}
+ .cashCompare thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .cashCompare tr{padding:12px 0;border-bottom:1px solid var(--edge)}
+ .cashCompare td{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border:0;overflow-wrap:anywhere}
+ .cashCompare td:first-child{font-weight:600}
+ .cashCompare td[data-label]:before{content:attr(data-label);font-size:13px;color:var(--muted);text-align:left}
+}

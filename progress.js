@@ -117,14 +117,14 @@
   ${sorted.slice(0,compact?3:undefined).map(({g,a})=>{
    const m=milestones(g),pin=g.id===s.pin,type={travel:'Travel',investment:'Forecast',savings:'savings'}[g.type];
    const left=g.deadline?(+g.deadline.slice(0,4)-Number(current.slice(0,4)))*12+Number(g.deadline.slice(5,7))-Number(current.slice(5))+1:Infinity;
-   const gap=left<=0?g.target-g.saved:g.monthly&&g.target?g.target-g.saved-left*g.monthly:0;
+   const gap=left<=0?g.target-g.saved:g.monthly&&g.target&&g.deadline?g.target-g.saved-a-(left-1)*g.monthly:0;
    return `<div class="goalCard g-${g.type}">
     <div class="goalLine"><span class="goalPic">${ic(type,23)}</span>
     ${btn('goal',`<span class="row"><strong>${esc(g.name)} ${pin?ic('pin',13):''}</strong><b>${g.target?m.percent+'%':'Ongoing'}</b></span>
       ${g.target?`<span class="goalRail"><i style="width:${m.percent}%"></i></span>`:''}
-      <span class="row"><small>${money(g.saved,true)}${g.target?' of '+money(g.target,!!(g.target%1)):' saved'}</small><small>${g.deadline?mName(g.deadline.slice(0,7),true):money(a)+'/mo'}</small></span>`,'','plain goalInfo',g.id)}
+      <span class="row"><small>${money(g.saved,true)}${g.target?' of '+money(g.target,!!(g.target%1)):' saved'}</small><small>${g.deadline?mName(g.deadline.slice(0,7),true):money(g.monthly,true)+'/mo'}</small></span>`,'','plain goalInfo',g.id)}
     ${m.done?`<span class="goalDone" title="Funded">${ic('tick',18)}</span>`:iconBtn('progressLog','plus','Log savings for '+g.name,g.id)}</div>
-    ${compact?'':`<div class="goalNotes"><span>${m.done?'Fully funded':m.next?money(m.gap,true)+' to reach '+m.next+'%':'Ongoing investment'} · ${money(a,true)} planned this month${gap>.005?' · '+money(gap,true)+' short at deadline':''}</span>
+    ${compact?'':`<div class="goalNotes"><span>${m.done?'Fully funded':m.next?money(m.gap,true)+' to reach '+m.next+'%':'Ongoing investment'} · ${money(a,true)} left to contribute this month${gap>.005?' · '+money(gap,true)+' short at deadline':''}</span>
       <div class="inline">${btn('progressPin',pin?'Unpin':'Pin','pin','link',g.id)}${btn('goal','Edit','edit','link',g.id)}</div></div>`}
     </div>`
   }).join('')||`<div class="goalIntro"><p>Set a goal for an upcoming trip, an investment or a cash reserve. Start with what you’ve already saved.</p>${btn('goal','Add your first goal','plus','primary')}</div>`}</section>`

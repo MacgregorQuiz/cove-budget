@@ -178,7 +178,8 @@ button.billNotice:hover{background:#fffdfa}
 @media(max-width:850px){
  :root{--gap:16px}
  .deskPair{grid-template-columns:minmax(0,1fr)}
- .deskPrimary .deskBudget{grid-row:1;display:grid;grid-template-columns:1fr 1.1fr}
+ .deskPrimary .deskBudget{display:grid;grid-template-columns:1fr 1.1fr}
+ .deskPair .spendingHero{height:auto}
  .deskArt{justify-content:center;padding:22px;background-size:auto 100%;background-position:66% center}
  .deskArt .bar{margin-top:32px}
  .deskHead h1{font-size:33px}
@@ -191,7 +192,9 @@ button.billNotice:hover{background:#fffdfa}
 @media(max-width:680px){
  header .head{padding:0;gap:6px}
  header nav{padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
- header nav .dest1,header nav .dest3{display:none}
+ header nav .dest1,header nav .dest3,header nav button.dest5{display:none}
+ header nav .mobilePlanning.active+.destMore.active{background:transparent;font-weight:500;color:#66645e}
+ header nav .destMore.mobileMore{background:#e8f1eb;color:var(--cove)}
  header nav button,header nav button:nth-child(n+5){font-size:11.5px;padding:0;min-width:0}
  header nav .moreWord{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
  .deskHead{align-items:center;margin:18px 0 9px}
@@ -247,19 +250,19 @@ button.billNotice:hover{background:#fffdfa}
 .stackDesc{gap:6px 12px;flex-wrap:wrap;margin-top:15px;font-size:12px;color:var(--muted)}
 .stackDesc>span:first-child{font-weight:600;color:var(--ink);margin-right:auto}
 .stackDesc .icon{height:23px;width:23px}
-.stackPlot.homePlot{min-height:206px;margin:18px 14px 0 53px;z-index:1;container-type:inline-size}
+.stackPlot.homePlot{height:206px;flex:1 0 206px;margin:18px 14px 0 53px;z-index:1;container-type:inline-size}
 .stackGrid{position:absolute;left:0;right:0;border-top:1px solid #ecece6;pointer-events:none}
 .stackGrid.stackZero{border-color:#c9cbc5}
 .stackGrid small{position:absolute;top:0;right:calc(100% + 9px);transform:translateY(-50%);font-size:11px;color:#746f66;letter-spacing:-.02em;white-space:nowrap}
 .stackDates{position:relative;margin:10px 14px 0 53px;height:15px}
 .stackDates small{position:absolute;transform:translateX(-50%);font-size:11.5px;white-space:nowrap;color:var(--muted)}
-.stackHit.plain{position:absolute;top:0;height:100%;border:0;padding:0;min-width:0;border-radius:4px;display:block;cursor:pointer}
+.stackHit.plain{position:absolute;top:0;bottom:0;height:auto;-webkit-appearance:none;appearance:none;border:0;padding:0;min-width:0;border-radius:4px;display:block;cursor:pointer}
 .stackHit.plain:hover,.stackHit.plain:focus-visible{background:rgba(35,77,61,.045)}
 .stackHit:focus-visible{outline-offset:1px}
-.stackSide{position:absolute;left:50%;width:76%;max-width:74px;transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden}
-.stackUp{border-radius:4px 4px 0 0;flex-direction:column-reverse}
+.stackSide{position:absolute;left:50%;width:76%;max-width:74px;transform:translateX(-50%);overflow:hidden}
+.stackUp{border-radius:4px 4px 0 0}
 .stackDown{border-radius:0 0 4px 4px}
-.stackSide i{flex:none;width:100%}
+.stackSide i{display:block;position:absolute;left:0;width:100%}
 .stackSide i:hover{filter:brightness(1.08);box-shadow:inset 0 0 0 1px #ffffffb5}
 .stackGap{position:absolute;left:50%;transform:translate(-50%,50%);width:52%;max-width:16px;height:3px;border-radius:2px;background:#c2c2b9}
 .housingChoice{gap:9px;color:#4d5a55;font-weight:550}
@@ -328,18 +331,30 @@ button.billNotice:hover{background:#fffdfa}
 .stackRow svg{color:#73837e}
 .monthPreview .primary{width:100%;border-radius:24px}
 .spendColumn{container-type:inline-size}
+.chartLinks{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center;margin-top:12px}
+.chartLinks .link{min-height:32px;font-size:13px}
+.curves{min-width:0}
+.curves svg{display:block}
+@media(min-width:681px){header nav button.mobilePlanning{display:none}}
 @container (max-width:485px){
  .stackDesc{gap:6px}
  .housingChoice{order:3;flex-basis:100%;justify-content:space-between}
  .housingChoice button{min-height:30px;padding:5px 9px}
- .stackPlot.homePlot{min-height:178px}
+ .stackPlot.homePlot{height:178px;flex-basis:178px}
 }
 @media(max-width:620px){
- .stackPlot.homePlot{min-height:174px;margin-left:42px;margin-right:12px}
+ .stackPlot.homePlot{height:174px;flex-basis:174px;margin-left:42px;margin-right:12px}
  .stackDates{margin-left:42px;margin-right:12px}
  .stackGrid small,.stackDates small{font-size:10px}
  .stackGrid small{right:calc(100% + 6px)}
  .stackDesc{gap:3px 7px;margin-top:11px;font-size:11.5px}
  .stackKey{column-gap:12px;margin:10px 0}
  .stackKey .plain{font-size:11.5px;min-height:26px}
+}
+@media(max-width:420px){
+ .xticks small:nth-child(2):nth-last-child(5),.xticks small:nth-child(5):nth-last-child(2){display:none}
+ .stackDates small:nth-child(2):nth-last-child(5),.stackDates small:nth-child(5):nth-last-child(2){display:none}
+ .homeRanges .rangeCaps{display:flex;width:100%;justify-content:space-between}
+ .homeRanges .rangeCaps button{padding-inline:5px;flex:auto}
+ .deskHead{flex-wrap:wrap}
 }

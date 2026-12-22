@@ -74,6 +74,12 @@ test('invalid dates, fractions of cents and malformed entries fail validation',(
   assert.throws(()=>Payday.calculate(input,'not a date'));
 });
 
+test('only outstanding contributions are suggested after logging this month',()=>{
+  const plan={transactions:[],goals:[{id:'g',name:'Trip',target:100,saved:35,monthly:50}],
+    progress:{entries:[{goal:'g',amount:35,date:day}]}};
+  assert.equal(Payday.suggestions(plan,day)[0].amount,15);
+});
+
 test('suggestions are opt-in without counting imported purchases or forecast contributions twice',()=>{
   const plan={
     payday:input,

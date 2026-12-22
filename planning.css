@@ -1,0 +1,41 @@
+.planGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.planBlock{display:flex;flex-direction:column;scroll-margin-top:20px;min-width:0}
+.planBlock>.row,.planLinks{flex-wrap:wrap;gap:6px 15px}
+.planBlock .link,.planLinks .link{min-height:36px;white-space:normal;text-align:left}
+.planLinks{display:flex;align-items:center;margin-top:auto;padding-top:10px}
+.planBlock p{margin:10px 0}
+.flowBlock{margin:var(--gap) 0;overflow-wrap:anywhere}
+.flowBlock summary{cursor:pointer;padding:12px 0;font-weight:550}
+.flowStats,.flowDay{display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-size:13px}
+.flowStats{padding:16px;background:#eef6f2;color:#245e50;border-radius:14px;margin-top:14px;flex-wrap:wrap}
+.flowStats strong{display:block;font-size:clamp(18px,4vw,24px);letter-spacing:-.04em;margin:4px 0}
+.flowDay{border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.flowDay>span:last-child{text-align:right;flex-shrink:0;max-width:54%}
+.flowDay small{display:block;margin-top:4px}
+.flowBlock .planLinks{margin-top:0}
+.planItem.plain,.planExample,.ruleBanner{display:flex;align-items:center;gap:12px;width:100%;white-space:normal;text-align:left;line-height:1.4;overflow-wrap:anywhere}
+.planItem.plain{border-top:1px solid var(--edge);padding:16px 0;border-radius:0}
+.planItem .bar{height:5px;margin:10px 0}
+.planItem .grow>span{font-size:13px;font-weight:500}
+.planItem small,.planExample small,.ruleBanner small{font-weight:400;margin-top:3px}
+.planCost{text-align:right;max-width:36%}
+.planExample,.ruleBanner{background:#f2f7f4;border:1px solid #dceae3;border-radius:14px;padding:15px;color:#164e3f;margin-top:8px}
+.planExample:hover{background:#e8f3ee}
+.ruleBanner,.ruleNote.isWarm{background:#fff5e7;border-color:#f5dcc0;color:#894821}
+.ruleBanner{margin-top:var(--gap)}
+.ruleBanner small{color:inherit}
+.ruleChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;padding:0;margin:0;gap:5px}
+.ruleChoices legend{padding:0 0 8px;font-weight:550;font-size:14px}
+.ruleChoices label.check{margin:0;min-height:38px;padding:4px;gap:7px;font-size:13px}
+.ruleChoices input{flex:none;accent-color:var(--cove)}
+.ruleNote,.fundTotal{display:grid;gap:4px;padding:14px 16px;border-radius:13px;background:#eaf4ee;color:#174c40;margin:12px 0;font-size:14px}
+.fundTotal strong{font-size:26px;letter-spacing:-.03em;overflow-wrap:anywhere}
+@media(max-width:850px){.planGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){
+ .fundFields{grid-template-columns:minmax(0,1fr)}
+ .ruleChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ruleChoices label.check{min-height:41px}
+ .planBlock>.row{gap:3px 8px}
+ .planBlock h2{font-size:17px}
+ .planItem.plain{gap:8px}
+}

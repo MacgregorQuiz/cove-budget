@@ -51,7 +51,7 @@
           ${x.limit!==null?bar(width,flag?'#af633b':'#618477'):''}</span>
           <span class="ciValue ${flag?'ciWarn':''}"><b>${label(x)}</b><small>${usage(x)}</small></span>${ic('right',15)}`,'','plain',x.name)
       }).join('')||empty('Set a monthly limit to start tracking a category.')}</div>
-      <div class="actions">${link('Review budgets','Budgets')}${month===current?btn('ciTry','Test a purchase','plus','primary'):''}</div>`);
+      <div class="actions">${btn('guardrailsOpen','Spending guardrails','Budgets','link')}${link('Review budgets','Budgets')}${month===current?btn('ciTry','Test a purchase','plus','primary'):''}</div>`);
   }
   function smallView(under=20) {
     const r=Checkin.little(state.transactions,month,today,under), c=cover();
@@ -101,7 +101,7 @@
         ${line(mName(month),'Now · '+show(b.left),r.month)}
         ${r.cash===null?'':`<div><span>Cash until ${dateLabel(payday.next)}<small>Now · ${cash(r.cash)}</small></span><b class="${r.remaining<0?'ciWarn':''}">${cash(r.remaining)}</b></div>
           ${r.daily===null?'':`<small>${format(r.daily)} per day for ${payday.days} ${short('day',payday.days)} before payday.</small>`}`}
-      </div>`;
+      </div>${Guardrails.advice(cat.value,Number(price.value))}${FlowView.purchase(Number(price.value))}`;
     };
     price.oninput=cat.onchange=update;
     update();

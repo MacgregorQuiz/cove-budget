@@ -52,7 +52,7 @@
   };
   const order=[s.first,...Object.keys(sections).filter(k=>k!==s.first)];
   return `<div class="deskPair deskPrimary"><div class="spendColumn">${chart()}</div>${Audit.budget()}</div>
-    ${CheckView.strip()}${hidden?`<div class="deskPrivate">${btn('hide','Show amounts','eye')}</div>`:
+    ${!hidden&&month===current?FlowView.tasks()+Guardrails.banner():''}${CheckView.strip()}${hidden?'':
       `<div class="deskSections">${order.filter(k=>!s.hidden.includes(k)).map(k=>sections[k]()).join('')}</div>`}
     <div class="deskCustom">${btn('deskEdit','Customize overview','adjust')}</div>`;
  }

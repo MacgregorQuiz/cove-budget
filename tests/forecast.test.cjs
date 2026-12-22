@@ -3,6 +3,98 @@ const assert = require('node:assert/strict');
 require('../forecast.js');
 const { project, monthAdd, history } = globalThis.Forecast;
 
+test('annual fund schedules catch up, include the due month and repeat in exact cents',()=>{
+ const fund={id:'f',amount:1000.01,saved:400,start:'2031-11',due:'2032-01'};
+ const state={cash:10000,funds:[fund]};
+ const before=structuredClone(state);
+ const rows=project(state,'2031-10',28);
+ assert.deepEqual(rows.slice(0,4).map(r=>r.funds),[0,200,200.01,200]);
+ assert.equal(rows[3].cash,9399.99);
+ assert.equal(rows[15].cash,8399.98);
+ assert.equal(rows[27].cash,7399.97);
+ assert.equal(Forecast.fundMonth(fund,'2032-02').opening,0);
+ assert.equal(Forecast.fundMonth(fund,'2033-01').balance,1000.01);
+ assert.equal(Forecast.fundMonth({...fund,saved:1000.01},'2031-12').reserve,0);
+ assert.equal(Forecast.fundMonth({...fund,due:'2031-11'},'2031-11').reserve,600.01);
+ assert.deepEqual(project(state,'2032-12',3).map(r=>r.funds),rows.slice(14,17).map(r=>r.funds));
+ assert.deepEqual(state,before);
+});
+
+test('annual payments only offset the selected fund once per renewal',()=>{
+ const state={funds:[{id:'a',amount:100,due:'2032-01'}]};
+ const rows=[['2032-01',70],['2032-01',50],['2032-02',50],['2033-01',120],['2033-01',-10]]
+  .map(([m,amount])=>({date:m+'-03',category:'Bills',fundId:'a',amount}));
+ assert.deepEqual(Forecast.regularExpenses(state,rows).map(r=>r.amount),[0,20,50,20,-10]);
+});
+
+test('five-year cash reconciles to independently calculated cents across year boundaries',()=>{
+  const state={salary:48000,rate:75,bonus:1000,bonusMonth:2,bonusRate:60,cash:1000,
+    budgets:{Housing:1800,Bills:600},goals:[{target:600,deadline:'2031-02-21'}]};
+  const rows=project(state,'2030-12',60,{trial:{amount:1800.01,month:'2030-12',cadence:'annual'}});
+  // $600 monthly surplus, $200 for the first three months, five February bonuses and five December bills.
+  for(let i=0;i<60;i++){
+    const expected=100000+60000*(i+1)-20000*Math.min(3,i+1)
+      +60000*Math.floor((i+10)/12)-180001*(1+Math.floor(i/12));
+    assert.equal(Math.round(rows[i].cash*100),expected,rows[i].month);
+  }
+  assert.equal(rows.at(-1).cash,30399.95);
+});
+
+test('unusable history falls back to budgets and credits never manufacture cash',()=>{
+  const state={budgets:{Dining:40},transactions:[{date:'2030-12-01',category:'Shopping',amount:-100}]};
+  const run=()=>project(state,'2031-01',12,{spending:'history'});
+  assert.equal(run().at(-1).cash,-480);
+  state.transactions.push({date:'2030-12-02',category:'Health',amount:110});
+  state.events=[{type:'benefit',month:'2031-01',amount:100,monthly:50,confirmed:true}];
+  assert.equal(run()[0].benefit,10);
+  assert.equal(run()[0].spend,0);
+  assert.equal(run()[11].cash,-20);
+});
+
+test('take-home rounds decimal percentage ties to the nearest cent',()=>{
+  const state={salary:410,rate:50.05,bonus:410,bonusMonth:1,bonusRate:50.05};
+  const run=project(state,'2031-01',12);
+  assert.equal(run[0].bonus,205.21);
+  assert.equal(run.at(-1).cash,410.42);
+});
+
+test('include logged savings once, reserve only outstanding amounts and keep later targets intact',()=>{
+  const state={cash:1000,budgets:{Dining:600},goals:[
+    {id:'trip',target:300,saved:60,deadline:'2031-03-01'},
+    {id:'fund',type:'investment',target:0,monthly:75,saved:150},
+    {id:'done',target:100,saved:100,deadline:'2031-01-01'}
+  ],progress:{entries:[['trip',60],['fund',90],['done',100]].map(([goal,amount])=>({goal,amount,date:'2031-01-04'}))}};
+  state.progress.entries.push({goal:'fund',date:'2030-12-01',amount:60});
+  const run=project(state,'2031-01',3);
+  assert.deepEqual(run[0].contributions.map(c=>c.amount),[40,0,0]);
+  assert.deepEqual(run.map(r=>r.goals),[200,100,100]);
+  assert.deepEqual(run.map(r=>r.investment),[90,75,75]);
+  assert.equal(run[0].cash,110);
+});
+
+test('a trial expense hits cash in the due month and repeats on schedule only',()=>{
+  const state={cash:2000,budgets:{Bills:10}};
+  const trial={month:'2031-01',amount:120.01,cadence:'annual'};
+  const run=cadence=>project(state,'2030-12',14,{trial:{...trial,cadence}});
+  assert.deepEqual(run('annual').filter(r=>r.spend>10).map(r=>r.month),['2031-01','2032-01']);
+  assert.equal(run('annual').at(-1).cash,1619.98);
+  assert.equal(run('once').at(-1).cash,1739.99);
+  assert.equal(run('monthly').at(-1).cash,299.87);
+  assert.equal(project(state,'2030-12',14).at(-1).cash,1860);
+});
+
+test('backtest predicts only from earlier months, skips gaps and measures absolute error',()=>{
+  const state={transactions:[['10',100],['11',300],['12',120]].map(([m,amount])=>({date:'2030-'+m+'-01',amount,category:'Other'}))};
+  state.transactions.push({date:'2031-01-01',amount:9000},{date:'2030-09-01',amount:10,category:'Transfers'});
+  const check=Forecast.backtest(state,'2031-01');
+  assert.deepEqual(check.rows,[
+    {month:'2030-11',estimate:100,actual:300},
+    {month:'2030-12',estimate:200,actual:120}
+  ]);
+  assert.equal(check.error,140);
+  assert.equal(Forecast.backtest(state,'2030-11').error,null);
+});
+
 test('calendar boundaries do not depend on day or timezone', () => {
   assert.equal(monthAdd('2025-12', 1), '2026-01');
   assert.equal(monthAdd('2025-01', -14), '2023-11');

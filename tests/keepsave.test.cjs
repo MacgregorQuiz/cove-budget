@@ -157,6 +157,69 @@ test('a daily delivery is acknowledged only after the encrypted save succeeds an
   assert.equal(reopened.run('state.transactions[1].account'),'Card A');
 });
 
+test('guardrails, annual funds and linked payments survive encrypted reopen and can be removed',async()=>{
+  const encrypted=JSON.stringify(await Vault.seal(await Vault.create(password),plan('Cafe')));
+  const store=new Map([['cove-budget-v1',encrypted]]);
+  const tab=launch(store,'#guardrails');
+  await tab.submit({password});
+  assert.match(tab.main.innerHTML,/Spending guardrails/);
+  await tab.click('guardrailsExample');
+  await tab.submit({useDining:'on',useSocial:'on',limit:'400',warn:'80',pause:'Shopping'});
+  await tab.click('fundsEdit');
+  await tab.submit({name:'Example premium',amount:'1200',saved:'1100',due:tab.run('current')});
+  const id=tab.run('state.funds[0].id');
+  await tab.click('add');
+  await tab.submit({description:'Example payment',account:'Test',date:tab.run('today'),amount:'1200',category:'Bills',direction:'1',fundId:id});
+  await tab.click('lock');
+  assert.equal(tab.run('failedSave'),false);
+  for(const raw of store.values())assert.doesNotMatch(raw,/Example premium|Example payment|Shopping/);
+  const fresh=launch(store,'#funds');
+  await fresh.submit({password});
+  assert.match(fresh.main.innerHTML,/Example premium/);
+  assert.equal(fresh.run('state.guardrails[0].categories.length'),2);
+  assert.equal(fresh.run('state.transactions[1].fundId'),id);
+  assert.equal(fresh.run('forecastRuns(1).plan[0].funds'),100);
+  await fresh.click('fundsEdit',id);
+  await fresh.submit({name:'Example premium',amount:'1200',saved:'0',due:fresh.run('add(current,12)')},/payment is linked/);
+  await fresh.click('fundsRemove',id);
+  await fresh.submit({});
+  await fresh.click('guardrailsRemove',fresh.run('state.guardrails[0].id'));
+  await fresh.submit({});
+  await fresh.run('queued');
+  assert.equal(fresh.run('state.funds.length+state.guardrails.length'),0);
+  assert.equal(fresh.run('state.transactions[1].fundId'),undefined);
+  assert.equal(fresh.run('state.transactions[1].amount'),1200);
+});
+
+test('bill reconciliation, cash assumptions and frozen forecasts survive encrypted reopen',async()=>{
+  const raw=JSON.stringify(await Vault.seal(await Vault.create(password),plan('Cafe')));
+  const store=new Map([['cove-budget-v1',raw]]);
+  const tab=launch(store);
+  await tab.submit({password});
+  tab.run(`state.transactions[0].date=today;
+    state.payday={cash:400,buffer:50,cadence:14,asOf:today,next:add(current,1)+'-01',
+      commitments:[{kind:'bill',name:'Cafe',amount:8.75,due:today,monthly:+today.slice(-2)}]};render()`);
+  assert.match(tab.main.innerHTML,/Check unpaid bills/);
+  await tab.click('flowReview');
+  await tab.click('flowMatch','0');
+  await tab.submit({cash:'391.25'});
+  assert.equal(tab.run('state.transactions[0].billMatched'),true);
+  assert.equal(tab.run('state.payday.commitments[0].due.slice(0,7)===add(current,1)'),true);
+  await tab.click('flowSetup');
+  await tab.submit({pay:'1100',daily:'20'});
+  await tab.click('flowScore');
+  assert.match(tab.main.innerHTML,/Forecast accuracy/);
+  await tab.click('flowSave',tab.run('add(current,1)'));
+  await tab.submit({});
+  await tab.click('lock');
+  const fresh=launch(store);
+  await fresh.submit({password});
+  assert.equal(fresh.run('state.budgets.Dining=500;state.flow.history[0].spend'),100);
+  assert.equal(fresh.run('Cashflow.calendar(state,today).length'),90);
+  assert.equal(fresh.run('Cashflow.matches(state,today).length'),0);
+  assert.equal(fresh.run('state.payday.cash'),391.25);
+});
+
 test('saved offers, layout and savings survive encrypted reopen without changing spending', async () => {
   const original = plan('Synthetic cafe');
   const encrypted = JSON.stringify(await Vault.seal(await Vault.create(password), original));

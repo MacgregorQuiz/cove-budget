@@ -23,11 +23,17 @@
       if (!item || typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 80 ||
         typeof item.kind !== 'string' || !Object.hasOwn(kinds,item.kind) || !validDate(item.due) ||
         !amount(item.amount) || item.amount <= 0) throw Error('Give each payment a name, date and positive amount in dollars and cents.');
-      return {name:item.name.trim(), kind:item.kind, due:item.due, amount:item.amount};
+      if(item.monthly!==undefined&&(!Number.isInteger(item.monthly)||item.monthly<1||item.monthly>31))
+        throw Error('Check the monthly payment day.');
+      return {name:item.name.trim(), kind:item.kind, due:item.due, amount:item.amount,...(item.monthly?{monthly:item.monthly}:{})};
     }).sort((a,b) => a.due.localeCompare(b.due));
     return {cash, asOf, next, buffer, cadence, commitments};
   }
 
+  function nextDue(item){
+    const [y,m]=item.due.split('-').map(Number);
+    return dateFrom(Date.UTC(y,m,Math.min(item.monthly,new Date(Date.UTC(y,m+1,0)).getUTCDate()))/86400000);
+  }
   // Count outstanding payments through payday, including overdue items. Never
   // presume a deposit has cleared. Divide by the days BEFORE the deposit arrives.
   function calculate(settings, day) {
@@ -36,6 +42,10 @@
     const {cash, asOf, next, buffer, commitments} = data;
     const status = cash === null ? 'empty' : next <= day ? 'expired' : asOf !== day ? 'stale' : 'ready';
     const due = commitments.filter(x => x.due <= next);
+    for(const item of commitments.filter(x=>x.monthly)){
+      for(let d=nextDue(item);d<=next;d=nextDue({...item,due:d}))due.push({...item,due:d});
+    }
+    due.sort((a,b)=>a.due.localeCompare(b.due));
     const later = commitments.filter(x => x.due > next);
     const reserved = due.reduce((n,x) => n + cents(x.amount),0);
     const days = next ? Math.max(0, dayNumber(next) - dayNumber(day)) : 0;
@@ -62,7 +72,8 @@
       .map((c,i) => ({name:plan.goals[i].name.slice(0,80),kind:'goal',amount:c.amount}));
     const bills = Insights.analyse(plan.transactions, Forecast.monthAdd(m,-1)).recurring
       .map(c => ({name:c.name.slice(0,80),kind:'bill',amount:c.typical}));
-    return [...goals,...bills].filter(item => item.amount > 0 && amount(item.amount)).slice(0,16);
+    const funds = (plan.funds||[]).map(f=>({name:f.name,kind:'other',amount:Forecast.fundMonth(f,m).reserve}));
+    return [...goals,...funds,...bills].filter(item => item.amount > 0 && amount(item.amount)).slice(0,16);
   }
 
   function statusText(r) {
@@ -129,6 +140,7 @@
       ${num('amount','Amount',item.amount??'','min=".01" required')}
       ${field('due','Due date',item.due||'','date')}
       <button type="button" class="icon bad" aria-label="Remove payment" data-pd-remove>${ic('close')}</button>
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" name="monthly" data-anchor="${item.monthly||''}" data-due="${item.due||''}" ${item.monthly?'checked':''}>Repeat monthly from this date</label>
     </div>`;
   }
 
@@ -146,8 +158,8 @@
       <div class="row pd-sub"><strong>Unpaid commitments</strong>${btn('paydayAdd','Add payment','plus','link')}</div>
       <small>Include rent, card payments, automatic savings and other essentials. A card payment covers its underlying purchases. Include each cost once. Payments due on payday and overdue items count until removed.</small>
       <div id="pdRows">${s.commitments.map(commitmentRow).join('')}</div>
-      ${choices.length?`<details><summary>Choose from goals and possible repeat bills</summary>
-        <p>Uses this month’s planned contributions and similar charges from prior months. Check amounts and enter each due date. Only amounts you add count.</p>
+      ${choices.length?`<details><summary>Choose from goals, annual funds and repeat bills</summary>
+        <p>Includes this month’s planned reserves. Only add what you still need to set aside before payday. Check amounts and enter each due date.</p>
         <div class="pd-picks">${choices.map((item,i)=>`<button type="button" data-pd-pick="${i}">${esc(item.name)} · ${money(item.amount,true)}</button>`).join('')}</div>
       </details>`:''}
       <label class="check"><input type="checkbox" name="confirmed" required>I checked my balance, payday and unpaid payments for today.</label>
@@ -155,7 +167,9 @@
         if (!values.confirmed || !values.cash || !values.buffer) throw Error('Confirm your cash and commitments for today.');
         const commitments = [...form.querySelectorAll('.pd-edit')].map(el=>{
           const get = name=>el.querySelector('[name='+name+']').value;
-          return {name:get('name'), kind:get('kind'), due:get('due'), amount:+get('amount')};
+          const box=el.querySelector('[name=monthly]'),due=get('due');
+          const anchor=box?.dataset.due===due&&+box.dataset.anchor||Number(due.slice(-2));
+          return {name:get('name'), kind:get('kind'), due, amount:+get('amount'),...(box?.checked?{monthly:anchor}:{})};
         });
         const updated = validate({cash:+values.cash, asOf:today, next:values.next, buffer:+values.buffer, cadence:+values.cadence, commitments});
         state.payday = updated;
@@ -192,5 +206,5 @@
   function act(a) {
     if (a==='paydayEdit'||a==='paydayNew') edit(a==='paydayNew');
   }
-  globalThis.Payday = {blank,validate,calculate,suggestedDate,suggestions,summary,view,act};
+  globalThis.Payday = {blank,validate,calculate,nextDue,suggestedDate,suggestions,summary,view,act};
 })();

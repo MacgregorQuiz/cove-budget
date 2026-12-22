@@ -1,5 +1,82 @@
 'use strict';
-let bonusCase='mid',includeEstimatedBenefit=false;
+let bonusCase='mid',includeEstimatedBenefit=false,trial=null;
+
+function forecastRuns(n){
+ const rows=monthRows(current);
+ const recordedSpend=sum(Forecast.regularExpenses(state,rows).filter(t=>expenses.includes(t.category)));
+ const recordedInvestment=sum(rows.filter(t=>t.category==='Investments'));
+ const hist=Forecast.history(state,current);
+ const basis=hist.average>0?spending:'budget';
+ const options={spending:basis,recordedSpend,recordedInvestment};
+ const base=project(n,{...options,events:false});
+ const regular=scenario?project(n,{...options,events:true}):base;
+ const plan=trial?project(n,{...options,events:scenario,trial}):regular;
+ return {plan,base,regular,hist,basis,options};
+}
+
+function trialForm(){
+ modal('Try an extra expense',`<p>Enter a cost outside your usual spending. The forecast deducts it when due. This preview won’t add a transaction or change your budget.</p>
+ ${num('amount','All-in cost (CAD)',trial?.amount??'','min="0.01" required')}
+ <div class="fields">${field('month','First payment',trial?.month||current,'month',`min="${current}" max="${add(current,59)}" required`)}
+ <label>Frequency${select('cadence',[['once','Once'],['monthly','Monthly'],['annual','Yearly']],trial?.cadence||'once','Frequency')}</label></div>
+ ${submit('Preview cash impact')}`,v=>{
+  const amount=Number(v.amount);
+  if(!(amount>0&&amount<=9999999999)||Math.round(amount*100)/100!==amount)throw Error('Enter dollars and cents.');
+  const length=Forecast.duration(current,v.month);
+  if(length<1||length>60)throw Error('Choose a month within the next five years.');
+  if(length>horizon)horizon=ranges.find(([n])=>n>=length)[0];
+  trial={amount,month:v.month,cadence:v.cadence};
+  dialog.close();render()
+ })
+}
+
+function trialControls(plan){
+ if(!trial)return btn('trialExpense','Try an extra expense','plus','trialStart');
+ const {amount,month,cadence}=trial;
+ const frequency={once:'once',monthly:'monthly',annual:'yearly'}[cadence];
+ return `<div class="notice"><strong>${money(amount,true)} ${frequency} · ${mName(month,true)}</strong>
+ ${cadence==='annual'?`<div>About ${money(amount/12,true)}/mo averaged over a year. The full bill comes out when due.</div>`:''}
+ <div>${month>plan.at(-1).month?'Outside this period':money(sum(plan,'extra'),true)+' extra over this period'}</div>
+ <div class="inline trialActions">${btn('trialExpense','Edit trial','','link')}${btn('clearTrial','Remove trial','','link')}</div></div>`
+}
+
+function forecastSummary(plan){
+ const low=plan.reduce((a,b)=>a.cash<=b.cash?a:b),first=plan.find(r=>r.cash<0);
+ return `<div class="cashSummary">
+ <div><small>Cash change</small><b>${delta(sum(plan,'free'),true)}</b></div>
+ <div><small>Lowest month-end · ${mName(low.month,true)}</small><b class="${low.cash<0?'bad':''}">${money(low.cash,true)}</b></div>
+ </div>${first?`<div class="notice bad">First negative month-end in ${mName(first.month)}. You’d need ${money(-low.cash,true)} more at the start to cover the lowest balance.</div>`:''}`
+}
+
+function compareForecasts({plan,base,regular,hist,basis,options}){
+ const alternatives=[['Selected plan',plan]];
+ if(trial)alternatives.push(['Without trial expense',regular]);
+ if(scenario&&regular.some((r,i)=>r.cash!==base[i].cash))alternatives.push(['Base pay + recurring bonus'+(trial?' (no trial)':''),base]);
+ const budget=Object.values(state.budgets||{}).some(limit=>limit>0);
+ if(basis==='history'||budget)alternatives.push(['10% higher regular spending',project(plan.length,{...options,events:scenario,trial,stress:true})]);
+ if(basis==='history'?budget:hist.average>0){
+  const other=basis==='history'?'budget':'history';
+  alternatives.push([other==='budget'?'Category budgets':'Recent spending',project(plan.length,{...options,events:scenario,spending:other,trial})]);
+ }
+ const check=Forecast.backtest(state,current);
+ const last=plan.at(-1);
+ return `<section class="section"><h2>Compare cash by ${mName(last.month,true)}</h2>
+ <div class="scroll"><table class="cashCompare"><thead><tr><th>Scenario</th><th>Lowest month-end</th><th>Ending cash</th><th>vs. selected</th></tr></thead>
+ <tbody>${alternatives.map(([label,rows],i)=>{
+   const low=Math.min(...rows.map(r=>r.cash)),end=rows.at(-1).cash;
+   return `<tr><td>${label}</td><td data-label="Lowest month-end" class="${low<0?'bad':''}">${money(low,true)}</td><td data-label="Ending cash"><b>${money(end,true)}</b></td><td data-label="vs. selected">${i?delta(end-last.cash,true):'—'}</td></tr>`
+ }).join('')}</tbody></table></div>
+ ${alternatives.length===1?'<p>Try an extra expense to see how it changes your balance.</p>':''}
+ ${!budget&&basis==='budget'?`<div class="notice bad">Your monthly spending limits total $0. Future costs are missing. ${link('Set budgets','Budgets')}</div>`:''}
+ ${hist.months.length&&hist.average<=0?'<p>Recent spending is zero or negative after credits. Cove uses budgets instead of repeating refunds.</p>':''}
+ ${hist.average>0?`<p>Recent spending averages ${money(hist.average,true)}/mo across ${hist.months.map(m=>mName(m,true)).join(', ')}. Missing accounts or partial months can understate costs.</p>`:''}
+ ${check.rows.length?`<details><summary>How close was the spending estimate? · ${money(check.error,true)} average miss</summary>
+ <p>For ${check.rows.length} eligible month${check.rows.length===1?'':'s'} in the last six, Cove estimated spending from records in the preceding three calendar months. The average counts both overestimates and underestimates as positive. This checks spending before gym credits and trial costs. It can’t verify income or bank balances.</p>
+ <div class="scroll"><table class="cashCompare"><thead><tr><th>Month</th><th>Estimate</th><th>Recorded</th><th>Over / under estimate</th></tr></thead>
+ <tbody>${check.rows.map(r=>`<tr><td>${mName(r.month,true)}</td><td data-label="Estimate">${money(r.estimate,true)}</td><td data-label="Recorded">${money(r.actual,true)}</td><td data-label="Over / under">${delta(r.actual-r.estimate,true)}</td></tr>`).join('')}</tbody></table></div></details>`:
+ '<p>To check past estimates, Cove needs a finished month with expenses in the last six months and a positive spending average in the preceding three.</p>'}
+ </section>`
+}
 const isRange=e=>e.type==='bonus'&&e.high>e.amount;
 const changeTypes={raise:'Raise',promotion:'Promotion',bonus:'One-time bonus',benefit:'Gym benefit'};
 function changeSummary(e){

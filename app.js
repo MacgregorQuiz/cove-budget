@@ -50,7 +50,7 @@ paths.adjust='M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0m6 10a2
 function ic(name,s=18){return `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.Other}"/></svg>`}
 const color={Housing:'#177864',Social:'#ee945d',Groceries:'#80bda5',Dining:'#8687ca',Shopping:'#e8bb63',Transport:'#75a7cf',Travel:'#49aaaf',Health:'#dc8593',Bills:'#8ca06a',Entertainment:'#b07fb7',Education:'#b17b5f',Other:'#acb9b6',Income:'#14856d',Investments:'#198472',Transfers:'#919d9c'};
 const cats=Object.keys(color),expenses=cats.slice(0,-3), nav=['Overview','Transactions','Budgets','Goals','Insights','Deals','Rewards','Progress','Planning','Wealth','Weekly','Forecast','Income','Inbox'];
-paths.Inbox=paths.refresh;const modules={bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress};
+paths.Inbox=paths.refresh;const modules={bankFeed:BankFeed,receiptMail:ReceiptMail,receipts:Receipts,inbox:Inbox,daily:Daily,deals:Deals,rewards:Rewards,wealth:Wealth,payday:Payday,billwatch:BillWatch,lifestyle:Lifestyle,rolls:Rolls,progress:Progress,guardrails:Guardrails,funds:Funds};
 const badge=(icon,col=color[icon]||'#247d70')=>`<i class="badge" style="--col:${col}">${ic(icon,19)}</i>`;
 const btn=(action,label,icon='',kind='',val='')=>`<button type="button" class="${kind}" data-act="${action}" data-val="${esc(val)}">${icon?ic(icon):''}${label}</button>`;
 const iconBtn=(a,i,title,v='')=>btn(a,ic(i)+`<span class="sr">${esc(title)}</span>`,'','icon',v);
@@ -61,6 +61,7 @@ const select=(id,list,v,title)=>`<select aria-label="${esc(title)}" id="${id}" n
 const field=(name,label,v='',type='text',extra='required')=>`<label>${esc(label)}<input type="${type}" name="${name}" value="${esc(v)}" ${type==='number'?'step="any" max="9999999999"':''} ${extra}></label>`;
 const num=(name,l,v,extra='min="0" required')=>field(name,l,v,'number',extra);
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
+modules.flow={...Cashflow,act:FlowView.act};
 const blank=()=>({...Object.fromEntries(Object.entries(modules).map(([k,v])=>[k,v.blank()])),salary:0,rate:70,bonus:0,bonusMonth:12,bonusRate:55,cash:0,budgets:Object.fromEntries(expenses.map(k=>[k,0])),transactions:[],excluded:[],goals:[],events:[],rules:[]});
 let viewCount=100;
 let state=blank(),demo=true,month=current,page='Overview',category='',account='',filter='',q='',period='month',lookback=3,range=24,horizon=24,scenario=true,spending='budget',hidden=false,handle=null,selectedMerchant='',batch=null,backPage='Overview',timer,queued=Promise.resolve();
@@ -72,6 +73,7 @@ function reportShortcut(){
  if(hash==='#receipts'){Receipts.act('receiptsOpen','');return true}
  if(hash==='#checkin'){navigate('Overview');return true}
  if(hash==='#purchase'){month=current;navigate('Overview');CheckView.act('ciTry');return true}
+ if(hash==='#guardrails'||hash==='#funds'){Planning.open(hash.slice(1));return true}
  if(hash==='#reconcile'){navigate('Transactions');Audit.act('auditOpen','');return true}
  if(hash==='#level'){navigate('Progress');return true}
  const destination=nav.find(n=>'#'+n.toLowerCase()===hash);
@@ -135,9 +137,18 @@ function navigate(p){if(p==='Deals')DealView.reset();metric='spend';wholeMonths=
 const accounts=()=>[...new Set(state.transactions.map(t=>t.account))].sort();
 const monthRows=m=>state.transactions.filter(t=>t.date.startsWith(m)&&t.date<=today);
 const project=(n=1,opts={},m=current)=>Forecast.project(state,m,n,{bonusCase,includeEstimatedBenefit,...opts});
-function totals(m){let rows=monthRows(m),spend=sum(rows.filter(t=>expenses.includes(t.category))),deposits=-sum(rows.filter(t=>t.category==='Income')),f=project(1,{},m)[0],income=rows.some(t=>t.category==='Income')?deposits:f.net;
- let actualInvest=sum(rows.filter(t=>t.category==='Investments')),saved=m<current?actualInvest:f.goals+Math.max(f.investment,actualInvest);
- return {rows,spend,income,saved,available:income-saved-spend,planned:!rows.some(t=>t.category==='Income')}}
+function totals(m){
+ if(m>current){
+  const f=forecastRuns(Forecast.duration(current,m)).plan.at(-1);
+  return {rows:[],spend:0,income:f.net,saved:f.goals+f.investment,funds:f.funds||0,regular:f.spend,available:f.free,planned:true};
+ }
+ const rows=monthRows(m),spend=sum(rows.filter(t=>expenses.includes(t.category))),deposits=-sum(rows.filter(t=>t.category==='Income'));
+ const f=m<current?project(1,{},m)[0]:project(Forecast.duration(current,m),{events:scenario}).at(-1);
+ const income=rows.some(t=>t.category==='Income')?deposits:f.net;
+ const actualInvest=sum(rows.filter(t=>t.category==='Investments')),saved=m<current?actualInvest:f.goals+Math.max(f.investment,actualInvest);
+ const funds=m<current?0:f.funds||0;
+ const regular=m<current?spend:sum(Forecast.regularExpenses(state,rows).filter(t=>expenses.includes(t.category)));
+ return {rows,spend,income,saved,funds,regular,available:income-saved-regular-funds,planned:!rows.some(t=>t.category==='Income')}}
 function calendar(){return `<div class="calendar">${iconBtn('prev','left','Previous month')}${btn('month',mName(month)+ic('chev',14),'','plain')}${iconBtn('next','right','Next month')}</div>`}
 function limitsAt(m){
  const detail=Rolls.forMonth(state,m);
@@ -147,6 +158,7 @@ function refreshDay(){
  const date=torontoToday();
  if(date===today||document.hidden||dialog.open)return;
  const latest=month===current;
+ if(current!==date.slice(0,7))trial=null;
  today=date;current=today.slice(0,7);
  if(latest)month=current;
  render()
@@ -158,12 +170,12 @@ function render(){
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
  $('#header').innerHTML=`<div class="wrap head"><button class="brand plain" data-act="nav" data-val="Overview"><img alt="" src="mark.svg">Cove</button>
- <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('menu',`<span class="moreWord">${nav.indexOf(active)>=6?active:'More'}</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':''))}</nav>
+ <nav aria-label="Cove">${nav.slice(0,6).map((n,i)=>btn('nav',n,n,(active===n?'active ':'')+'dest'+i,n)).join('')}${btn('nav','Planning','Planning','mobilePlanning'+(active==='Planning'?' active':''),'Planning')}${btn('menu',`<span class="moreWord">More</span>${ic('chev',14)}`,'','destMore'+(nav.indexOf(active)>=6?' active':'')+(['Transactions','Goals','Deals'].includes(active)?' mobileMore':''))}</nav>
  <div class="tools">${Progress.levelChip()}${btn('plan',`<span>${handle?'My plan':'Save plan'}</span>${ic('chev',14)}`,handle?'lock':'user','pill')}${handle?iconBtn('lock','lock','Lock now'):''}</div></div>`;
  const buttons={Inbox:'',Deals:btn('dealJournal','Savings log','savings')+btn('dealLog','Log savings','plus','primary'),Rewards:btn('rewardsHow','How it works','info')+btn('rewardsEdit','Cards & rates','edit','primary'),Progress:btn('progressLog','Log savings','plus','primary'),Weekly:'',Planning:'',Wealth:'',Insights:btn('detail','All spending','Budgets')+btn('advisorJump','AI coach','Insights','primary'),Overview:btn('import','Import','upload')+btn('add','Add transaction','plus','primary'),Receipts:btn('nav','Transactions','back','link','Transactions'),Transactions:btn('receiptsOpen','Receipts','Bills')+btn('auditOpen','Check records','info')+btn('import','Import statement','upload')+btn('add','Add transaction','plus','primary'),Budgets:btn('budgets','Edit budgets','edit','primary'),Goals:btn('goal','New goal','plus','primary'),Forecast:btn('event','Add change','plus','primary'),Income:(demo?'':btn('updates','Import updates','upload'))+btn('income','Edit income','edit','primary'),Detail:btn('add','Add transaction','plus','primary')};
  main.innerHTML=`<div class="wrap page-${page}">${DeviceSync.badge()}${page==='Detail'?btn('back',backPage,'back','link back'):''}${page==='Overview'?Desk.head(buttons.Overview):`<div class="title"><div class="inline"><h1>${page==='Detail'?esc(category||'Spending'):page==='Deals'?'Deal finder':page}</h1>${['Overview','Insights','Transactions','Budgets','Detail'].includes(page)?calendar():''}</div><div class="inline controls">${buttons[page]}</div></div>`}
  ${!demo&&!handle?`<div class="notice">This plan is open for this session. ${btn('protect','Keep on this device','lock','link')}</div>`:''}
- ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:()=>Payday.view()+BillWatch.view(),Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
+ ${({Inbox:Daily.view,Deals:DealView.view,Rewards:RewardView.view,Progress:Progress.view,Weekly:Weekly.view,Planning:Planning.view,Wealth:Wealth.view,Overview:overview,Insights:insightsView,Transactions:transactions,Receipts:Receipts.view,Budgets:budgets,Goals:goals,Income:incomeView,Forecast:forecast,Detail:trendDetail})[page]()}</div>`;
  $('footer').innerHTML=`<div class="wrap row"><span>CAD · ${handle?'Encrypted on this browser':'Session only'}</span>${btn('plan','Plan & backups','lock','link','')}</div>`;
  $('footer button').id='saveStatus'; attachChart();if(page==='Deals')DealView.attach();if(page==='Detail')attachTrends();if(page==='Insights'){Questions.attach();Advisor.detect()}
 }
@@ -207,9 +219,9 @@ function donut(t){
 
 const ranges=[[3,'3 months'],[6,'6 months'],[12,'12 months'],[24,'2 years'],[60,'5 years']];
 let chartData=[];
-function chartPanel(n,compact=false){
- const plan=project(n,{events:scenario,spending:compact?'budget':spending}),base=project(n,{events:false,spending:compact?'budget':spending});
- chartData=plan;const last=plan.at(-1),diff=last.cash-base.at(-1).cash;
+function chartPanel(n,compact=false,runs=forecastRuns(n)){
+ const {plan,base,basis}=runs;
+ chartData=plan;const last=plan.at(-1),diff=plan.some((r,i)=>r.cash!==base[i].cash);
  const set=[state.cash,...plan.map(x=>x.cash),...base.map(x=>x.cash)];
  let hi=Math.max(...set,1),lo=Math.min(...set,0),unit=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),step=[1,1.5,2,2.5,3,4,5,6,8,10].map(i=>i*unit).find(i=>i>=(hi-lo)/4);
  const floor=Math.floor(lo/step)*step,ticks=Math.ceil((hi-floor)/step),y=v=>12+144*(1-(v-floor)/(ticks*step)),x=i=>i*560/(n-1);
@@ -217,7 +229,7 @@ function chartPanel(n,compact=false){
  const label=v=>Math.abs(v)>=1000?(v<0?'−':'')+'$'+Number((Math.abs(v)/1000).toFixed(2))+'k':money(v,v!==Math.round(v));
  const mainLine=line(plan);
  return `<section class="chart"><div class="row"><h2>Cash forecast</h2>${select(compact?'range':'horizon',ranges,n,'Forecast horizon')}</div>
- <div class="chartsum"><b class="amount" id="projected">${money(last.cash)}</b><span id="projectedDate">by ${mName(last.month,true)}</span></div>
+ <div class="chartsum"><b class="amount" id="projected">${money(last.cash,true)}</b><span id="projectedDate">by ${mName(last.month,true)}</span></div>
  <div class="plot"><div class="yaxis">${Array.from({length:ticks+1},(_,i)=>`<span style="top:${y(floor+i*step)}px">${label(floor+i*step)}</span>`).join('')}</div>
  <div class="curves"><svg viewBox="0 0 560 168" preserveAspectRatio="none" role="img" aria-label="Monthly cash after all planned spending and contributions">
  <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#73c8a7" stop-opacity=".42"/><stop offset="1" stop-color="#b2e2ce" stop-opacity=".06"/></linearGradient></defs>
@@ -228,21 +240,22 @@ function chartPanel(n,compact=false){
  </svg>
  ${plan.map((r,i)=>`<button class="point ${i===n-1?'highlight':''}" style="left:${x(i)/5.6}%;top:${y(r.cash)}px" data-i="${i}" aria-label="${mName(r.month)} ${money(r.cash,true)}"></button>`).join('')}
  <div class="xticks">${Array.from({length:Math.min(6,n)},(_,j)=>Math.round(j*(n-1)/(Math.min(6,n)-1))).map(i=>`<small style="left:${x(i)/5.6}%">${mName(plan[i].month,true).split(' ')[0]}${n>12?" ’"+plan[i].month.slice(2,4):''}</small>`).join('')}</div></div></div>
- <div class="row chartfoot"><div class="keys"><span>Plan</span>${diff?'<span>Without changes</span>':''}</div>${compact?link('See forecast','Forecast'):''}</div></section>`
+ <div class="row chartfoot"><div class="keys"><span>${trial?'Trial':'Plan'}</span>${diff?'<span>Without changes</span>':''}</div>${compact?link('See forecast','Forecast'):''}</div>
+ ${compact?`<small>From ${mName(current,true)} · ${basis==='history'?'Recent spending':'Category budgets'}${trial?' · Trial expense enabled':''}</small>`:forecastSummary(plan)}</section>`
 }
 function attachChart(){
  let el=$('.curves');if(!el)return;
- function show(i){let r=chartData[i];$('#projected').textContent=money(r.cash);$('#projectedDate').textContent='by '+mName(r.month,true);el.querySelectorAll('.point').forEach((b,j)=>b.classList.toggle('highlight',i===j))}
+ function show(i){let r=chartData[i];$('#projected').textContent=money(r.cash,true);$('#projectedDate').textContent='by '+mName(r.month,true);el.querySelectorAll('.point').forEach((b,j)=>b.classList.toggle('highlight',i===j))}
  el.onpointermove=e=>{const b=el.getBoundingClientRect();show(Math.max(0,Math.min(chartData.length-1,Math.round((e.clientX-b.left)/b.width*(chartData.length-1)))))};
  el.onpointerleave=()=>show(chartData.length-1);el.onfocusin=e=>show(+e.target.dataset.i);
 }
 function goalPanel(compact=false){return Progress.goalList(compact)}
 const stat=(l,v,cls='')=>`<div class="stat"><small>${l}</small><b class="${cls}">${v}</b></div>`;
 function goals(){
- const f=project()[0];
- return `<div class="grid">${goalPanel()}<section><h2>Monthly plan</h2><div class="stats">${stat('To save',money(f.goals,true))}${stat('To invest',money(f.investment,true))}</div>
- <p>After your budgets and contributions, you have <strong>${money(f.free,true)}${f.free<0?' in shortfall':' left'}</strong> in ${mName(current)}.</p>
- <p>Amounts are set aside through the deadline month, including that month. For an early departure, use the date you need the money ready.</p><p>Update saved amounts as you contribute. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your progress','Progress')}</div></section></div>${Progress.history()}`
+ const f=forecastRuns(1).plan[0];
+ return `<div class="grid">${goalPanel()}<section><h2>Monthly plan</h2><div class="stats">${stat('Savings',money(f.goals,true))}${stat('Investments',money(f.investment,true))}</div>
+ <p>Forecast shows <strong>${money(Math.abs(f.free),true)}${f.free<0?' in shortfall':' left'}</strong> in ${mName(current)} after spending and contributions.${f.extra?' Includes your trial expense.':''}</p>
+ <p>Monthly totals include savings logged this month. Contributions run through the deadline month. For an early departure, use the date you need the money ready.</p><p>Log new contributions in Progress. Importing a transfer does not change goal progress or move money.</p>${link('Review forecast','Forecast')}<div class="goProgress">${Progress.levelChip()}${link('Your progress','Progress')}</div></section></div>${Progress.history()}`
 }
 function table(rows,n=Infinity){
  const linked=state.receipts?.length?Receipts.link(state.transactions,state.receipts):null;
@@ -276,16 +289,23 @@ function incomeView(){
  <p>Use the share you keep after deductions. Income is smoothed across 12 months. Imported deposits replace planned income on Overview for that month.</p>${link('See forecast','Forecast')}</section>${eventList()}</div>`
 }
 function forecast(){
- const hist=Forecast.history(state,current);if(!hist.months.length)spending='budget';
- const plan=project(horizon,{events:scenario,spending}),base=project(horizon,{events:false,spending}),f=plan[0],change=plan.at(-1).cash-base.at(-1).cash,low=plan.find(x=>x.cash<0);
- return `<div class="grid">${chartPanel(horizon)}<section><h2>Scenario</h2><label>Monthly spending${select('spending',[['budget','Category budgets'],...(hist.months.length?[['history','Recent spending · '+money(hist.average)+'/mo']]:[])],spending,'Spending basis')}</label>
- ${scenarioTools(plan)}
- <p>${delta(change,true)} in cash by ${mName(plan.at(-1).month,true)} compared with base pay and any recurring bonus. Scenario choices reset when you reopen the plan.</p>
- ${spending==='history'?`<p>Based on ${hist.months.map(m=>mName(m,true)).join(', ')}. Missing accounts and partial months can understate costs.</p>`:''}
- ${low?`<div class="notice bad">Cash goes negative in ${mName(low.month)}.</div>`:''}${link('Edit pay & benefits','Income')}</section></div>${timeline(plan)}
- <section class="section"><h2>Monthly breakdown</h2><p>Starting with ${money(state.cash,true)} of unallocated cash on the first of ${mName(current)}. Each full month adds projected take-home pay and deducts spending, savings and investments. Net bonuses are included in pay. Gym credits reduce spending and are shown separately for reference. No investment returns assumed.</p>
- <div class="scroll"><table><thead><tr>${['Month','Take-home','Net bonus','Net spending','Gym credit','Goals','Invested','Left over','Cash'].map(l=>'<th>'+l+'</th>').join('')}</tr></thead><tbody>
- ${plan.map(r=>`<tr><td>${mName(r.month,true)}</td>${['net','bonus','spend','benefit','goals','investment','free','cash'].map(k=>`<td class="${r[k]<0?'bad':''}">${money(r[k],true)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
+ const runs=forecastRuns(horizon),{plan,hist,basis,options}=runs;
+ const choices=[['budget','Category budgets']];
+ if(hist.average>0)choices.push(['history','Recent spending · '+money(hist.average,true)+'/mo']);
+ const funded=state.funds.length>0;
+ const keys=['net','bonus','spend','benefit',...(trial?['extra']:[]),...(funded?['funds']:[]),'goals','investment','free','cash'];
+ const labels=['Take-home','Net bonus','Net spending','Gym credit',...(trial?['Trial cost']:[]),...(funded?['Annual funds']:[]),'Goals','Invested','Left over','Cash'];
+ return `<div class="grid">${chartPanel(horizon,false,runs)}<section><h2>Scenario</h2>
+ <label>Monthly spending${select('spending',choices,basis,'Spending basis')}</label>
+ ${scenarioTools(plan)}${trialControls(plan)}
+ <p>Opening cash on 1 ${mName(current)} was set to <strong>${money(state.cash,true)}</strong>. Check this amount each month. Preview choices reset when you reopen your plan.</p>
+ <div class="planLinks">${link('Edit pay & opening cash','Income')}${btn('fundsOpen',funded?money(plan[0].funds,true)+' for annual bills this month':'Plan for annual bills','calendar','link')}</div></section></div>
+ ${FlowView.panel()}${FlowView.score(runs)}${compareForecasts(runs)}${timeline(plan)}
+ <section class="section"><h2>Monthly breakdown</h2>
+ <p>Opening cash plus ${money(sum(plan,'net'),true)} take-home, less ${money(sum(plan,'spend'),true)} spending, ${funded?money(sum(plan,'funds'),true)+' for annual bills, ':''}${money(sum(plan,'goals'),true)} savings and ${money(sum(plan,'investment'),true)} investments gives <strong>${money(plan.at(-1).cash,true)}</strong> in closing cash.</p>
+ <p>Pay includes net bonuses. Spending includes ${trial?'trial costs and ':''}any gym credits. Each row covers a full month. This month includes logged savings and uses at least the spending (${money(options.recordedSpend,true)}) and investments (${money(options.recordedInvestment,true)}) recorded so far, before reimbursements. Pay is estimated from Income. No investment returns assumed.</p>
+ <div class="scroll"><table><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}</tr></thead><tbody>
+ ${plan.map(r=>`<tr><td>${mName(r.month,true)}</td>${keys.map(k=>`<td class="${r[k]<0?'bad':''}">${money(r[k],true)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
 }
 function incomeForm(){
  let s=state;
@@ -311,7 +331,8 @@ function itemForm(kind,id){
  <label class="check"><input type="checkbox" name="rule">Use this category for this merchant, including future purchases</label>
  <p>Mark card payments as Transfers. Refunds should use the original spending category.</p>`;
  if(kind==='edit'&&(o.sourceLabel||o.postedDate||o.sourceDate))body=`<div class="auditSource"><small>${o.imported?'Imported description':'Source label'}${o.sourceDate?' · Statement ending '+dateLabel(o.sourceDate):''}${o.postedDate?' · Posted '+dateLabel(o.postedDate):''}</small><strong>${esc(o.sourceLabel||o.description)}</strong>${o.priorCategory&&o.category!==o.priorCategory?`<small>Earlier category · ${esc(o.priorCategory)}</small>`:''}</div>`+body;
- if(kind==='edit'&&old)body=Receipts.forCharge(old)+body;
+ if(kind==='edit')body+=Funds.paymentField(o)+'<div id="guardrailAdvice" aria-live="polite"></div>';
+ if(kind==='edit'&&old)body=Receipts.forCharge(old)+body+(old.billMatched?'<label class="check"><input type="checkbox" name="unmatch">Clear paid bill match (restore the commitment separately in Planning)</label>':'');
  modal((old?'Edit ':'Add ')+header,body+submit(old?'Save changes':'Add '+header,old?btn('delete','Delete','','link bad'):''),
  v=>{
  let item={id:o.id||uid(),...v};
@@ -324,9 +345,17 @@ function itemForm(kind,id){
   checkEvent(item);
  }
  if(kind==='edit'){
+ if(old?.billMatched&&!v.unmatch)item.billMatched=true;
+ delete item.unmatch;
  for(const k of ['statementRef','postedDate','sourceLabel','sourceDate','priorCategory','imported'])if(o[k]!==undefined)item[k]=o[k];
  item.confirmed=true;
  item.amount=Math.round(item.amount*100)/100*(v.category==='Income'?-1:+v.direction);
+ if(!v.fundId)delete item.fundId;
+ else {
+  const fund=state.funds.find(f=>f.id===v.fundId);
+  if(!Funds.eligible(item,fund,old))throw Error('Choose an expense in the fund’s due month or clear the annual fund.');
+  item.fundCap=old?.fundId===fund.id&&old.fundCap?old.fundCap:fund.amount;
+ }
  if(v.rule){let name=Drivers.merchant(item.description);state.rules=state.rules.filter(r=>r.name!==name);state.rules.push({name,category:v.category});for(const t of list)if(Drivers.merchant(t.description)===name&&(expenses.includes(t.category)||t.category===o.category)){t.category=v.category;t.confirmed=true;delete t.review}}
  delete item.direction;delete item.rule;
  month=item.date.slice(0,7);if(page==='Transactions'){filter='';account='';q=''}
@@ -335,6 +364,7 @@ function itemForm(kind,id){
  });
  if(kind==='edit'){
  const cat=dialog.querySelector('#category'),dir=$('#direction');cat.onchange=()=>{if(cat.value==='Income')dir.value='-1'};
+ Guardrails.bind(dialog.querySelector('form'),old);
  }
  if(kind==='event')$('#type').onchange=e=>$('#eventAmount').innerHTML=amountFields(e.target.value,e.target.value===o.type?o:{});
  if(old)dialog.querySelector('[data-act=delete]').onclick=()=>modal('Delete '+header+'?',`<p>This will remove the selected ${header} from your plan.${kind==='goal'?' This also removes its contribution log and recalculates points.':''}</p>${submit('Delete',btn('close','Cancel'))}`,()=>{if(kind==='goal')Progress.forget(old.id);list.splice(list.indexOf(old),1);save('Deleted')});
@@ -407,8 +437,10 @@ function validate(data,preserveIDs=false){
   check(date(v.date)&&valid(v.amount)&&str(v.description)&&str(v.account)&&cats.includes(v.category));
   for(const key of ['postedDate','sourceDate'])if(v[key]!==undefined)check(date(v[key]));
   for(const key of ['statementRef','sourceLabel'])if(v[key]!==undefined)check(str(v[key]));
-  for(const key of ['confirmed','separate','imported'])if(v[key]!==undefined)check(typeof v[key]==='boolean');
+  for(const key of ['confirmed','separate','imported','billMatched'])if(v[key]!==undefined)check(typeof v[key]==='boolean');
   if(v.priorCategory!==undefined)check(cats.includes(v.priorCategory))
+  if(v.fundId!==undefined)check(Progress.validId(v.fundId));
+  if(v.fundCap!==undefined)check(v.fundId&&valid(v.fundCap)&&v.fundCap>0);
  }
  if(k==='goals')check(str(v.name)&&['travel','investment','savings'].includes(v.type)&&[v.saved,v.monthly,v.target].every(valid)&&(!v.deadline||date(v.deadline)));
  if(k==='events')checkEvent(v);
@@ -481,7 +513,7 @@ function resetLock(){
 for(const evt of ['pointerdown','keydown','scroll']) document.addEventListener(evt,resetLock,{passive:true});
 function loadPlan(data,h,landing,raw=null,source=null,remembered=false){
  activeRaw=h?raw:null;failedSave=false;
- state=data;demo=false;handle=h;DeviceSync.start(source,remembered);resetLock();month=landing||current;scenario=true;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview');return DeviceSync.openSession()
+ state=data;demo=false;handle=h;DeviceSync.start(source,remembered);resetLock();month=landing||current;scenario=true;trial=null;includeEstimatedBenefit=false;bonusCase='mid';horizon=range=24;spending='budget';lookback=3;dialog.close();if(!reportShortcut())navigate('Overview');return DeviceSync.openSession()
 }
 function unlock(env=null,restore=false,special=false){
  const raw=restore?null:stored();
@@ -548,6 +580,7 @@ document.addEventListener('click',async e=>{
  if(a.startsWith('deal')&&!demo)return DealView.act(a,v);
  if(a.startsWith('desk')&&!demo)return Desk.act(a,v);
  if(a.startsWith('ci')&&!demo)return CheckView.act(a,v);
+ if(a==='flow')return showFlow(v);
  for(const [k,mod] of Object.entries({...modules,weekly:Weekly,home:Home}))if(a.startsWith(k))return mod.act(a,v);
  switch(a){
  case 'menu':modal('All pages',`<div class="deskMenu">${[...nav.slice(6),...nav.slice(0,6)].map((n,i)=>btn('nav',n,n,page===n?'active':'',n)).join('')}</div>`);break;
@@ -562,16 +595,17 @@ document.addEventListener('click',async e=>{
  case 'window':if(timeWindows.includes(+v)){lookback=+v;selectedMerchant='';render();main.querySelector('.periods [aria-pressed=true]')?.focus?.({preventScroll:true})}break;
  case 'trendMonth':case 'dayRows':case 'weekday':chartRows(a,v);break;
  case 'heat':{const [cat,m]=v.split('|');month=m;drill(cat);break}
- case 'flow':showFlow(v);break;
  case 'idea':compareIdea(v);break;
  case 'askAI':await coachPreview();break;
  case 'prev':case 'next':goMonth(add(month,a==='prev'?-1:1));break;
  case 'goto':goMonth(v);break;
  case 'month':chooseMonth();break;
  case 'hide':hidden=!hidden;render();break;
- case 'math':modal('How it works',`<p>Income minus spending and goal contributions gives the amount left. This is a planning estimate, not a bank balance.</p><p>Recorded deposits replace estimated pay for that month. Card payments and transfers are excluded. Refunds reduce spending. Current and future months reserve planned goals and the larger of planned or recorded investments. Past months include recorded investments only.</p><p>The spending budget is the sum of category limits. The forecast starts in ${mName(current)}, independent of the month selected here.</p>`);break;
+ case 'math':modal('How it works',`<p>Income minus spending and contributions gives the estimated amount left.</p><p>Recorded deposits replace estimated pay for that month. Card payments and transfers are excluded. Refunds reduce spending. Current and future months reserve planned goals, annual funds and the larger of planned or recorded investments. A linked annual payment reduces available cash only by the amount above the fund. Past months use recorded expenses and investments.</p><p>The spending budget is the sum of category limits. The forecast starts in ${mName(current)}, independent of the month selected here.</p>`);break;
  case 'detail':if(dialog.open)dialog.close();drill(v);break;
  case 'updates':importUpdates();break;
+ case 'trialExpense':trialForm();break;
+ case 'clearTrial':trial=null;render();break;
  case 'focusMerchant':{const name=compare(v).drivers[0]?.name;drill(v);if(name){selectedMerchant=name;render();$('#purchases').scrollIntoView({behavior:'smooth'})}break}
  case 'checkRows':showCheck(v);break;
  case 'checkGroup':{let [key,index]=v.split('|');showCheck(key,Number(index));break}
