@@ -68,6 +68,16 @@ In **1M**, choose **Running total** to see spending from the start of the month 
 
 Use **Check the math** to compare a qualifying purchase with your planned spend after fees and extra purchases. Bookmark curated offers to revisit them. **Log savings** records the net discount you actually received. This total is separate from your budget and transactions. Bookmarks, log entries and layout preferences are saved with your encrypted plan.
 
+## Monthly insights
+
+Choose **Monthly insights** below the Overview chart or open **Insights** (#insights). Use the calendar to review a month. **Review transactions** shows the recorded income and expenses behind the surplus or deficit. Refunds reduce spending. Transfers and investments are excluded. If either income or expenses are missing, the difference stays blank. This figure can change with later imports and does not measure how much you saved.
+
+For the current month, check the last expense or refund date beside the cash figures. Income recorded after that date still counts, and later spending may be missing. The account count shows how many accounts have expense activity in the selected month. An account with no activity may be inactive or missing records.
+
+Expand **Goal savings** to see contributions logged in that month through today. Starting balances and planned amounts stay out of the log. A contribution can already be represented by a transfer or investment, so it is shown separately. **View goals** opens current balances and targets.
+
+**Spending by category** ranks net amounts. The bars compare positive amounts to the largest category. Select a category to inspect merchants and transactions. The signed change compares spending with the average over the selected prior window. For the current month, comparisons stop at the last recorded expense or refund. Months without expense records are skipped. As in the category view, a month with only later expenses counts as zero through the cutoff. If all prior records fall after the cutoff, the monthly review withholds the comparison. Category averages round separately and can differ from the total by a cent or two.
+
 ## Spending check-in
 
 - The Overview budget shows three shortcuts. **Budget watch** highlights categories at 80% or more of their current limit, including rollovers. Choose one to see what changed. **Small purchases** groups purchases below $10, $20 or $50 by merchant and shows the three-month comparison before refunds. It excludes housing, bills and detected fees.

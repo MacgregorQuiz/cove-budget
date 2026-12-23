@@ -1,3 +1,43 @@
+.monthlyReview{margin-bottom:var(--gap);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reviewColumns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(22px,3vw,44px)}
+.reviewColumns>div{min-width:0}
+.monthlyReview small{font-size:13px;line-height:1.45}
+.reviewFlow{padding:22px 24px 12px;color:#fff9ed;border-radius:17px;
+ background:linear-gradient(105deg,#132048f7,#152552c4),#132048 url("florence-night.webp") center / cover}
+.reviewFlow small,.reviewFlow p{color:#f4ebd8}
+.reviewFlow .row{font-size:14px;flex-wrap:wrap;gap:4px 12px}
+.reviewFlow>strong{display:block;font:600 clamp(36px,3.8vw,50px)/1.1 var(--serif);color:#ffe4a3;letter-spacing:-.02em;margin:6px 0 15px}
+.reviewFlow .row+.row{margin-top:7px}
+.reviewFlow>small{display:block;border-top:1px solid #ffffff40;margin:13px 0 0;padding-top:11px}
+.reviewFlow>small+small{border:0;margin:5px 0 0;padding:0}
+.reviewFlow small b{display:block;color:#ffe4a3}
+.reviewCaution{display:block;color:#754213;border-left:3px solid #bf8a34;padding-left:10px;margin-bottom:8px}
+.reviewFlow .link,.reviewFlow .link:hover{color:#ffdf97;min-height:42px}
+.reviewGoals{padding:0 8px;margin-top:18px}
+.reviewGoals .link,.monthlyReview summary{min-height:42px}
+.monthlyReview details{padding:0;border-color:var(--hair);margin:0}
+.monthlyReview summary{padding:12px 0;line-height:1.4}
+.reviewGoals summary{font-size:16px}
+.reviewGoals details .row{padding:7px 0;font-size:14px}
+.reviewGoals details .row:last-child{margin-bottom:10px}
+.reviewGoals p{margin:0}
+.monthlyReview p{margin:14px 0 6px}
+.monthlyReview p .link{display:inline;white-space:normal;text-align:left;font-size:inherit;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.reviewLegend{font-size:12px;color:var(--muted);margin-top:18px;padding:0 19px 6px 0;border-bottom:1px solid var(--hair)}
+.reviewCategory.plain{width:100%;min-height:59px;gap:12px;text-align:left;white-space:normal}
+.reviewCategory.plain:hover,.reviewCategory.plain:focus-visible{background:#2338650a}
+.reviewCategory .bar{height:5px;margin:6px 0 0}
+.reviewAmounts{text-align:right;width:10ch;max-width:45%}
+.reviewAmounts small{font-weight:450}
+@media(max-width:900px){
+ .reviewColumns{grid-template-columns:1fr}
+ .reviewFlow{padding:18px 18px 8px}
+ .reviewGoals{margin-top:10px}
+ .monthlyReview .reviewToolbar{gap:9px}
+ .monthlyReview .reviewLegend,.monthlyReview small{font-size:12px}
+ .reviewCategory.plain{gap:8px;font-size:13px}
+ .reviewCategory .badge{width:31px;height:31px}
+}
 .pat{--pat-muted:#6b5e52;--pat-chart:184px}
 .pat-top,.pat-key,.pat-scale{display:flex;align-items:center;flex-wrap:wrap}
 .pat-key,.pat-scale{gap:4px;color:var(--pat-muted);font-size:12px}

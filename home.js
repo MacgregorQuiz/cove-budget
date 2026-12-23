@@ -206,7 +206,7 @@
    <div class="homeDelta">${hidden?mName(month):last.amount===null?'No expense records for this month':month>current?'No expenses recorded yet':diff===null?'No prior comparison available':`<b class="${diff>0?'higher':diff<0&&!cov.partial?'lower':''}">${delta(diff,true)}${last.average>0?' ('+Math.abs(100*diff/last.average).toFixed(1)+'%)':''}</b> vs. ${money(last.average,true)} avg. · ${subtitle}`}</div>
    ${known&&!hidden?`<div class="stackDesc">${previewMonth?`<span>Recorded history · 3 months to ${mName(previewMonth,true)}</span>`:chartControls()}${iconBtn('homeExplain','info','How the chart works')}</div>${bars(data)}`:`<div class="homeBlank">${hidden?'Chart hidden '+btn('hide','Show amounts','eye'):btn('import','Import a statement to begin','upload')}</div>`}
    <div class="homeRanges"><div class="rangeCaps" role="group" aria-label="Chart period">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[36,'3Y']].map(([n,l])=>`<button type="button" data-act="homeRange" data-val="${n}" aria-pressed="${!previewMonth&&zoom===n}">${l}</button>`).join('')}</div>${!hidden&&(month===current||previewMonth)&&cov.previous?btn('goto','Review '+mName(cov.previous,true)+ic('arrow',14),'','link',cov.previous):''}</div>
-   ${hidden?'':`<div class="chartLinks">${link('Cash forecast','Forecast')}${btn('nav','Plan spending','Planning','link','Planning')}</div>`}
+   ${hidden?'':`<div class="chartLinks">${link('Monthly insights','Insights')}${link('Cash forecast','Forecast')}${btn('nav','Plan spending','Planning','link','Planning')}</div>`}
   </section>`
  }
  function monthCard(t){
