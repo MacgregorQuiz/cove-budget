@@ -198,6 +198,135 @@ test('category reports show all prior calendar buckets, average and drill-down c
  assert.match(run('dialog.innerHTML'),/Cafe/);
  assert.doesNotMatch(run('dialog.innerHTML'),/Festival/);
 });
+function reviewFixture(rows){
+ const run=app();
+ run(`state=blank();today='2032-05-15';current=month='2032-05';state.salary=84000;
+  state.transactions=${JSON.stringify(rows)}.map(([date,category,amount,account='Card'])=>({
+   date:'2032-'+date,category,amount,description:'Sample',account
+  }));
+  const snapshotReview=()=>monthlyReview(patternMonths().at(-1),insightData());`);
+ return run;
+}
+
+test('monthly review separates net cash flow from goal logs, balances and planned pay',()=>{
+ const run=reviewFixture([
+  ['05-01','Income',-2500.25],['05-14','Income',25],['05-03','Housing',1200],
+  ['05-09','Dining',115.20],['05-09','Dining',-10.05],['05-11','Transfers',300],
+  ['05-13','Investments',200],['05-16','Dining',300],['05-17','Income',-1000]
+ ]);
+ run(`state.goals=[{id:'g',name:'A <trip>',type:'savings',saved:950,monthly:500,target:2000}];
+  state.progress.entries=[['04-30',60],['05-02',40.20],['05-15',20.01],['05-16',70]]
+   .map(([d,amount],i)=>({id:'x'+i,goal:'g',date:'2032-'+d,amount}));
+  const before=JSON.stringify(state);`);
+ const html=run('snapshotReview()');
+ assert.match(html,/Recorded surplus/);
+ assert.match(html,/\$1,170\.10/);
+ assert.match(html,/\$2,475\.25/);
+ assert.match(html,/\$1,305\.15/);
+ assert.match(html,/\$60\.21 logged · 2 entries/);
+ assert.match(html,/A &lt;trip&gt;/);
+ assert.match(html,/data-act="flow" data-val="2032-05"/);
+ assert.doesNotMatch(html,/A <trip>|950\.00|500\.00|NaN|undefined/);
+ assert.equal(run('JSON.stringify(state)===before'),true);
+ assert.match(run("month='2032-04';snapshotReview()"),/\$60\.00 logged · 1 entry/);
+ assert.doesNotMatch(run("month='2032-06';snapshotReview()"),/logged|Recorded surplus|progressLog/);
+});
+
+test('missing sides never imply a surplus, recorded zero income and credits keep their signs',()=>{
+ const run=reviewFixture([['05-10','Dining',20.25]]);
+ assert.match(run('snapshotReview()'),/No income recorded/);
+ assert.doesNotMatch(run('snapshotReview()'),/deficit|surplus|above the|below the/i);
+ run("state.transactions.push({date:'2032-05-01',category:'Income',amount:0})");
+ assert.match(run('snapshotReview()'),/Recorded deficit[\s\S]*\$20\.25/);
+ run("state.transactions.push({...state.transactions[0],amount:-20.25})");
+ assert.match(run('snapshotReview()'),/Break-even/);
+ assert.match(run('state.transactions[2].amount=-35;snapshotReview()'),/Recorded surplus[\s\S]*-\$14\.75/);
+ assert.match(run('state.transactions=[state.transactions[1]];snapshotReview()'),/No spending recorded/);
+ assert.match(run('state.transactions=[];snapshotReview()'),/No income or spending recorded/);
+ assert.doesNotMatch(run('snapshotReview()'),/NaN|Infinity|undefined|Recorded surplus|Recorded deficit/);
+});
+
+test('category changes use matched days, include vanished categories and skip gaps and future records',()=>{
+ const run=reviewFixture([
+  ['02-06','Dining',12],['02-20','Dining',600],['03-01','Income',-300],
+  ['04-02','Shopping',180],['04-09','Dining',-2],['05-08','Dining',30],
+  ['05-18','Dining',99],['05-15','Investments',30]
+ ]);
+ const html=run('snapshotReview()');
+ assert.match(html,/Days 1–8 · 2 of 3/);
+ assert.match(html,/\$66\.00 below the \$96\.00 average/);
+ assert.match(html,/data-act="detail" data-val="Shopping">Shopping changed most \(-\$90\.00\)/);
+ assert.match(html,/\+\$24\.00/);
+ assert.equal(run("insightData().ranked[0].change===compare('Dining').delta"),true);
+ assert.match(run("month='2032-04';snapshotReview()"),/Full calendar months[\s\S]*Dining/);
+ assert.match(run('snapshotReview()'),/\$434\.00 below the \$612\.00 average/);
+});
+
+test('late pay remains in the surplus while the last expense or refund sets the coverage warning',()=>{
+ const run=reviewFixture([
+  ['05-01','Income',-2000],['05-15','Income',-2000],['05-03','Dining',50],
+  ['05-14','Transfers',200],['05-16','Shopping',100],['04-02','Dining',40]
+ ]);
+ const html=run('snapshotReview()');
+ assert.match(html,/Recorded surplus[\s\S]*\$3,950\.00/);
+ assert.match(html,/Last expense or refund · May 3, 2032[\s\S]*Later spending may be missing/);
+ assert.doesNotMatch(html,/Through May 15/);
+ assert.match(html,/Days 1–3/);
+ run("state.transactions.push({...state.transactions[2],date:today,amount:-5})");
+ assert.match(run('snapshotReview()'),/Last expense or refund · May 15, 2032/);
+ assert.doesNotMatch(run('snapshotReview()'),/Later spending may be missing/);
+});
+
+test('partial historical account activity qualifies the comparison without claiming missing imports',()=>{
+ const run=reviewFixture([
+  ['03-05','Dining',50,'A'],['03-25','Housing',1500,'B'],['04-05','Dining',50,'A']
+ ]);
+ const html=run("month='2032-04';snapshotReview()");
+ assert.match(html,/reviewHeadline[^]*1 of 2 accounts for April 2032[^]*may be inactive[^]*\$1,500\.00 below/);
+ assert.doesNotMatch(html,/Full calendar months|Later spending may be missing/);
+});
+
+test('late-only months qualify the headline and use the same denominator as category details',()=>{
+ const run=reviewFixture([
+  ['05-02','Groceries',100],['04-01','Groceries',100],['03-20','Groceries',400],['02-20','Groceries',400]
+ ]);
+ assert.match(run('snapshotReview()'),/reviewHeadline[^]*2 of 3 prior months as \$0[^]*after day 2[^]*\$66\.67 above the \$33\.33 average/);
+ assert.equal(run("compare('Groceries').average"),33.33);
+ assert.equal(run("compare('Groceries').delta"),66.67);
+});
+
+test('comparison changes restore open disclosures and focus and keep hidden amounts out of the status',()=>{
+ const run=reviewFixture([['05-02','Dining',25]]);
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ assert.match(html,/<\/main>\s*<div id="comparisonStatus"[^>]*role="status"/);
+ run(`page='Insights';demo=false;
+  const groups=[{},{}],trigger={closest:()=>groups[1]};
+  const restored=[{id:'reviewLog'},{id:'reviewCategories'}];
+  let focus=-1;
+  const queries={
+   '.periods':groups,
+   '.monthlyReview details[open]':restored.map(d=>({id:d.id})),
+   '.monthlyReview details':restored,
+   '.periods [aria-pressed=true]':groups.map((_,i)=>({focus:()=>focus=i}))
+  };
+  main.querySelectorAll=q=>queries[q]||[];
+  main.querySelector=q=>q==='.reviewHeadline'?{textContent:'$25.00 above average.'}:main;
+  changeWindow(6,trigger);`);
+ assert.equal(run('restored.every(d=>d.open)&&focus===1'),true);
+ assert.match(run('comparisonStatus.textContent'),/prior 6 months.*\$25\.00/);
+ assert.equal(run('hidden=true;changeWindow(12,trigger);comparisonStatus.textContent'),'Comparing the prior 12 months.');
+ assert.equal(run('render();comparisonStatus.textContent'),'');
+});
+
+test('a late-only baseline is flagged and averages round after combining categories',()=>{
+ const run=reviewFixture([['03-19','Housing',500],['05-04','Dining',20]]);
+ assert.match(run('snapshotReview()'),/No prior spending records through day 4/);
+ assert.doesNotMatch(run('snapshotReview()'),/above the|Change from average/);
+ run("for(const category of ['Social','Dining'])state.transactions.push({date:'2032-04-01',category,amount:.01,account:'Card'})");
+ assert.match(run('snapshotReview()'),/\$19\.99 above the \$0\.01 average/);
+ assert.match(run('snapshotReview()'),/1 of 2 prior months as \$0/);
+});
+
 test('the optional coach receives only explicitly selected rounded fields',()=>{
  const run=app();
  run("state=blank();state.salary=68000;today='2032-05-10';current='2032-05';month='2032-04';state.transactions=[{date:'2032-04-03',description:'Private merchant',account:'Personal',category:'Dining',amount:34.99},{date:'2032-04-04',description:'Unselected',account:'Card',category:'Health',amount:200}]");

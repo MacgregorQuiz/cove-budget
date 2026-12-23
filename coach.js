@@ -2,16 +2,26 @@
 let trimRate=10;
 const optionalCategories=['Dining','Social','Shopping','Entertainment'];
 function insightData(){
- const day=CheckView.cover().day;
+ const coverage=CheckView.cover(),{day}=coverage;
  const limits=limitsAt(month);
  const transactions=state.transactions.filter(t=>t.date<=today);
  const analysis=Savings.analyse({...state,transactions,budgets:limits},month,{day,lookback});
+ // Round the overall average once, independently of the category averages.
+ let priorCents=0;
+ const matched=new Set();
  const categories=expenses.map(category=>{
   const c=Drivers.compare(transactions,month,category,{lookback,day});
-  return {category,spend:c.current,average:c.average,limit:limits[category]||0,count:c.rows.filter(t=>t.amount>0).length,entries:c.rows.length}
+  for(const t of c.priorRows){
+   priorCents+=Math.round(t.amount*100);
+   matched.add(t.date.slice(0,7));
+  }
+  return {category,spend:c.current,average:c.average,limit:limits[category]||0,
+   count:c.rows.filter(t=>t.amount>0).length,entries:c.rows.length,priorEntries:c.priorCount,change:c.delta}
  });
  const eligible=categories.filter(c=>c.entries>0).sort((a,b)=>b.spend-a.spend);
- return {...analysis,categories:eligible}
+ const ranked=categories.filter(c=>c.entries||c.priorEntries).sort((a,b)=>b.spend-a.spend||Math.abs(b.change)-Math.abs(a.change));
+ const averageCents=matched.size&&eligible.length?Math.round(priorCents/analysis.months):null;
+ return {...analysis,categories:eligible,ranked,averageCents,matched:matched.size,coverage}
 }
 function estimateTrim(available,pct){
  const cents=available.reduce((total,c)=>total+Math.round(100*Math.max(0,c.spend)),0);
@@ -45,8 +55,8 @@ function savingsPanel(data){
  ${btn('budgets','Edit my budgets','edit','link')}</div></div></section>`
 }
 function insightsView(){
- const data=insightData();
- return `${coveragePanel()}${Advisor.view()}${savingsPanel(data)}${Lifestyle.view()}${cashPanel()}${patternPanel()}${checkPanel()}
+ const data=insightData(),months=patternMonths();
+ return `${coveragePanel()}${monthlyReview(months.at(-1),data)}${Advisor.view()}${savingsPanel(data)}${Lifestyle.view()}${cashPanel(months)}${patternPanel(months)}${checkPanel()}
  <section class="section"><div class="row reviewToolbar"><h2>Optional cloud review</h2>${btn('askAI','Preview totals','Insights','primary')}</div>
  <p>Use ChatGPT with a copied summary or send selected totals to the configured cloud model. Hosted reviews require an active provider account. Your on-device coach runs independently.</p></section>`
 }

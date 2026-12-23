@@ -1,5 +1,5 @@
 'use strict';
-const $ = s=>document.querySelector(s), main=$('main'), dialog=$('dialog');
+const $ = s=>document.querySelector(s), main=$('main'), dialog=$('dialog'), comparisonStatus=$('#comparisonStatus');
 const uid=()=>crypto.randomUUID(), add=Forecast.monthAdd;
 const torontoToday=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'});
 let today=torontoToday(),current=today.slice(0,7);
@@ -178,6 +178,7 @@ globalThis.addEventListener?.('focus',refreshDay);
 document.addEventListener('visibilitychange',refreshDay);
 globalThis.setInterval?.(refreshDay,60000);
 function render(){
+ if(comparisonStatus)comparisonStatus.textContent='';
  if(demo){Audit.welcome(!!stored());return}
  const active=page==='Receipts'?'Transactions':page==='Detail'?'Budgets':page;
  const waiting=Ledger.count();
@@ -576,6 +577,21 @@ function chooseMonth(){
  <p>Months with transactions</p><div class="choices dates">${months.map(m=>btn('goto',mName(m,true),'','',''+m)).join('')}</div>`,v=>goMonth(v.month))
 }
 function goMonth(m){wholeMonths=false;viewCount=100;dialog.close();month=m;period='month';selectedMerchant='';render();Motion.enter()}
+function changeWindow(value,button){
+ if(!timeWindows.includes(value))return;
+ const group=[...main.querySelectorAll('.periods')].indexOf(button.closest('.periods'));
+ const expanded=[...main.querySelectorAll('.monthlyReview details[open]')].map(d=>d.id);
+ lookback=value;selectedMerchant='';render();
+ for(const detail of main.querySelectorAll('.monthlyReview details')){
+  if(expanded.includes(detail.id))detail.open=true;
+ }
+ main.querySelectorAll('.periods [aria-pressed=true]')[group]?.focus({preventScroll:true});
+ // The status survives replacement of main. Never copy hidden amounts into it.
+ if(page==='Insights'&&!demo&&comparisonStatus){
+  const headline=hidden?'':main.querySelector('.reviewHeadline')?.textContent.trim();
+  comparisonStatus.textContent=`Comparing the prior ${lookback} months.`+(headline?' '+headline:'');
+ }
+}
 function drill(c){
  if(c==='All others'){navigate('Budgets');return}
  if(c&&!expenses.includes(c)){navigate('Transactions');filter=c;render();return}
@@ -611,7 +627,7 @@ document.addEventListener('click',async e=>{
  case 'advisorSetup':Advisor.setup();break;
  case 'advisorDetail':dialog.close();drill(v);break;
  case 'back':navigate(backPage);break;
- case 'window':if(timeWindows.includes(+v)){lookback=+v;selectedMerchant='';render();main.querySelector('.periods [aria-pressed=true]')?.focus?.({preventScroll:true})}break;
+ case 'window':changeWindow(+v,el);break;
  case 'trendMonth':case 'dayRows':case 'weekday':chartRows(a,v);break;
  case 'heat':{const [cat,m]=v.split('|');month=m;drill(cat);break}
  case 'idea':compareIdea(v);break;
